@@ -1,0 +1,3622 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Maaltijdplanner & Sport Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.4; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-12">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-5 py-3 shadow-2xs">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <!-- Brand + User Avatar -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="header-avatar" class="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-xs font-black text-lg shrink-0">
+          M
+        </div>
+        <div class="truncate">
+          <h1 id="app-title" class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 truncate">Maaltijdplanner & Sport</h1>
+          <p id="header-subtitle" class="text-[11px] text-slate-500 font-medium truncate">Welkom terug, Marie</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200/80">
+        <button onclick="switchTab('today')" data-nav="today" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">Vandaag</button>
+        <button onclick="switchTab('fridge')" data-nav="fridge" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">Koelkast</button>
+        <button onclick="switchTab('products')" data-nav="products" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">Producten</button>
+        <button onclick="switchTab('sport')" data-nav="sport" class="nav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition">Sport & PR's</button>
+      </nav>
+
+      <!-- Controls: Profile Selector, Language Toggle, Settings -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="relative">
+          <select id="header-user-select" onchange="switchUserProfile(this.value)" aria-label="Profiel" class="appearance-none bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 pl-6 pr-6 py-1.5 rounded-full text-xs font-extrabold cursor-pointer focus:outline-none transition">
+          </select>
+          <span class="w-2 h-2 rounded-full bg-emerald-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></span>
+          <svg class="w-3 h-3 text-emerald-700 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </div>
+
+        <button onclick="toggleLanguage()" id="lang-toggle-btn" class="px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-extrabold transition" title="Wissel taal / Switch language">
+          NL
+        </button>
+
+        <button onclick="openSettingsModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition" title="Instellingen">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-5 pt-4 sm:pt-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: VANDAAG (TODAY)                                              -->
+    <!-- =================================================================== -->
+    <section id="view-today" class="space-y-4 sm:space-y-5">
+
+      <!-- Date Navigator & Example Days -->
+      <div class="bg-white rounded-3xl p-3.5 border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-1.5">
+          <button onclick="changeDay(-1)" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <button onclick="resetToToday()" class="px-3 py-1 text-center min-w-[125px] rounded-xl hover:bg-slate-50 transition">
+            <div id="today-date-main" class="text-sm font-extrabold text-slate-900">Vandaag</div>
+            <div id="today-date-sub" class="text-[11px] font-medium text-slate-500">Dinsdag 1 dec</div>
+          </button>
+          <button onclick="changeDay(1)" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="openTemplateModal('load')" id="btn-load-template" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <span>📋</span>
+            <span data-i18n="loadTemplate">Laad voorbeelddag</span>
+          </button>
+          <button onclick="openTemplateModal('save')" id="btn-save-template" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+            <span>💾</span>
+            <span data-i18n="saveTemplate">Bewaar als voorbeeld</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Macro Profile Selector + Macro Dashboard -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-extrabold text-slate-900" data-i18n="dailyMacrosTitle">Dagelijkse Macro's</h2>
+              <span id="macro-profile-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Weekplan</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5" data-i18n="dailyMacrosSub">Verbruikt, ingepland & nog beschikbaar</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label for="today-macro-profile-select" class="text-xs font-bold text-slate-600" data-i18n="macroProfileLabel">Profiel:</label>
+            <select id="today-macro-profile-select" onchange="setDayMacroProfileOverride(this.value)" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-emerald-500">
+            </select>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-4 text-[11px] font-bold">
+            <span class="flex items-center gap-1.5 text-emerald-700">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span data-i18n="consumed">Verbruikt</span>
+            </span>
+            <span class="flex items-center gap-1.5 text-amber-600">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span data-i18n="planned">Gepland</span>
+            </span>
+            <span class="flex items-center gap-1.5 text-slate-500">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span>
+              <span data-i18n="remaining">Beschikbaar</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- 5 Macro Cards (Kcal, Protein, Carbs, Fat, Fiber) -->
+        <div id="macro-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+        </div>
+      </div>
+
+      <!-- Water Counter -->
+      <div class="bg-sky-50/90 rounded-3xl p-4 border border-sky-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-1">
+          <div class="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-xs text-lg">
+            💧
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-baseline justify-between sm:justify-start gap-2">
+              <h3 class="text-sm font-extrabold text-slate-900" data-i18n="waterTitle">Waterteller</h3>
+              <span id="water-status-text" class="text-xs font-extrabold text-sky-700">1250 / 2000 ml</span>
+            </div>
+            <div class="w-full sm:max-w-xs h-2.5 bg-white rounded-full overflow-hidden mt-1.5 border border-sky-200">
+              <div id="water-progress-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 60%"></div>
+            </div>
+            <div id="water-glasses-row" class="flex items-center gap-1 mt-1.5"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 self-end sm:self-center">
+          <button onclick="resetWater()" class="px-2.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-sky-200 text-xs font-bold transition active:scale-95" data-i18n="reset">Reset</button>
+          <button onclick="adjustWater(-250)" class="px-3 py-2 rounded-xl bg-white hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition active:scale-95">-250 ml</button>
+          <button onclick="adjustWater(250)" class="px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-xs transition active:scale-95">+250 ml</button>
+          <button onclick="adjustWater(500)" class="px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-xs transition active:scale-95">+500 ml</button>
+        </div>
+      </div>
+
+      <!-- Quick Sport Summary Banner on Today -->
+      <div class="bg-indigo-50/80 rounded-3xl p-4 border border-indigo-200/80 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-lg shrink-0 shadow-xs">
+            🏋️
+          </div>
+          <div class="truncate">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900" data-i18n="todaySportBannerTitle">Sportactiviteiten vandaag</h3>
+            <p id="today-sport-summary-text" class="text-xs text-indigo-700 font-semibold truncate">Nog geen training gelogd vandaag</p>
+          </div>
+        </div>
+        <button onclick="switchTab('sport')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 shadow-xs transition" data-i18n="openSportBtn">
+          Sport loggen →
+        </button>
+      </div>
+
+      <!-- Meal Categories -->
+      <div id="meal-categories-list" class="space-y-3.5">
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: KOELKAST & DIEPVRIES (FRIDGE, FREEZER & MEAL PREP)           -->
+    <!-- =================================================================== -->
+    <section id="view-fridge" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900" data-i18n="fridgeHeaderTitle">Koelkast & Diepvries</h2>
+          <p class="text-xs text-slate-500" data-i18n="fridgeHeaderSub">Geprepte maaltijden & losse voorraad. Verbruik op Vandaag trekt automatisch af!</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openPrepModal()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition">
+            <span>🍳</span>
+            <span data-i18n="newPrepBtn">Nieuw prep-gerecht berekenen</span>
+          </button>
+          <button onclick="openLooseFridgeModal()" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition">
+            <span>🥛</span>
+            <span data-i18n="newLooseBtn">+ Losse voorraad</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Location Filter -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="setFridgeFilter('all')" data-ffilter="all" class="fridge-filter-btn px-4 py-2 rounded-full text-xs font-extrabold transition" data-i18n="filterAll">Alles</button>
+        <button onclick="setFridgeFilter('Koelkast')" data-ffilter="Koelkast" class="fridge-filter-btn px-4 py-2 rounded-full text-xs font-bold transition">❄️ <span data-i18n="fridgeLabel">Koelkast</span></button>
+        <button onclick="setFridgeFilter('Diepvries')" data-ffilter="Diepvries" class="fridge-filter-btn px-4 py-2 rounded-full text-xs font-bold transition">🧊 <span data-i18n="freezerLabel">Diepvries</span></button>
+      </div>
+
+      <!-- Prepped Meals Grid -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1" data-i18n="preppedMealsSection">Geprepte Maaltijden</h3>
+        <div id="prepped-meals-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Loose Stock Grid -->
+      <div class="space-y-3 pt-2">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1" data-i18n="looseStockSection">Losse Koelkast & Voorraad Items</h3>
+        <div id="loose-fridge-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: PRODUCTEN & AI ETIKET SCANNER                                -->
+    <!-- =================================================================== -->
+    <section id="view-products" class="hidden space-y-5">
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900" data-i18n="productsHeaderTitle">Productenlijst</h2>
+            <p class="text-xs text-slate-500" data-i18n="productsHeaderSub">Voedingswaarden per 100g / 100ml inclusief vezels</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openScanLabelModal('products')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition active:scale-95">
+              <span>📷</span>
+              <span data-i18n="scanLabelBtn">Etiket scannen</span>
+            </button>
+            <button onclick="openProductFormModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition active:scale-95">
+              <span>+</span>
+              <span data-i18n="newProductBtn">Nieuw product</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <input type="text" id="products-search-input" oninput="renderProductsTab()" placeholder="Zoek product..." class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <select id="products-cat-filter" onchange="renderProductsTab()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-700 focus:outline-none focus:border-emerald-500">
+            <option value="Alle">Alle categorieën</option>
+            <option value="Zuivel">Zuivel & Eieren</option>
+            <option value="Vlees/Vis">Vlees, Vis & Veggie</option>
+            <option value="Granen">Granen, Brood & Pasta</option>
+            <option value="Groenten & Fruit">Groenten & Fruit</option>
+            <option value="Vetten/Noten">Vetten, Noten & Smaakmakers</option>
+            <option value="Overig">Overig</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: SPORT & ACTIVITY TRACKER                                     -->
+    <!-- =================================================================== -->
+    <section id="view-sport" class="hidden space-y-5">
+
+      <!-- Date Header on Sport Tab -->
+      <div class="bg-white rounded-3xl p-3.5 border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button onclick="changeDay(-1)" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <div class="px-3 text-center min-w-[125px]">
+            <div id="sport-date-main" class="text-sm font-extrabold text-slate-900">Vandaag</div>
+            <div id="sport-date-sub" class="text-[11px] font-medium text-slate-500">Dinsdag 1 dec</div>
+          </div>
+          <button onclick="changeDay(1)" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openExerciseConfigModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+            <span>⚙️</span>
+            <span data-i18n="exerciseSettingsBtn">Oefeningen & Modi</span>
+          </button>
+          <button onclick="openAddActivityModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition active:scale-95">
+            <span>+</span>
+            <span data-i18n="logActivityBtn">Activiteit toevoegen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SPORTPRESTATIES FRONTPAGE: MEDALS / BADGES & PERSONAL RECORDS -->
+      <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-5 shadow-md space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xl">🏆</span>
+              <h2 class="text-base sm:text-lg font-black tracking-tight" data-i18n="sportFrontpageTitle">Sportprestaties, PR's & Medailles</h2>
+            </div>
+            <p class="text-xs text-indigo-200 mt-0.5" data-i18n="sportFrontpageSub">Jouw behaalde persoonlijke records en vrijgespeelde trofeeën</p>
+          </div>
+          <div id="sport-overall-stats" class="flex items-center gap-2 text-xs font-bold">
+          </div>
+        </div>
+
+        <!-- Medals / Badges Showcase -->
+        <div class="space-y-2">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300" data-i18n="medalsSectionTitle">Behaalde Medailles & Badges</div>
+          <div id="sport-medals-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          </div>
+        </div>
+
+        <!-- Personal Records Wall -->
+        <div class="space-y-2 pt-2 border-t border-white/10">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300" data-i18n="prWallTitle">Persoonlijke Records (PR's)</span>
+            <span id="pr-count-badge" class="text-[11px] font-bold text-indigo-200">0 PR's</span>
+          </div>
+          <div id="sport-prs-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Logged Activities -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-2xs space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900" data-i18n="loggedActivitiesTitle">Gelogde activiteiten op deze dag</h3>
+            <p class="text-xs text-slate-500" data-i18n="loggedActivitiesSub">Klik op + Activiteit toevoegen om oefeningen, intervallen of een workout te loggen</p>
+          </div>
+          <button onclick="openAddActivityModal()" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold transition">
+            + <span data-i18n="addShort">Toevoegen</span>
+          </button>
+        </div>
+
+        <div id="daily-activities-list" class="space-y-3">
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg">
+    <button onclick="switchTab('today')" data-nav="today" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-[11px] font-bold transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <span data-i18n="navToday">Vandaag</span>
+    </button>
+    <button onclick="switchTab('fridge')" data-nav="fridge" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-[11px] font-bold transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2zm0 8h14M9 7v2m0 6v3"/></svg>
+      <span data-i18n="navFridge">Koelkast</span>
+    </button>
+    <button onclick="switchTab('products')" data-nav="products" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-[11px] font-bold transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      <span data-i18n="navProducts">Producten</span>
+    </button>
+    <button onclick="switchTab('sport')" data-nav="sport" class="mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-[11px] font-bold transition">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+      <span data-i18n="navSport">Sport</span>
+    </button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS                                                                -->
+  <!-- ===================================================================== -->
+
+  <!-- MODAL: SETTINGS (PROFILES, MACRO PROFILES, WEEKPLAN, API KEY, BACKUP) -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="text-base font-extrabold text-slate-900" data-i18n="settingsTitle">Instellingen, Macroprofielen & Back-up</h3>
+        <button onclick="closeModal('modal-settings')" class="p-2 rounded-full bg-slate-200/70 hover:bg-slate-200 text-slate-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-6 flex-1">
+        <!-- 1. User Profiles -->
+        <div class="space-y-3">
+          <h4 class="text-sm font-extrabold text-slate-900" data-i18n="userProfilesTitle">Gebruikersprofielen</h4>
+          <div id="settings-users-list" class="flex flex-wrap gap-2"></div>
+          <div class="flex gap-2">
+            <input type="text" id="new-user-input" placeholder="Naam nieuw profiel..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold" />
+            <button onclick="createUserProfile()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold" data-i18n="addUserBtn">+ Profiel</button>
+          </div>
+        </div>
+
+        <!-- 2. Water Goal -->
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-extrabold text-slate-900" data-i18n="waterGoalLabel">Dagelijks waterdoel (ml)</h4>
+            <p class="text-xs text-slate-500" data-i18n="waterGoalSub">Standaard 2000 ml per dag</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" id="settings-water-goal" step="250" min="500" max="6000" class="w-28 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold text-right" />
+            <button onclick="saveWaterGoal()" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold" data-i18n="save">Opslaan</button>
+          </div>
+        </div>
+
+        <!-- 3. Macro Profiles -->
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="text-sm font-extrabold text-slate-900" data-i18n="macroProfilesSection">Macroprofielen (Leg Day, Push, Rustdag...)</h4>
+              <p class="text-xs text-slate-500" data-i18n="macroProfilesSub">Maak meerdere macro-doelen met kcal, eiwit, koolhydraten, vet en vezels</p>
+            </div>
+          </div>
+
+          <div id="settings-macro-profiles-list" class="space-y-2"></div>
+
+          <!-- New / Edit Macro Profile Form -->
+          <form onsubmit="saveMacroProfileForm(event)" class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3">
+            <input type="hidden" id="mp-edit-id" />
+            <div class="flex items-center justify-between">
+              <span id="mp-form-heading" class="text-xs font-extrabold text-emerald-700" data-i18n="newMacroProfileHeading">+ Nieuw macroprofiel aanmaken</span>
+              <button type="button" onclick="resetMacroProfileForm()" id="mp-cancel-edit-btn" class="hidden text-[11px] font-bold text-slate-500 hover:underline">Annuleren</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-6 gap-2">
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Naam profiel</label>
+                <input type="text" id="mp-name" required placeholder="bv. Leg Day" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Kcal</label>
+                <input type="number" id="mp-kcal" required value="2100" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Eiwit (g)</label>
+                <input type="number" id="mp-protein" required value="150" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Koolh (g)</label>
+                <input type="number" id="mp-carbs" required value="240" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold" />
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 sm:col-span-1">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Vet</label>
+                  <input type="number" id="mp-fat" required value="60" class="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Vezel</label>
+                  <input type="number" id="mp-fiber" required value="30" class="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold" />
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition" data-i18n="saveMacroProfileBtn">
+              Macroprofiel bewaren
+            </button>
+          </form>
+        </div>
+
+        <!-- 4. Weekly Schedule -->
+        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+          <h4 class="text-sm font-extrabold text-slate-900" data-i18n="weeklyScheduleTitle">Vast Weekplan (Maandag – Zondag)</h4>
+          <p class="text-xs text-slate-500" data-i18n="weeklyScheduleSub">Koppel een standaard macroprofiel aan elke dag van de week (op Vandaag kun je nog steeds vrij wisselen)</p>
+          <div id="settings-weekly-schedule" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- 5. Google AI Studio API Key -->
+        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+          <h4 class="text-sm font-extrabold text-slate-900">📷 AI Etiket Scanner (Google AI Studio API Key)</h4>
+          <p class="text-xs text-slate-500">Vul hier je gratis Google AI Studio API-sleutel (<code>AIza...</code>) in zodat de camera-scanner ook op Netlify werkt.</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="password" id="settings-api-key" placeholder="Plak hier je AIzaSy... sleutel" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono" />
+            <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">Sleutel opslaan</button>
+          </div>
+        </div>
+
+        <!-- 6. Backup Export / Import -->
+        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+          <h4 class="text-sm font-extrabold text-slate-900" data-i18n="backupTitle">Data Back-up & Herstel</h4>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportBackupJSON()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">⬇️ Exporteer JSON Back-up</button>
+            <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+              ⬆️ Importeer Back-up
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD FOOD ENTRY TO MEAL CATEGORY -->
+  <div id="modal-add-meal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600" data-i18n="addToLabel">Toevoegen aan</span>
+          <h3 id="modal-meal-cat-title" class="text-base font-extrabold text-slate-900">Ontbijt 1</h3>
+        </div>
+        <button onclick="closeModal('modal-add-meal')" class="p-2 rounded-full bg-slate-200/70 text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 p-2 bg-slate-100 border-b border-slate-200 gap-1.5">
+        <button onclick="switchMealAddTab('fridge')" id="meal-tab-fridge" class="py-2 rounded-xl text-xs font-extrabold transition">❄️ Koelkast / Diepvries</button>
+        <button onclick="switchMealAddTab('products')" id="meal-tab-products" class="py-2 rounded-xl text-xs font-extrabold transition">📋 Productenlijst</button>
+      </div>
+
+      <div class="px-5 py-2.5 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-700" data-i18n="statusLabel">Status:</span>
+        <div class="flex bg-white p-0.5 rounded-xl border border-emerald-200">
+          <button type="button" onclick="setMealAddStatus('eaten')" id="meal-status-eaten" class="px-3 py-1 rounded-lg text-xs font-extrabold transition">✅ Gegeten</button>
+          <button type="button" onclick="setMealAddStatus('planned')" id="meal-status-planned" class="px-3 py-1 rounded-lg text-xs font-bold transition">🕒 Gepland</button>
+        </div>
+      </div>
+
+      <!-- Fridge source -->
+      <div id="meal-add-fridge-pane" class="p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+
+      <!-- Products source -->
+      <div id="meal-add-products-pane" class="hidden p-5 overflow-y-auto space-y-3 flex-1">
+        <div class="flex gap-2">
+          <input type="text" id="meal-prod-search" oninput="renderMealModalProducts()" placeholder="Zoek product..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm" />
+          <button type="button" onclick="openScanLabelModal('meal')" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shrink-0">📷 Scan</button>
+        </div>
+        <div id="meal-prod-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+        <div id="meal-prod-confirm-box" class="hidden bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span id="meal-selected-prod-name" class="text-xs font-extrabold text-slate-900">Product</span>
+            <span id="meal-selected-prod-preview" class="text-xs font-bold text-emerald-700">0 kcal</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" id="meal-selected-grams" value="100" min="1" max="2000" oninput="updateMealProdPreview()" class="w-24 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-extrabold" />
+            <div class="flex gap-1">
+              <button type="button" onclick="setMealModalGrams(50)" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold">50g</button>
+              <button type="button" onclick="setMealModalGrams(100)" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold">100g</button>
+              <button type="button" onclick="setMealModalGrams(150)" class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold">150g</button>
+            </div>
+          </div>
+          <button type="button" onclick="confirmAddProductEntry()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Toevoegen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT ENTRY AMOUNT -->
+  <div id="modal-edit-entry" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
+      <h3 id="edit-entry-title" class="text-base font-extrabold text-slate-900">Hoeveelheid aanpassen</h3>
+      <form onsubmit="saveEditEntryAmount(event)" class="space-y-4">
+        <input type="hidden" id="edit-entry-id" />
+        <div>
+          <label id="edit-entry-label" class="block text-xs font-bold text-slate-600 mb-1">Hoeveelheid (gram)</label>
+          <input type="number" step="0.5" min="0.5" id="edit-entry-val" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold" />
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeModal('modal-edit-entry')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Annuleren</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Opslaan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: MEAL PREP CALCULATOR -->
+  <div id="modal-prep-meal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase text-emerald-600">Meal Prep Calculator</span>
+          <h3 class="text-base font-extrabold text-slate-900">Nieuw prep-gerecht samenstellen</h3>
+        </div>
+        <button onclick="closeModal('modal-prep-meal')" class="p-2 rounded-full bg-slate-200/70 text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Naam gerecht</label>
+            <input type="text" id="prep-name" placeholder="bv. Scampi met rijst & wokgroenten" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Porties</label>
+            <input type="number" id="prep-portions" value="3" min="1" max="20" oninput="recalculatePrepPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-bold text-slate-600 mb-1">Locatie</label>
+            <select id="prep-location" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold">
+              <option value="Koelkast">❄️ Koelkast</option>
+              <option value="Diepvries">🧊 Diepvries</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+          <label class="block text-xs font-extrabold text-slate-700">+ Ingrediënt toevoegen (totaal receptgewicht)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="prep-ing-select" class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"></select>
+            <div class="flex gap-2">
+              <input type="number" id="prep-ing-grams" value="250" min="1" class="w-24 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-extrabold" />
+              <button type="button" onclick="addPrepIngredient()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Voeg toe</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="prep-ing-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+
+        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-800 uppercase">Per 1 portie:</span>
+            <span id="prep-portion-g" class="text-xs font-bold text-emerald-700">0g</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-center">
+            <div class="bg-white p-2 rounded-xl"><div class="text-[9px] font-bold text-slate-400">KCAL</div><div id="prep-p-kcal" class="text-xs font-black">0</div></div>
+            <div class="bg-white p-2 rounded-xl"><div class="text-[9px] font-bold text-slate-400">EIWIT</div><div id="prep-p-prot" class="text-xs font-black text-emerald-700">0g</div></div>
+            <div class="bg-white p-2 rounded-xl"><div class="text-[9px] font-bold text-slate-400">KOOLH</div><div id="prep-p-carbs" class="text-xs font-black text-amber-600">0g</div></div>
+            <div class="bg-white p-2 rounded-xl"><div class="text-[9px] font-bold text-slate-400">VET</div><div id="prep-p-fat" class="text-xs font-black text-rose-600">0g</div></div>
+            <div class="bg-white p-2 rounded-xl"><div class="text-[9px] font-bold text-slate-400">VEZEL</div><div id="prep-p-fiber" class="text-xs font-black text-indigo-600">0g</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50">
+        <button type="button" onclick="savePreppedMeal()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">Opslaan in Voorraad</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOOSE FRIDGE ITEM -->
+  <div id="modal-loose-fridge" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 class="text-base font-extrabold text-slate-900">Losse voorraad toevoegen</h3>
+        <button onclick="closeModal('modal-loose-fridge')" class="p-2 rounded-full bg-slate-200/70 text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="saveLooseFridgeItem(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Product</label>
+          <select id="loose-prod-select" onchange="onLooseProdSelectChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Aantal stuks</label>
+            <input type="number" id="loose-qty" value="4" min="1" max="50" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Gram per stuk</label>
+            <input type="number" id="loose-grams" value="150" min="5" max="2000" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Locatie</label>
+          <select id="loose-loc" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold">
+            <option value="Koelkast">❄️ Koelkast</option>
+            <option value="Diepvries">🧊 Diepvries</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-extrabold">Toevoegen</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: QUICK SCHEDULE FROM FRIDGE -->
+  <div id="modal-quick-schedule" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in">
+      <div>
+        <span class="text-[10px] font-extrabold uppercase text-emerald-600">Naar Vandaag</span>
+        <h3 id="qs-item-title" class="text-base font-extrabold text-slate-900">Maaltijd</h3>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">Maaltijdcategorie</label>
+        <select id="qs-category" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold"></select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="confirmQuickSchedule('eaten')" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">✅ Gegeten</button>
+        <button type="button" onclick="confirmQuickSchedule('planned')" class="py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold">🕒 Inplannen</button>
+      </div>
+      <button type="button" onclick="closeModal('modal-quick-schedule')" class="w-full py-2 text-xs font-bold text-slate-500">Annuleren</button>
+    </div>
+  </div>
+
+  <!-- MODAL: TEMPLATES (VOORBEELDDAGEN) -->
+  <div id="modal-templates" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="tpl-modal-title" class="text-base font-extrabold text-slate-900">Voorbeelddagen</h3>
+        <button onclick="closeModal('modal-templates')" class="p-2 rounded-full bg-slate-200/70 text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="tpl-save-pane" class="p-5 space-y-3">
+        <input type="text" id="tpl-name-input" placeholder="Naam voorbeelddag (bv. Werkdag)..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
+        <button onclick="saveDayAsTemplate()" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">Bewaar voorbeelddag</button>
+      </div>
+      <div id="tpl-load-pane" class="hidden p-5 space-y-2.5 max-h-[65vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PRODUCT ADD/EDIT -->
+  <div id="modal-product-form" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="prod-modal-title" class="text-base font-extrabold text-slate-900">Product</h3>
+        <button onclick="closeModal('modal-product-form')" class="p-2 rounded-full bg-slate-200/70 text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form onsubmit="saveProductForm(event)" class="p-5 space-y-3">
+        <input type="hidden" id="prod-edit-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Naam</label>
+          <input type="text" id="prod-name" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Categorie</label>
+            <select id="prod-cat" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold">
+              <option value="Zuivel">Zuivel</option>
+              <option value="Vlees/Vis">Vlees/Vis</option>
+              <option value="Granen">Granen</option>
+              <option value="Groenten & Fruit">Groenten & Fruit</option>
+              <option value="Vetten/Noten">Vetten/Noten</option>
+              <option value="Overig">Overig</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Standaard portie (g)</label>
+            <input type="number" id="prod-def-g" value="100" min="1" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Kcal / 100g</label>
+            <input type="number" step="0.1" id="prod-kcal" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Eiwit (g)</label>
+            <input type="number" step="0.1" id="prod-protein" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Koolh. (g)</label>
+            <input type="number" step="0.1" id="prod-carbs" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Vetten (g)</label>
+            <input type="number" step="0.1" id="prod-fat" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Vezels (g)</label>
+            <input type="number" step="0.1" id="prod-fiber" value="0" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold mt-2">Product opslaan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: AI NUTRITION LABEL SCANNER -->
+  <div id="modal-scan-label" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">📷</span>
+          <div>
+            <span class="text-[10px] font-extrabold uppercase text-amber-600">AI Etiket Scanner</span>
+            <h3 class="text-base font-extrabold text-slate-900">Macrotabel uitlezen</h3>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-scan-label')" class="p-2 rounded-full bg-slate-200/70 text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div id="scan-api-key-warning" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-800 space-y-2">
+          <p class="font-bold">⚠️ Geen Google AI Studio API-sleutel ingesteld.</p>
+          <div class="flex gap-2">
+            <input type="password" id="quick-scan-api-key" placeholder="Plak AIzaSy... sleutel" class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-xs font-mono" />
+            <button type="button" onclick="saveQuickScanApiKey()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold">Opslaan</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="cursor-pointer flex flex-col items-center justify-center gap-1 p-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs text-center transition">
+            <span>📸 Maak foto</span>
+            <input type="file" id="scan-cam-input" accept="image/*" capture="environment" onchange="handleScanImage(event)" class="hidden" />
+          </label>
+          <label class="cursor-pointer flex flex-col items-center justify-center gap-1 p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs text-center transition">
+            <span>🖼️ Kies uit galerij</span>
+            <input type="file" id="scan-gal-input" accept="image/*" onchange="handleScanImage(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div id="scan-preview-box" class="hidden relative rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center max-h-52">
+          <img id="scan-img-el" src="" alt="Etiket" class="max-h-52 object-contain" />
+          <div id="scan-spinner" class="hidden absolute inset-0 bg-slate-900/75 flex flex-col items-center justify-center text-white text-xs font-bold gap-2">
+            <div class="w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin"></div>
+            <span>Macrotabel analyseren...</span>
+          </div>
+        </div>
+
+        <form id="scan-form" onsubmit="saveScannedProduct(event)" class="hidden space-y-3 pt-2 border-t border-slate-200">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Productnaam *</label>
+            <input type="text" id="scan-name" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block text-[10px] font-bold text-slate-500">Kcal / 100g</label><input type="number" step="0.1" id="scan-kcal" required class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-extrabold" /></div>
+            <div><label class="block text-[10px] font-bold text-slate-500">Eiwit (g)</label><input type="number" step="0.1" id="scan-prot" required class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-extrabold" /></div>
+            <div><label class="block text-[10px] font-bold text-slate-500">Koolh (g)</label><input type="number" step="0.1" id="scan-carbs" required class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-extrabold" /></div>
+            <div><label class="block text-[10px] font-bold text-slate-500">Vet (g)</label><input type="number" step="0.1" id="scan-fat" required class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-extrabold" /></div>
+            <div><label class="block text-[10px] font-bold text-slate-500">Vezel (g)</label><input type="number" step="0.1" id="scan-fiber" value="0" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-extrabold" /></div>
+            <div><label class="block text-[10px] font-bold text-slate-500">Portie (g)</label><input type="number" id="scan-def-g" value="100" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs font-extrabold" /></div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pt-1">
+            <input type="checkbox" id="scan-also-log-today" class="rounded accent-emerald-600" />
+            <span>Meteen ook toevoegen aan Vandaag</span>
+          </label>
+          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-sm font-extrabold">Opslaan</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ADD / LOG SPORT ACTIVITY (3 MODES + LIVE PREVIOUS & PR)        -->
+  <!-- ===================================================================== -->
+  <div id="modal-add-activity" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-indigo-50/60">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Sport & Activity Tracker</span>
+          <h3 class="text-base font-extrabold text-slate-900" data-i18n="logActivityModalTitle">Activiteit registreren</h3>
+        </div>
+        <button onclick="closeModal('modal-add-activity')" class="p-2 rounded-full bg-white text-slate-600 shadow-2xs">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 3 Selection Source Tabs -->
+      <div class="grid grid-cols-3 p-2 bg-slate-100 border-b border-slate-200 gap-1.5">
+        <button onclick="switchActivityPickerMode('list')" id="act-picker-list" class="py-2 rounded-xl text-xs font-extrabold transition">1. Oefeningenlijst</button>
+        <button onclick="switchActivityPickerMode('recent')" id="act-picker-recent" class="py-2 rounded-xl text-xs font-bold transition">2. Recente</button>
+        <button onclick="switchActivityPickerMode('workouts')" id="act-picker-workouts" class="py-2 rounded-xl text-xs font-bold transition">3. Mijn Workouts</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+
+        <!-- PICKER 1: FULL LIST -->
+        <div id="picker-pane-list" class="space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="exercise-search-input" oninput="renderExercisePickerList()" placeholder="Zoek oefening (bv. Hip Thrust, Deadlift, Incline Walk)..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold" />
+            <select id="exercise-cat-filter" onchange="renderExercisePickerList()" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
+            </select>
+          </div>
+          <div id="exercise-picker-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- PICKER 2: RECENT -->
+        <div id="picker-pane-recent" class="hidden space-y-2">
+          <p class="text-xs text-slate-500">Kies snel een oefening die je onlangs hebt uitgevoerd:</p>
+          <div id="exercise-recent-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- PICKER 3: CUSTOM WORKOUTS -->
+        <div id="picker-pane-workouts" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <p class="text-xs text-slate-500">Laad een complete zelfgebouwde workout of maak een nieuwe routine:</p>
+            <button type="button" onclick="openWorkoutBuilderModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Nieuwe workout</button>
+          </div>
+          <div id="custom-workouts-list" class="space-y-2"></div>
+        </div>
+
+        <!-- SELECTED EXERCISE LOGGING FORM -->
+        <div id="selected-exercise-logger" class="hidden pt-4 border-t border-slate-200 space-y-4 animate-fade-in">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span id="log-ex-cat-badge" class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Legs & Glutes</span>
+              <h4 id="log-ex-name" class="text-base font-black text-slate-900 mt-0.5">Hip Thrust</h4>
+            </div>
+            <button type="button" onclick="cycleSelectedExerciseMode()" id="log-ex-mode-pill" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition" title="Klik om meetwijze te wisselen">
+              Modus: Sets & Reps ↻
+            </button>
+          </div>
+
+          <!-- LIVE PREVIOUS TIME & PERSONAL RECORD CARDS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Previous Time -->
+            <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">⏮️ Vorige keer</div>
+                <div id="log-ex-prev-text" class="text-xs font-extrabold text-slate-800 mt-0.5">Nog geen eerdere sessie</div>
+              </div>
+              <button type="button" id="btn-copy-prev" onclick="copyPreviousExerciseData()" class="hidden px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold shrink-0 transition">
+                Kopieer
+              </button>
+            </div>
+
+            <!-- Personal Record -->
+            <div class="bg-amber-50/90 p-3 rounded-2xl border border-amber-200 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">🏆 Persoonlijk Record (PR)</div>
+                <div id="log-ex-pr-text" class="text-xs font-black text-amber-900 mt-0.5">Nog geen PR gezet</div>
+              </div>
+              <span class="text-xl">🥇</span>
+            </div>
+          </div>
+
+          <!-- DYNAMIC INPUT AREA BASED ON EXERCISE MODE -->
+          <div id="log-ex-dynamic-inputs" class="space-y-3"></div>
+
+          <!-- Optional Notes -->
+          <div>
+            <input type="text" id="log-ex-notes" placeholder="Optionele notitie (bv. voelde licht, volgende keer +2.5kg)..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+          </div>
+
+          <button type="button" onclick="saveActivityLog()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition active:scale-[0.99]">
+            ✅ Activiteit opslaan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EXERCISE SETTINGS & CUSTOM WORKOUT BUILDER -->
+  <div id="modal-exercise-config" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Oefeningen & Standaard Meetwijze</h3>
+          <p class="text-xs text-slate-500">Kies per oefening: Sets/Reps, Minuten, Lopen Intervallen of Incline Walk (%)</p>
+        </div>
+        <button onclick="closeModal('modal-exercise-config')" class="p-2 rounded-full bg-slate-200/70 text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Add Custom Exercise -->
+        <form onsubmit="addNewExerciseToCatalog(event)" class="bg-indigo-50/70 p-3.5 rounded-2xl border border-indigo-200 grid grid-cols-1 sm:grid-cols-12 gap-2">
+          <div class="sm:col-span-5">
+            <input type="text" id="new-ex-name" required placeholder="Nieuwe oefening naam..." class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold" />
+          </div>
+          <div class="sm:col-span-3">
+            <select id="new-ex-cat" class="w-full px-2.5 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold">
+              <option value="Legs & Glutes">Legs & Glutes</option>
+              <option value="Back">Back</option>
+              <option value="Shoulders">Shoulders</option>
+              <option value="Chest">Chest</option>
+              <option value="Biceps">Biceps</option>
+              <option value="Triceps">Triceps</option>
+              <option value="Core">Core</option>
+              <option value="Bodyweight">Bodyweight</option>
+              <option value="Cardio">Cardio</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <select id="new-ex-mode" class="w-full px-2 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold">
+              <option value="sets">Sets/Reps</option>
+              <option value="minutes">Minuten</option>
+              <option value="intervals">Intervallen</option>
+              <option value="incline_intervals">Incline %</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">+ Voeg toe</button>
+          </div>
+        </form>
+
+        <input type="text" id="config-ex-search" oninput="renderExerciseConfigList()" placeholder="Filter oefeningen..." class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+
+        <div id="exercise-config-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM WORKOUT BUILDER -->
+  <div id="modal-workout-builder" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl animate-fade-in max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Nieuwe Workout Samenstellen</h3>
+        <button onclick="closeModal('modal-workout-builder')" class="p-1.5 rounded-full bg-slate-100 text-slate-600">✕</button>
+      </div>
+      <input type="text" id="wb-name" placeholder="Naam workout (bv. Leg Day A of Upper Body)..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
+      <div class="flex gap-2">
+        <select id="wb-ex-select" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"></select>
+        <button type="button" onclick="addExerciseToWorkoutBuilder()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Voeg toe</button>
+      </div>
+      <div id="wb-selected-list" class="flex-1 overflow-y-auto space-y-1.5 min-h-[100px] border border-slate-100 rounded-2xl p-2.5 bg-slate-50/50"></div>
+      <button type="button" onclick="saveCustomWorkout()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold">Workout bewaren</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'maaltijdplanner_app_v1';
+
+    // -----------------------------------------------------------------------
+    // 1. TRANSLATIONS (NL / EN)
+    // -----------------------------------------------------------------------
+    const I18N = {
+      nl: {
+        appTitle: 'Maaltijdplanner & Sport',
+        welcomeBack: 'Welkom terug',
+        navToday: 'Vandaag',
+        navFridge: 'Koelkast',
+        navProducts: 'Producten',
+        navSport: 'Sport',
+        today: 'Vandaag',
+        yesterday: 'Gisteren',
+        tomorrow: 'Morgen',
+        loadTemplate: 'Laad voorbeelddag',
+        saveTemplate: 'Bewaar als voorbeeld',
+        dailyMacrosTitle: "Dagelijkse Macro's",
+        dailyMacrosSub: 'Verbruikt, ingepland & nog beschikbaar',
+        macroProfileLabel: 'Profiel:',
+        consumed: 'Verbruikt',
+        planned: 'Gepland',
+        remaining: 'Beschikbaar',
+        overGoal: 'Over doel',
+        goal: 'Doel',
+        energy: 'Energie',
+        protein: 'Eiwitten',
+        carbs: 'Koolhydraten',
+        fat: 'Vetten',
+        fiber: 'Vezels',
+        waterTitle: 'Waterteller',
+        reset: 'Reset',
+        todaySportBannerTitle: 'Sportactiviteiten vandaag',
+        openSportBtn: 'Sport loggen →',
+        addFoodBtn: '+ Toevoegen',
+        eatenBadge: 'Gegeten',
+        plannedBadge: 'Gepland',
+        fridgeHeaderTitle: 'Koelkast & Diepvries',
+        fridgeHeaderSub: 'Geprepte maaltijden & losse voorraad. Verbruik op Vandaag trekt automatisch af!',
+        newPrepBtn: 'Nieuw prep-gerecht berekenen',
+        newLooseBtn: '+ Losse voorraad',
+        filterAll: 'Alles',
+        fridgeLabel: 'Koelkast',
+        freezerLabel: 'Diepvries',
+        preppedMealsSection: 'Geprepte Maaltijden',
+        looseStockSection: 'Losse Koelkast & Voorraad Items',
+        productsHeaderTitle: 'Productenlijst',
+        productsHeaderSub: 'Voedingswaarden per 100g / 100ml inclusief vezels',
+        scanLabelBtn: 'Etiket scannen',
+        newProductBtn: 'Nieuw product',
+        exerciseSettingsBtn: 'Oefeningen & Modi',
+        logActivityBtn: 'Activiteit toevoegen',
+        sportFrontpageTitle: "Sportprestaties, PR's & Medailles",
+        sportFrontpageSub: 'Jouw behaalde persoonlijke records en vrijgespeelde trofeeën',
+        medalsSectionTitle: 'Behaalde Medailles & Badges',
+        prWallTitle: "Persoonlijke Records (PR's)",
+        loggedActivitiesTitle: 'Gelogde activiteiten op deze dag',
+        loggedActivitiesSub: 'Klik op + Activiteit toevoegen om oefeningen, intervallen of een workout te loggen',
+        addShort: 'Toevoegen',
+        settingsTitle: 'Instellingen, Macroprofielen & Back-up',
+        userProfilesTitle: 'Gebruikersprofielen',
+        addUserBtn: '+ Profiel',
+        waterGoalLabel: 'Dagelijks waterdoel (ml)',
+        waterGoalSub: 'Standaard 2000 ml per dag',
+        save: 'Opslaan',
+        macroProfilesSection: 'Macroprofielen (Leg Day, Push, Rustdag...)',
+        macroProfilesSub: 'Maak meerdere macro-doelen met kcal, eiwit, koolhydraten, vet en vezels',
+        newMacroProfileHeading: '+ Nieuw macroprofiel aanmaken',
+        saveMacroProfileBtn: 'Macroprofiel bewaren',
+        weeklyScheduleTitle: 'Vast Weekplan (Maandag – Zondag)',
+        weeklyScheduleSub: 'Koppel een standaard macroprofiel aan elke dag van de week',
+        backupTitle: 'Data Back-up & Herstel',
+        logActivityModalTitle: 'Activiteit registreren'
+      },
+      en: {
+        appTitle: 'Meal Planner & Sport',
+        welcomeBack: 'Welcome back',
+        navToday: 'Today',
+        navFridge: 'Fridge',
+        navProducts: 'Products',
+        navSport: 'Sport',
+        today: 'Today',
+        yesterday: 'Yesterday',
+        tomorrow: 'Tomorrow',
+        loadTemplate: 'Load template day',
+        saveTemplate: 'Save as template',
+        dailyMacrosTitle: 'Daily Macros',
+        dailyMacrosSub: 'Consumed, planned & remaining',
+        macroProfileLabel: 'Profile:',
+        consumed: 'Consumed',
+        planned: 'Planned',
+        remaining: 'Remaining',
+        overGoal: 'Over goal',
+        goal: 'Goal',
+        energy: 'Energy',
+        protein: 'Protein',
+        carbs: 'Carbs',
+        fat: 'Fat',
+        fiber: 'Fiber',
+        waterTitle: 'Water Tracker',
+        reset: 'Reset',
+        todaySportBannerTitle: "Today's workouts",
+        openSportBtn: 'Log sport →',
+        addFoodBtn: '+ Add',
+        eatenBadge: 'Eaten',
+        plannedBadge: 'Planned',
+        fridgeHeaderTitle: 'Fridge & Freezer',
+        fridgeHeaderSub: 'Prepped meals & loose stock. Logging on Today deducts automatically!',
+        newPrepBtn: 'Calculate meal prep',
+        newLooseBtn: '+ Loose stock',
+        filterAll: 'All',
+        fridgeLabel: 'Fridge',
+        freezerLabel: 'Freezer',
+        preppedMealsSection: 'Prepped Meals',
+        looseStockSection: 'Loose Fridge & Pantry Items',
+        productsHeaderTitle: 'Food Database',
+        productsHeaderSub: 'Nutrition values per 100g / 100ml including fiber',
+        scanLabelBtn: 'Scan label',
+        newProductBtn: 'New product',
+        exerciseSettingsBtn: 'Exercises & Modes',
+        logActivityBtn: 'Log activity',
+        sportFrontpageTitle: 'Sport Achievements, PRs & Medals',
+        sportFrontpageSub: 'Your personal records and unlocked trophies',
+        medalsSectionTitle: 'Unlocked Medals & Badges',
+        prWallTitle: 'Personal Records (PRs)',
+        loggedActivitiesTitle: 'Logged activities on this day',
+        loggedActivitiesSub: 'Click + Log activity to record sets, intervals, or a custom workout',
+        addShort: 'Add',
+        settingsTitle: 'Settings, Macro Profiles & Backup',
+        userProfilesTitle: 'User Profiles',
+        addUserBtn: '+ Profile',
+        waterGoalLabel: 'Daily water goal (ml)',
+        waterGoalSub: 'Default 2000 ml per day',
+        save: 'Save',
+        macroProfilesSection: 'Macro Profiles (Leg Day, Push, Rest Day...)',
+        macroProfilesSub: 'Create multiple macro targets with kcal, protein, carbs, fat, and fiber',
+        newMacroProfileHeading: '+ Create new macro profile',
+        saveMacroProfileBtn: 'Save macro profile',
+        weeklyScheduleTitle: 'Weekly Schedule (Monday – Sunday)',
+        weeklyScheduleSub: 'Assign a default macro profile to each weekday',
+        backupTitle: 'Data Backup & Restore',
+        logActivityModalTitle: 'Log Activity'
+      }
+    };
+
+    const MEAL_CATEGORIES = [
+      { id: 'ontbijt_1', nl: 'Ontbijt 1', en: 'Breakfast 1', icon: '🌅' },
+      { id: 'ontbijt_2', nl: 'Ontbijt 2', en: 'Breakfast 2', icon: '🥣' },
+      { id: 'snack_vm', nl: 'Voormiddag snack', en: 'Morning Snack', icon: '🍏' },
+      { id: 'lunch', nl: 'Lunch', en: 'Lunch', icon: '🥗' },
+      { id: 'snack_nm', nl: 'Namiddag snack', en: 'Afternoon Snack', icon: '🥜' },
+      { id: 'avondmaal', nl: 'Avondmaal', en: 'Dinner', icon: '🍲' },
+      { id: 'avondsnack', nl: 'Avondsnack', en: 'Evening Snack', icon: '🌙' }
+    ];
+
+    const WEEKDAYS = [
+      { idx: 1, nl: 'Maandag', en: 'Monday' },
+      { idx: 2, nl: 'Dinsdag', en: 'Tuesday' },
+      { idx: 3, nl: 'Woensdag', en: 'Wednesday' },
+      { idx: 4, nl: 'Donderdag', en: 'Thursday' },
+      { idx: 5, nl: 'Vrijdag', en: 'Friday' },
+      { idx: 6, nl: 'Zaterdag', en: 'Saturday' },
+      { idx: 0, nl: 'Zondag', en: 'Sunday' }
+    ];
+
+    // Complete 48 exercises from user's image + Incline Walk
+    const DEFAULT_EXERCISES = [
+      // Legs & Glutes
+      { id: 'ex_deadlift', name: 'Deadlift', category: 'Legs & Glutes', type: 'Compound', mode: 'sets' },
+      { id: 'ex_leg_press', name: 'Leg Press', category: 'Legs & Glutes', type: 'Compound', mode: 'sets' },
+      { id: 'ex_hip_thrust', name: 'Hip Thrust', category: 'Legs & Glutes', type: 'Compound', mode: 'sets' },
+      { id: 'ex_zercher_squat', name: 'Zercher Bench Squat', category: 'Legs & Glutes', type: 'Compound', mode: 'sets' },
+      { id: 'ex_leg_ext', name: 'Leg Extension', category: 'Legs & Glutes', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_seated_leg_curl', name: 'Seated Leg Curl', category: 'Legs & Glutes', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_hip_adduction', name: 'Hip Adduction', category: 'Legs & Glutes', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_hip_abduction', name: 'Hip Abduction', category: 'Legs & Glutes', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_calf_raises', name: 'Calf Raises', category: 'Legs & Glutes', type: 'Isolation', mode: 'sets' },
+      // Back
+      { id: 'ex_band_pullups', name: 'Band-Assisted Pull-Ups', category: 'Back', type: 'Compound', mode: 'sets' },
+      { id: 'ex_chinups', name: 'Chin-Ups', category: 'Back', type: 'Compound', mode: 'sets' },
+      { id: 'ex_lat_pulldown', name: 'Close-Grip Lat Pulldown', category: 'Back', type: 'Compound', mode: 'sets' },
+      { id: 'ex_seated_row', name: 'Seated Cable Row', category: 'Back', type: 'Compound', mode: 'sets' },
+      { id: 'ex_lat_pullover', name: 'Lat Pullover', category: 'Back', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_gorilla_rows', name: 'Gorilla Rows', category: 'Back', type: 'Compound', mode: 'sets' },
+      // Shoulders
+      { id: 'ex_face_pulls', name: 'Face Pulls', category: 'Shoulders', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_rear_delt_fly', name: 'Rear Delt Fly', category: 'Shoulders', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_lateral_raises', name: 'Lateral Raises', category: 'Shoulders', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_db_shoulder_press', name: 'Dumbbell Shoulder Press', category: 'Shoulders', type: 'Compound', mode: 'sets' },
+      { id: 'ex_machine_shoulder_press', name: 'Machine Shoulder Press', category: 'Shoulders', type: 'Compound', mode: 'sets' },
+      { id: 'ex_ez_upright_row', name: 'EZ-Bar Upright Row', category: 'Shoulders', type: 'Compound', mode: 'sets' },
+      // Chest
+      { id: 'ex_supine_bench', name: 'Supine Bench Press', category: 'Chest', type: 'Compound', mode: 'sets' },
+      { id: 'ex_bb_bench', name: 'Barbell Bench Press', category: 'Chest', type: 'Compound', mode: 'sets' },
+      { id: 'ex_db_bench', name: 'Dumbbell Bench Press', category: 'Chest', type: 'Compound', mode: 'sets' },
+      { id: 'ex_incline_db_bench', name: 'Incline Dumbbell Bench Press', category: 'Chest', type: 'Compound', mode: 'sets' },
+      { id: 'ex_chest_fly', name: 'Chest Fly', category: 'Chest', type: 'Isolation', mode: 'sets' },
+      // Biceps
+      { id: 'ex_db_bicep_curls', name: 'Dumbbell Bicep Curls', category: 'Biceps', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_bicep_machine', name: 'Bicep Curl Machine', category: 'Biceps', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_bb_bicep_curls', name: 'Barbell Bicep Curls', category: 'Biceps', type: 'Isolation', mode: 'sets' },
+      // Triceps
+      { id: 'ex_tricep_dips', name: 'Tricep Dips', category: 'Triceps', type: 'Compound', mode: 'sets' },
+      { id: 'ex_tricep_rope', name: 'Tricep Rope Pushdown', category: 'Triceps', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_tricep_bar', name: 'Triceps Bar Pushdown', category: 'Triceps', type: 'Isolation', mode: 'sets' },
+      { id: 'ex_single_arm_pushdown', name: 'Single-Arm Cable Pushdown', category: 'Triceps', type: 'Isolation', mode: 'sets' },
+      // Core
+      { id: 'ex_plank', name: 'Plank', category: 'Core', type: 'Bodyweight', mode: 'minutes' },
+      { id: 'ex_situps', name: 'Sit-Ups', category: 'Core', type: 'Bodyweight', mode: 'sets' },
+      { id: 'ex_russian_twists', name: 'Russian Twists', category: 'Core', type: 'Bodyweight', mode: 'sets' },
+      { id: 'ex_dead_bugs', name: 'Dead Bugs', category: 'Core', type: 'Bodyweight', mode: 'sets' },
+      { id: 'ex_bear_walk', name: 'Bear Walk (Bear Crawl)', category: 'Core', type: 'Bodyweight', mode: 'minutes' },
+      { id: 'ex_farmers_carry', name: "Farmer's Carry", category: 'Core', type: 'Functional', mode: 'sets' },
+      { id: 'ex_suitcase_carry', name: 'Suitcase Carry', category: 'Core', type: 'Functional', mode: 'sets' },
+      { id: 'ex_plank_row', name: 'Single-Arm Cable Plank Row', category: 'Core', type: 'Functional', mode: 'sets' },
+      { id: 'ex_cable_rotation', name: 'Standing Cable Rotation / Rotational Cable Push', category: 'Core', type: 'Functional', mode: 'sets' },
+      // Bodyweight
+      { id: 'ex_pushups', name: 'Push-Ups', category: 'Bodyweight', type: 'Bodyweight', mode: 'sets' },
+      // Cardio
+      { id: 'ex_running', name: 'Running', category: 'Cardio', type: 'Cardio', mode: 'intervals' },
+      { id: 'ex_walking', name: 'Walking', category: 'Cardio', type: 'Cardio', mode: 'intervals' },
+      { id: 'ex_incline_walk', name: 'Incline Walk', category: 'Cardio', type: 'Cardio', mode: 'incline_intervals' },
+      { id: 'ex_stairclimber', name: 'Stairclimber', category: 'Cardio', type: 'Cardio', mode: 'minutes' },
+      { id: 'ex_rowing', name: 'Rowing', category: 'Cardio', type: 'Cardio', mode: 'minutes' },
+      { id: 'ex_cycling', name: 'Cycling', category: 'Cardio', type: 'Cardio', mode: 'minutes' },
+      { id: 'ex_dancing', name: 'Dancing', category: 'Cardio', type: 'Cardio', mode: 'minutes' }
+    ];
+
+    const DEFAULT_PRODUCTS = [
+      { id: 'p_skyr', name: 'Skyr natuur (0% vet)', category: 'Zuivel', kcal: 63, protein: 11.0, carbs: 4.0, fat: 0.2, fiber: 0.0, defaultGrams: 150 },
+      { id: 'p_havermout', name: 'Havermout volkoren', category: 'Granen', kcal: 379, protein: 13.2, carbs: 67.7, fat: 6.5, fiber: 10.1, defaultGrams: 50 },
+      { id: 'p_banaan', name: 'Banaan (vers)', category: 'Groenten & Fruit', kcal: 89, protein: 1.1, carbs: 22.8, fat: 0.3, fiber: 2.6, defaultGrams: 120 },
+      { id: 'p_ei', name: 'Kippenei (gekookt)', category: 'Zuivel', kcal: 155, protein: 12.6, carbs: 1.1, fat: 10.6, fiber: 0.0, defaultGrams: 60 },
+      { id: 'p_kipfilet', name: 'Kipfilet natuur', category: 'Vlees/Vis', kcal: 110, protein: 23.1, carbs: 0.0, fat: 1.2, fiber: 0.0, defaultGrams: 150 },
+      { id: 'p_scampi', name: 'Scampi gepeld', category: 'Vlees/Vis', kcal: 85, protein: 18.5, carbs: 0.9, fat: 0.8, fiber: 0.0, defaultGrams: 150 },
+      { id: 'p_basmati', name: 'Basmatirijst (ongekookt)', category: 'Granen', kcal: 350, protein: 7.5, carbs: 78.0, fat: 0.8, fiber: 1.4, defaultGrams: 75 },
+      { id: 'p_wokgroenten', name: 'Wokgroenten mix', category: 'Groenten & Fruit', kcal: 32, protein: 1.8, carbs: 5.2, fat: 0.3, fiber: 2.8, defaultGrams: 200 },
+      { id: 'p_volkorenbrood', name: 'Volkorenbrood', category: 'Granen', kcal: 247, protein: 10.5, carbs: 43.0, fat: 2.5, fiber: 6.8, defaultGrams: 70 },
+      { id: 'p_kippenwit', name: 'Kippenwit beleg', category: 'Vlees/Vis', kcal: 105, protein: 21.0, carbs: 1.5, fat: 1.5, fiber: 0.2, defaultGrams: 40 },
+      { id: 'p_rijstwafel', name: 'Rijstwafels natuur', category: 'Granen', kcal: 387, protein: 8.0, carbs: 81.5, fat: 2.8, fiber: 3.5, defaultGrams: 20 },
+      { id: 'p_pindakaas', name: '100% Pindakaas', category: 'Vetten/Noten', kcal: 615, protein: 26.0, carbs: 12.0, fat: 50.0, fiber: 8.5, defaultGrams: 15 },
+      { id: 'p_olijfolie', name: 'Olijfolie extra vierge', category: 'Vetten/Noten', kcal: 884, protein: 0.0, carbs: 0.0, fat: 100.0, fiber: 0.0, defaultGrams: 10 },
+      { id: 'p_appel', name: 'Appel (Jonagold)', category: 'Groenten & Fruit', kcal: 52, protein: 0.3, carbs: 13.8, fat: 0.2, fiber: 2.4, defaultGrams: 150 }
+    ];
+
+    function getDateStr(offset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return d.toISOString().split('T')[0];
+    }
+
+    function createDefaultUser(id, name, isMarie = false) {
+      const todayKey = getDateStr(0);
+      const yesterdayKey = getDateStr(-1);
+
+      const macroProfiles = [
+        { id: 'mp_std', name: 'Standaard / Rustdag', kcal: 1850, protein: 135, carbs: 190, fat: 58, fiber: 28 },
+        { id: 'mp_leg', name: 'Leg Day', kcal: 2150, protein: 145, carbs: 260, fat: 55, fiber: 32 },
+        { id: 'mp_push', name: 'Push / Pull Day', kcal: 2000, protein: 145, carbs: 225, fat: 56, fiber: 30 },
+        { id: 'mp_cardio', name: 'Cardio & Incline', kcal: 1950, protein: 135, carbs: 215, fat: 58, fiber: 30 }
+      ];
+
+      return {
+        id,
+        name,
+        waterGoalMl: 2000,
+        macroProfiles,
+        defaultMacroProfileId: 'mp_std',
+        weeklyMacroSchedule: {
+          1: 'mp_leg',
+          2: 'mp_push',
+          3: 'mp_cardio',
+          4: 'mp_leg',
+          5: 'mp_push',
+          6: 'mp_cardio',
+          0: 'mp_std'
+        },
+        products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+        preppedMeals: isMarie ? [
+          {
+            id: 'prep_scampi',
+            name: 'Scampi met rijst & wokgroenten',
+            location: 'Koelkast',
+            totalPortions: 3,
+            remainingPortions: 2,
+            ingredients: [
+              { productId: 'p_scampi', name: 'Scampi gepeld', grams: 450 },
+              { productId: 'p_basmati', name: 'Basmatirijst (ongekookt)', grams: 225 },
+              { productId: 'p_wokgroenten', name: 'Wokgroenten mix', grams: 600 }
+            ],
+            perPortion: { grams: 425, kcal: 460, protein: 37.0, carbs: 70.3, fat: 2.4, fiber: 6.7 }
+          }
+        ] : [],
+        looseFridgeItems: isMarie ? [
+          { id: 'lf_skyr', productId: 'p_skyr', name: 'Skyr natuur (0% vet)', gramsPerUnit: 150, remainingQty: 5, location: 'Koelkast' },
+          { id: 'lf_banaan', productId: 'p_banaan', name: 'Banaan (vers)', gramsPerUnit: 120, remainingQty: 4, location: 'Koelkast' }
+        ] : [],
+        templates: isMarie ? [
+          {
+            id: 'tpl_werkdag',
+            name: 'Werkdag (Eiwitrijk)',
+            entries: [
+              { category: 'ontbijt_1', name: 'Skyr natuur (0% vet)', amountLabel: '1x (150g)', portions: 1, grams: 150, kcal: 94.5, protein: 16.5, carbs: 6.0, fat: 0.3, fiber: 0, sourceType: 'loose_fridge', sourceId: 'lf_skyr' },
+              { category: 'ontbijt_1', name: 'Havermout volkoren', amountLabel: '50g', grams: 50, kcal: 189.5, protein: 6.6, carbs: 33.9, fat: 3.3, fiber: 5.1, sourceType: 'product', sourceId: 'p_havermout' },
+              { category: 'avondmaal', name: 'Scampi met rijst & wokgroenten', amountLabel: '1 portie (425g)', portions: 1, grams: 425, kcal: 460, protein: 37.0, carbs: 70.3, fat: 2.4, fiber: 6.7, sourceType: 'prepped_meal', sourceId: 'prep_scampi' }
+            ]
+          }
+        ] : [],
+        exercises: JSON.parse(JSON.stringify(DEFAULT_EXERCISES)),
+        customWorkouts: isMarie ? [
+          { id: 'cw_legs', name: 'Leg & Glute Focus', exerciseIds: ['ex_hip_thrust', 'ex_leg_press', 'ex_leg_ext', 'ex_seated_leg_curl', 'ex_incline_walk'] },
+          { id: 'cw_upper', name: 'Upper Body Push/Pull', exerciseIds: ['ex_lat_pulldown', 'ex_seated_row', 'ex_db_shoulder_press', 'ex_tricep_rope', 'ex_db_bicep_curls'] }
+        ] : [],
+        days: isMarie ? {
+          [yesterdayKey]: {
+            waterMl: 2000,
+            entries: [],
+            activities: [
+              {
+                id: 'act_demo_1',
+                exerciseId: 'ex_hip_thrust',
+                exerciseName: 'Hip Thrust',
+                category: 'Legs & Glutes',
+                mode: 'sets',
+                sets: [
+                  { reps: 10, weight: 60 },
+                  { reps: 8, weight: 70 },
+                  { reps: 8, weight: 70 }
+                ],
+                notes: 'Goede controle bovenaan'
+              },
+              {
+                id: 'act_demo_2',
+                exerciseId: 'ex_incline_walk',
+                exerciseName: 'Incline Walk',
+                category: 'Cardio',
+                mode: 'incline_intervals',
+                intervals: [
+                  { minutes: 5, speed: 5.0, incline: 6 },
+                  { minutes: 15, speed: 5.5, incline: 12 },
+                  { minutes: 5, speed: 4.5, incline: 4 }
+                ],
+                notes: 'Lekker zweten!'
+              }
+            ]
+          },
+          [todayKey]: {
+            waterMl: 1250,
+            entries: [
+              {
+                id: 'e_m_1',
+                category: 'ontbijt_1',
+                name: 'Skyr natuur (0% vet)',
+                amountLabel: '1x (150g) • Koelkast',
+                portions: 1,
+                grams: 150,
+                kcal: 94.5,
+                protein: 16.5,
+                carbs: 6.0,
+                fat: 0.3,
+                fiber: 0,
+                status: 'eaten',
+                sourceType: 'loose_fridge',
+                sourceId: 'lf_skyr',
+                deductedFromStock: true
+              },
+              {
+                id: 'e_m_2',
+                category: 'ontbijt_1',
+                name: 'Havermout volkoren',
+                amountLabel: '50g',
+                grams: 50,
+                kcal: 189.5,
+                protein: 6.6,
+                carbs: 33.9,
+                fat: 3.3,
+                fiber: 5.1,
+                status: 'eaten',
+                sourceType: 'product',
+                sourceId: 'p_havermout',
+                deductedFromStock: false
+              },
+              {
+                id: 'e_m_3',
+                category: 'avondmaal',
+                name: 'Scampi met rijst & wokgroenten',
+                amountLabel: '1 portie (425g) • Koelkast',
+                portions: 1,
+                grams: 425,
+                kcal: 460,
+                protein: 37.0,
+                carbs: 70.3,
+                fat: 2.4,
+                fiber: 6.7,
+                status: 'planned',
+                sourceType: 'prepped_meal',
+                sourceId: 'prep_scampi',
+                deductedFromStock: true
+              }
+            ],
+            activities: []
+          }
+        } : {}
+      };
+    }
+
+    function createInitialState() {
+      return {
+        language: 'nl',
+        apiKey: '',
+        activeUserId: 'marie',
+        users: {
+          marie: createDefaultUser('marie', 'Marie', true),
+          edith: createDefaultUser('edith', 'Edith', false)
+        }
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. STATE LOADING & MIGRATION (BACKWARD COMPATIBLE)
+    // -----------------------------------------------------------------------
+    let appState = loadAndMigrateState();
+    let currentTab = 'today';
+    let currentDayOffset = 0;
+    let fridgeFilter = 'all';
+
+    // Modal state holders
+    let mealAddCategory = 'ontbijt_1';
+    let mealAddSource = 'fridge';
+    let mealAddStatus = 'eaten';
+    let selectedMealProduct = null;
+    let prepTempIngredients = [];
+    let quickScheduleTarget = null;
+    let scanOrigin = 'products';
+
+    // Sport modal state
+    let activityPickerMode = 'list';
+    let selectedExerciseId = null;
+    let tempLogSets = [{ reps: 10, weight: 20 }, { reps: 10, weight: 20 }, { reps: 10, weight: 20 }];
+    let tempLogMinutes = 20;
+    let tempLogIntervals = [{ minutes: 5, speed: 10, incline: 0 }];
+    let wbTempExerciseIds = [];
+
+    function loadAndMigrateState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.users && parsed.activeUserId) {
+            if (!parsed.language) parsed.language = 'nl';
+            if (typeof parsed.apiKey !== 'string') parsed.apiKey = '';
+            Object.values(parsed.users).forEach(u => {
+              if (!u.macroProfiles || u.macroProfiles.length === 0) {
+                const base = u.goals || { kcal: 1950, protein: 140, carbs: 210, fat: 58, fiber: 28 };
+                u.macroProfiles = [
+                  { id: 'mp_std', name: 'Standaard', kcal: base.kcal || 1950, protein: base.protein || 140, carbs: base.carbs || 210, fat: base.fat || 58, fiber: base.fiber || 28 },
+                  { id: 'mp_leg', name: 'Leg Day', kcal: 2150, protein: 145, carbs: 260, fat: 55, fiber: 32 }
+                ];
+                u.defaultMacroProfileId = u.macroProfiles[0].id;
+              }
+              if (!u.weeklyMacroSchedule) {
+                u.weeklyMacroSchedule = { 1: u.defaultMacroProfileId, 2: u.defaultMacroProfileId, 3: u.defaultMacroProfileId, 4: u.defaultMacroProfileId, 5: u.defaultMacroProfileId, 6: u.defaultMacroProfileId, 0: u.defaultMacroProfileId };
+              }
+              if (!u.waterGoalMl) u.waterGoalMl = (u.goals && u.goals.waterMl) || 2000;
+              if (!u.exercises || u.exercises.length === 0) {
+                u.exercises = JSON.parse(JSON.stringify(DEFAULT_EXERCISES));
+              }
+              if (!u.customWorkouts) u.customWorkouts = [];
+              if (!u.days) u.days = {};
+              Object.values(u.days).forEach(d => {
+                if (!d.entries) d.entries = [];
+                if (!d.activities) d.activities = [];
+              });
+            });
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('Migration fallback:', err);
+      }
+      const fresh = createInitialState();
+      saveState(fresh);
+      return fresh;
+    }
+
+    function saveState(st = appState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+      } catch (e) {
+        console.error('Save error:', e);
+      }
+    }
+
+    function getUser() {
+      return appState.users[appState.activeUserId];
+    }
+
+    function t(key) {
+      const lang = appState.language || 'nl';
+      return (I18N[lang] && I18N[lang][key]) || I18N.nl[key] || key;
+    }
+
+    function getCurrentDateKey() {
+      return getDateStr(currentDayOffset);
+    }
+
+    function getDayObj(dateKey = getCurrentDateKey()) {
+      const user = getUser();
+      if (!user.days[dateKey]) {
+        user.days[dateKey] = { waterMl: 0, entries: [], activities: [] };
+      }
+      if (!user.days[dateKey].activities) user.days[dateKey].activities = [];
+      if (!user.days[dateKey].entries) user.days[dateKey].entries = [];
+      return user.days[dateKey];
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const cls = type === 'warn'
+        ? 'bg-amber-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-600 text-white';
+      el.className = `${cls} px-4 py-3 rounded-2xl shadow-lg text-xs font-extrabold animate-fade-in pointer-events-auto`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. LANGUAGE, NAVIGATION & DATE HELPERS
+    // -----------------------------------------------------------------------
+    function toggleLanguage() {
+      appState.language = appState.language === 'nl' ? 'en' : 'nl';
+      saveState();
+      renderAll();
+      showToast(appState.language === 'nl' ? 'Taal ingesteld op Nederlands' : 'Language switched to English', 'info');
+    }
+
+    function applyStaticTranslations() {
+      document.documentElement.lang = appState.language;
+      document.getElementById('lang-toggle-btn').textContent = appState.language.toUpperCase();
+      document.getElementById('app-title').textContent = t('appTitle');
+      const user = getUser();
+      document.getElementById('header-subtitle').textContent = `${t('welcomeBack')}, ${user.name}`;
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (key) el.textContent = t(key);
+      });
+
+      const desktopMap = { today: t('navToday'), fridge: t('navFridge'), products: t('navProducts'), sport: `${t('navSport')} & PR's` };
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const k = btn.dataset.nav;
+        if (desktopMap[k]) btn.textContent = desktopMap[k];
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['today', 'fridge', 'products', 'sport'].forEach(name => {
+        document.getElementById(`view-${name}`).classList.toggle('hidden', name !== tab);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.className = active
+          ? 'nav-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-700 shadow-2xs transition'
+          : 'nav-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === tab;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-[11px] font-extrabold text-emerald-700 bg-emerald-50 transition'
+          : 'mobile-nav-btn flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-[11px] font-bold text-slate-500 transition';
+      });
+
+      renderAll();
+    }
+
+    function changeDay(delta) {
+      currentDayOffset += delta;
+      renderAll();
+    }
+
+    function resetToToday() {
+      currentDayOffset = 0;
+      renderAll();
+    }
+
+    function formatDisplayDate(offset) {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      const isEn = appState.language === 'en';
+      const days = isEn
+        ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+        : ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
+      const months = isEn
+        ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        : ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+
+      const sub = `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+      if (offset === 0) return { main: t('today'), sub, weekdayIdx: d.getDay() };
+      if (offset === -1) return { main: t('yesterday'), sub, weekdayIdx: d.getDay() };
+      if (offset === 1) return { main: t('tomorrow'), sub, weekdayIdx: d.getDay() };
+      return { main: sub, sub: String(d.getFullYear()), weekdayIdx: d.getDay() };
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. ACTIVE MACRO PROFILE RESOLUTION (WEEKLY SCHEDULE + DAILY OVERRIDE)
+    // -----------------------------------------------------------------------
+    function getActiveMacroProfileForDay(dateKey = getCurrentDateKey()) {
+      const user = getUser();
+      const day = getDayObj(dateKey);
+
+      if (day.macroProfileOverrideId) {
+        const found = user.macroProfiles.find(mp => mp.id === day.macroProfileOverrideId);
+        if (found) return { profile: found, isOverride: true };
+      }
+
+      const d = new Date(dateKey + 'T12:00:00');
+      const weekday = d.getDay();
+      const scheduledId = user.weeklyMacroSchedule ? user.weeklyMacroSchedule[weekday] : null;
+      const scheduled = user.macroProfiles.find(mp => mp.id === scheduledId);
+      if (scheduled) return { profile: scheduled, isOverride: false };
+
+      return { profile: user.macroProfiles[0], isOverride: false };
+    }
+
+    function setDayMacroProfileOverride(profileId) {
+      const day = getDayObj();
+      if (profileId === 'auto') {
+        delete day.macroProfileOverrideId;
+      } else {
+        day.macroProfileOverrideId = profileId;
+      }
+      saveState();
+      renderTodayTab();
+      showToast(appState.language === 'nl' ? 'Macroprofiel voor deze dag bijgewerkt!' : 'Daily macro profile updated!');
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. RENDER TODAY TAB (MACROS, WATER, SPORT BANNER, MEAL CATEGORIES)
+    // -----------------------------------------------------------------------
+    function renderTodayTab() {
+      const user = getUser();
+      const day = getDayObj();
+      const dateInfo = formatDisplayDate(currentDayOffset);
+
+      document.getElementById('today-date-main').textContent = dateInfo.main;
+      document.getElementById('today-date-sub').textContent = dateInfo.sub;
+
+      // Macro Profile Dropdown
+      const { profile, isOverride } = getActiveMacroProfileForDay();
+      const badgeEl = document.getElementById('macro-profile-badge');
+      badgeEl.textContent = isOverride
+        ? (appState.language === 'nl' ? 'Dagkeuze' : 'Day override')
+        : (appState.language === 'nl' ? 'Weekplan' : 'Weekly plan');
+
+      const mpSelect = document.getElementById('today-macro-profile-select');
+      mpSelect.innerHTML = user.macroProfiles.map(mp => `
+        <option value="${mp.id}" ${mp.id === profile.id ? 'selected' : ''}>${mp.name} (${mp.kcal} kcal)</option>
+      `).join('') + `<option value="auto">🔄 ${appState.language === 'nl' ? 'Volg weekplan' : 'Follow weekly plan'}</option>`;
+
+      // Calculate Consumed vs Planned
+      const totals = {
+        eaten: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
+        planned: { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 }
+      };
+
+      day.entries.forEach(e => {
+        const b = e.status === 'eaten' ? totals.eaten : totals.planned;
+        b.kcal += Number(e.kcal) || 0;
+        b.protein += Number(e.protein) || 0;
+        b.carbs += Number(e.carbs) || 0;
+        b.fat += Number(e.fat) || 0;
+        b.fiber += Number(e.fiber) || 0;
+      });
+
+      const macroSpecs = [
+        { key: 'kcal', label: t('energy'), unit: 'kcal', target: profile.kcal || 2000 },
+        { key: 'protein', label: t('protein'), unit: 'g', target: profile.protein || 140 },
+        { key: 'carbs', label: t('carbs'), unit: 'g', target: profile.carbs || 200 },
+        { key: 'fat', label: t('fat'), unit: 'g', target: profile.fat || 60 },
+        { key: 'fiber', label: t('fiber'), unit: 'g', target: profile.fiber || 28 }
+      ];
+
+      document.getElementById('macro-cards-grid').innerHTML = macroSpecs.map(m => {
+        const eaten = Math.round(totals.eaten[m.key]);
+        const planned = Math.round(totals.planned[m.key]);
+        const rem = Math.round(m.target - eaten - planned);
+        const isOver = rem < 0;
+
+        const eatenPct = Math.min(100, Math.round((eaten / m.target) * 100));
+        const plannedPct = Math.min(100 - eatenPct, Math.round((planned / m.target) * 100));
+
+        return `
+          <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200/80 space-y-2">
+            <div class="flex items-baseline justify-between">
+              <span class="text-[11px] font-extrabold uppercase text-slate-700">${m.label}</span>
+              <span class="text-[11px] font-bold text-slate-500">${m.target}${m.unit}</span>
+            </div>
+            <div class="h-2.5 w-full bg-slate-200 rounded-full overflow-hidden flex">
+              <div class="h-full bg-emerald-500 transition-all duration-300" style="width:${eatenPct}%"></div>
+              <div class="h-full bg-amber-400 transition-all duration-300" style="width:${plannedPct}%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-1 text-center pt-0.5">
+              <div class="bg-white rounded-lg py-1 border border-slate-200/60">
+                <div class="text-[9px] font-bold text-emerald-700">${t('consumed')}</div>
+                <div class="text-xs font-extrabold text-slate-900">${eaten}</div>
+              </div>
+              <div class="bg-white rounded-lg py-1 border border-slate-200/60">
+                <div class="text-[9px] font-bold text-amber-600">${t('planned')}</div>
+                <div class="text-xs font-extrabold text-amber-600">${planned}</div>
+              </div>
+              <div class="bg-white rounded-lg py-1 border ${isOver ? 'border-rose-200 bg-rose-50' : 'border-slate-200/60'}">
+                <div class="text-[9px] font-bold ${isOver ? 'text-rose-600' : 'text-slate-500'}">${isOver ? t('overGoal') : t('remaining')}</div>
+                <div class="text-xs font-extrabold ${isOver ? 'text-rose-600' : 'text-slate-900'}">${isOver ? '+' + Math.abs(rem) : rem}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Water Counter
+      const wGoal = user.waterGoalMl || 2000;
+      const wCur = day.waterMl || 0;
+      const wPct = Math.min(100, Math.round((wCur / wGoal) * 100));
+      document.getElementById('water-status-text').textContent = `${wCur} / ${wGoal} ml (${wPct}%)`;
+      document.getElementById('water-progress-bar').style.width = `${wPct}%`;
+
+      const totalGlasses = Math.max(4, Math.round(wGoal / 250));
+      const filledGlasses = Math.floor(wCur / 250);
+      let glassesHtml = '';
+      for (let i = 0; i < Math.min(totalGlasses, 12); i++) {
+        glassesHtml += `<span class="text-xs ${i < filledGlasses ? 'opacity-100' : 'opacity-25'}">🥤</span>`;
+      }
+      document.getElementById('water-glasses-row').innerHTML = glassesHtml;
+
+      // Sport Banner Summary
+      const acts = day.activities || [];
+      const sportSumEl = document.getElementById('today-sport-summary-text');
+      if (acts.length === 0) {
+        sportSumEl.textContent = appState.language === 'nl' ? 'Nog geen training gelogd op deze dag' : 'No workout logged on this day yet';
+      } else {
+        const names = acts.map(a => a.exerciseName).join(', ');
+        sportSumEl.textContent = `${acts.length} ${appState.language === 'nl' ? 'oefening(en)' : 'exercise(s)'}: ${names}`;
+      }
+
+      // Meal Categories
+      const isEn = appState.language === 'en';
+      document.getElementById('meal-categories-list').innerHTML = MEAL_CATEGORIES.map(cat => {
+        const items = day.entries.filter(e => e.category === cat.id);
+        const sumKcal = Math.round(items.reduce((s, i) => s + (Number(i.kcal) || 0), 0));
+        const sumProt = Math.round(items.reduce((s, i) => s + (Number(i.protein) || 0), 0));
+
+        const itemsHtml = items.length === 0
+          ? `<div class="px-4 py-3 text-xs text-slate-400 italic">${isEn ? 'Nothing planned or eaten yet' : 'Nog niets ingepland of gegeten'}</div>`
+          : items.map(item => {
+              const isEaten = item.status === 'eaten';
+              const fromFridge = item.sourceType === 'prepped_meal' || item.sourceType === 'loose_fridge';
+              return `
+                <div class="p-3.5 border-t border-slate-100 flex items-center justify-between gap-2 ${isEaten ? 'bg-white' : 'bg-amber-50/40'}">
+                  <div class="flex items-start gap-3 min-w-0 flex-1">
+                    <button onclick="toggleMealEntryStatus('${item.id}')" class="mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border transition ${
+                      isEaten ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-amber-400 text-amber-500'
+                    }">
+                      ${isEaten ? '✓' : '•'}
+                    </button>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-sm font-bold text-slate-900 truncate">${item.name}</span>
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isEaten ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                          ${isEaten ? t('eatenBadge') : t('plannedBadge')}
+                        </span>
+                        ${fromFridge ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">❄️ ${t('navFridge')}</span>` : ''}
+                      </div>
+                      <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-2">
+                        <button onclick="openEditEntryModal('${item.id}')" class="font-bold text-emerald-700 hover:underline">${item.amountLabel} ✎</button>
+                        <span>•</span>
+                        <span class="font-extrabold text-slate-800">${Math.round(item.kcal)} kcal</span>
+                        <span class="text-[11px]">(${Math.round(item.protein)}g E • ${Math.round(item.carbs)}g K • ${Math.round(item.fat)}g V • ${Math.round(item.fiber || 0)}g Vez)</span>
+                      </div>
+                    </div>
+                  </div>
+                  <button onclick="deleteMealEntry('${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Verwijder">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                  </button>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50/90 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-lg">${cat.icon}</span>
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">${isEn ? cat.en : cat.nl}</h3>
+                  <p class="text-[11px] font-semibold text-slate-500">${sumKcal} kcal • ${sumProt}g ${isEn ? 'protein' : 'eiwit'}</p>
+                </div>
+              </div>
+              <button onclick="openAddMealModal('${cat.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition active:scale-95">
+                ${t('addFoodBtn')}
+              </button>
+            </div>
+            <div>${itemsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adjustWater(deltaMl) {
+      const day = getDayObj();
+      day.waterMl = Math.max(0, (day.waterMl || 0) + deltaMl);
+      saveState();
+      renderTodayTab();
+    }
+
+    function resetWater() {
+      const day = getDayObj();
+      day.waterMl = 0;
+      saveState();
+      renderTodayTab();
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. MEAL LOGGING & FRIDGE STOCK SYNC
+    // -----------------------------------------------------------------------
+    function adjustFridgeStock(entry, deltaPortions) {
+      const user = getUser();
+      const absQty = Math.abs(deltaPortions);
+      if (entry.sourceType === 'prepped_meal') {
+        const m = user.preppedMeals.find(x => x.id === entry.sourceId);
+        if (m) {
+          if (deltaPortions < 0 && m.remainingPortions < absQty) return { ok: false, name: m.name, available: m.remainingPortions };
+          m.remainingPortions = Math.max(0, m.remainingPortions + deltaPortions);
+          return { ok: true, name: m.name, remaining: m.remainingPortions };
+        }
+      } else if (entry.sourceType === 'loose_fridge') {
+        const item = user.looseFridgeItems.find(x => x.id === entry.sourceId);
+        if (item) {
+          if (deltaPortions < 0 && item.remainingQty < absQty) return { ok: false, name: item.name, available: item.remainingQty };
+          item.remainingQty = Math.max(0, item.remainingQty + deltaPortions);
+          return { ok: true, name: item.name, remaining: item.remainingQty };
+        }
+      }
+      return { ok: false };
+    }
+
+    function toggleMealEntryStatus(id) {
+      const day = getDayObj();
+      const entry = day.entries.find(e => e.id === id);
+      if (!entry) return;
+
+      entry.status = entry.status === 'eaten' ? 'planned' : 'eaten';
+      const p = entry.portions || 1;
+      if (entry.status === 'eaten' && !entry.deductedFromStock && (entry.sourceType === 'prepped_meal' || entry.sourceType === 'loose_fridge')) {
+        const res = adjustFridgeStock(entry, -p);
+        if (res.ok) {
+          entry.deductedFromStock = true;
+          showToast(`${res.name}: voorraad -${p}`);
+        }
+      }
+      saveState();
+      renderAll();
+    }
+
+    function deleteMealEntry(id) {
+      const day = getDayObj();
+      const idx = day.entries.findIndex(e => e.id === id);
+      if (idx === -1) return;
+      const [removed] = day.entries.splice(idx, 1);
+      if (removed.deductedFromStock) {
+        const res = adjustFridgeStock(removed, +(removed.portions || 1));
+        if (res.ok) showToast(`${res.name} teruggezet in voorraad!`, 'info');
+      }
+      saveState();
+      renderAll();
+    }
+
+    function openEditEntryModal(id) {
+      const entry = getDayObj().entries.find(e => e.id === id);
+      if (!entry) return;
+      document.getElementById('edit-entry-id').value = entry.id;
+      document.getElementById('edit-entry-title').textContent = entry.name;
+      const isPortion = entry.sourceType === 'prepped_meal' || entry.sourceType === 'loose_fridge';
+      document.getElementById('edit-entry-label').textContent = isPortion ? 'Aantal porties / stuks' : 'Gram';
+      document.getElementById('edit-entry-val').value = isPortion ? (entry.portions || 1) : entry.grams;
+      openModal('modal-edit-entry');
+    }
+
+    function saveEditEntryAmount(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-entry-id').value;
+      const val = Number(document.getElementById('edit-entry-val').value);
+      if (!val || val <= 0) return;
+
+      const entry = getDayObj().entries.find(x => x.id === id);
+      if (!entry) return;
+
+      const isPortion = entry.sourceType === 'prepped_meal' || entry.sourceType === 'loose_fridge';
+      if (isPortion) {
+        const oldP = entry.portions || 1;
+        const diff = val - oldP;
+        if (entry.deductedFromStock && diff !== 0) {
+          const res = adjustFridgeStock(entry, -diff);
+          if (!res.ok && diff > 0) {
+            showToast('Niet genoeg voorraad beschikbaar.', 'warn');
+            return;
+          }
+        }
+        const ratio = val / oldP;
+        entry.portions = val;
+        entry.grams = Math.round(entry.grams * ratio);
+        entry.kcal = +(entry.kcal * ratio).toFixed(1);
+        entry.protein = +(entry.protein * ratio).toFixed(1);
+        entry.carbs = +(entry.carbs * ratio).toFixed(1);
+        entry.fat = +(entry.fat * ratio).toFixed(1);
+        entry.fiber = +((entry.fiber || 0) * ratio).toFixed(1);
+        entry.amountLabel = `${val}x (${entry.grams}g)`;
+      } else {
+        const ratio = val / entry.grams;
+        entry.grams = val;
+        entry.kcal = +(entry.kcal * ratio).toFixed(1);
+        entry.protein = +(entry.protein * ratio).toFixed(1);
+        entry.carbs = +(entry.carbs * ratio).toFixed(1);
+        entry.fat = +(entry.fat * ratio).toFixed(1);
+        entry.fiber = +((entry.fiber || 0) * ratio).toFixed(1);
+        entry.amountLabel = `${val}g`;
+      }
+
+      saveState();
+      closeModal('modal-edit-entry');
+      renderAll();
+    }
+
+    function openAddMealModal(catId) {
+      mealAddCategory = catId;
+      const cat = MEAL_CATEGORIES.find(c => c.id === catId);
+      document.getElementById('modal-meal-cat-title').textContent = cat ? (appState.language === 'en' ? cat.en : cat.nl) : catId;
+      setMealAddStatus('eaten');
+      switchMealAddTab('fridge');
+      renderMealModalFridge();
+      renderMealModalProducts();
+      document.getElementById('meal-prod-confirm-box').classList.add('hidden');
+      openModal('modal-add-meal');
+    }
+
+    function switchMealAddTab(tab) {
+      mealAddSource = tab;
+      document.getElementById('meal-tab-fridge').className = tab === 'fridge'
+        ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-700 shadow-2xs'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-500';
+      document.getElementById('meal-tab-products').className = tab === 'products'
+        ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-700 shadow-2xs'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-500';
+      document.getElementById('meal-add-fridge-pane').classList.toggle('hidden', tab !== 'fridge');
+      document.getElementById('meal-add-products-pane').classList.toggle('hidden', tab !== 'products');
+    }
+
+    function setMealAddStatus(st) {
+      mealAddStatus = st;
+      document.getElementById('meal-status-eaten').className = st === 'eaten'
+        ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-emerald-600 text-white'
+        : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-500';
+      document.getElementById('meal-status-planned').className = st === 'planned'
+        ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-500 text-white'
+        : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-500';
+    }
+
+    function renderMealModalFridge() {
+      const user = getUser();
+      const prepped = user.preppedMeals.map(m => {
+        const disabled = m.remainingPortions <= 0;
+        return `
+          <div class="p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-2 ${disabled ? 'opacity-50 bg-slate-50' : 'bg-white'}">
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">${m.name} (${m.location})</div>
+              <div class="text-[11px] text-slate-500">${Math.round(m.perPortion.kcal)} kcal • ${Math.round(m.perPortion.protein)}g E • Voorraad: <strong>${m.remainingPortions}x</strong></div>
+            </div>
+            <button ${disabled ? 'disabled' : ''} onclick="logFridgeItem('prepped_meal', '${m.id}')" class="px-3 py-2 rounded-xl text-xs font-bold ${disabled ? 'bg-slate-200 text-slate-400' : 'bg-emerald-600 text-white'}">
+              +1 portie
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const loose = user.looseFridgeItems.map(item => {
+        const prod = user.products.find(p => p.id === item.productId);
+        if (!prod) return '';
+        const disabled = item.remainingQty <= 0;
+        const kcal = Math.round(prod.kcal * (item.gramsPerUnit / 100));
+        return `
+          <div class="p-3 rounded-2xl border border-slate-200 flex items-center justify-between gap-2 ${disabled ? 'opacity-50 bg-slate-50' : 'bg-white'}">
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">${item.name} (${item.gramsPerUnit}g)</div>
+              <div class="text-[11px] text-slate-500">${kcal} kcal • Voorraad: <strong>${item.remainingQty}x</strong></div>
+            </div>
+            <button ${disabled ? 'disabled' : ''} onclick="logFridgeItem('loose_fridge', '${item.id}')" class="px-3 py-2 rounded-xl text-xs font-bold ${disabled ? 'bg-slate-200 text-slate-400' : 'bg-amber-500 text-white'}">
+              +1x
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('meal-add-fridge-pane').innerHTML = prepped + loose || '<p class="text-xs text-slate-400">Geen voorraad beschikbaar.</p>';
+    }
+
+    function logFridgeItem(sourceType, sourceId, customCat = null, customStatus = null) {
+      const user = getUser();
+      const day = getDayObj();
+      const cat = customCat || mealAddCategory;
+      const st = customStatus || mealAddStatus;
+
+      if (sourceType === 'prepped_meal') {
+        const m = user.preppedMeals.find(x => x.id === sourceId);
+        if (!m || m.remainingPortions <= 0) return;
+        m.remainingPortions -= 1;
+        day.entries.push({
+          id: 'ent_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          category: cat,
+          name: m.name,
+          amountLabel: `1 portie (${m.perPortion.grams}g) • ${m.location}`,
+          portions: 1,
+          grams: m.perPortion.grams,
+          kcal: m.perPortion.kcal,
+          protein: m.perPortion.protein,
+          carbs: m.perPortion.carbs,
+          fat: m.perPortion.fat,
+          fiber: m.perPortion.fiber || 0,
+          status: st,
+          sourceType: 'prepped_meal',
+          sourceId: m.id,
+          deductedFromStock: true
+        });
+        showToast(`${m.name} toegevoegd (-1 voorraad)`);
+      } else {
+        const item = user.looseFridgeItems.find(x => x.id === sourceId);
+        const prod = item ? user.products.find(p => p.id === item.productId) : null;
+        if (!item || !prod || item.remainingQty <= 0) return;
+        item.remainingQty -= 1;
+        const f = item.gramsPerUnit / 100;
+        day.entries.push({
+          id: 'ent_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          category: cat,
+          name: item.name,
+          amountLabel: `1x (${item.gramsPerUnit}g) • ${item.location}`,
+          portions: 1,
+          grams: item.gramsPerUnit,
+          kcal: +(prod.kcal * f).toFixed(1),
+          protein: +(prod.protein * f).toFixed(1),
+          carbs: +(prod.carbs * f).toFixed(1),
+          fat: +(prod.fat * f).toFixed(1),
+          fiber: +((prod.fiber || 0) * f).toFixed(1),
+          status: st,
+          sourceType: 'loose_fridge',
+          sourceId: item.id,
+          deductedFromStock: true
+        });
+        showToast(`${item.name} toegevoegd (-1 voorraad)`);
+      }
+
+      saveState();
+      closeModal('modal-add-meal');
+      closeModal('modal-quick-schedule');
+      renderAll();
+    }
+
+    function renderMealModalProducts() {
+      const user = getUser();
+      const q = (document.getElementById('meal-prod-search').value || '').toLowerCase();
+      const filtered = user.products.filter(p => p.name.toLowerCase().includes(q));
+      document.getElementById('meal-prod-list').innerHTML = filtered.map(p => `
+        <button type="button" onclick="selectProdForMealModal('${p.id}')" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 flex items-center justify-between text-xs">
+          <div>
+            <div class="font-extrabold text-slate-900">${p.name}</div>
+            <div class="text-[11px] text-slate-500">${p.kcal} kcal • ${p.protein}g E • ${p.carbs}g K • ${p.fat}g V</div>
+          </div>
+          <span class="font-bold text-emerald-700">${p.defaultGrams}g</span>
+        </button>
+      `).join('');
+    }
+
+    function selectProdForMealModal(prodId) {
+      const prod = getUser().products.find(p => p.id === prodId);
+      if (!prod) return;
+      selectedMealProduct = prod;
+      document.getElementById('meal-selected-prod-name').textContent = prod.name;
+      document.getElementById('meal-selected-grams').value = prod.defaultGrams || 100;
+      document.getElementById('meal-prod-confirm-box').classList.remove('hidden');
+      updateMealProdPreview();
+    }
+
+    function setMealModalGrams(g) {
+      document.getElementById('meal-selected-grams').value = g;
+      updateMealProdPreview();
+    }
+
+    function updateMealProdPreview() {
+      if (!selectedMealProduct) return;
+      const g = Number(document.getElementById('meal-selected-grams').value) || 0;
+      const f = g / 100;
+      document.getElementById('meal-selected-prod-preview').textContent =
+        `${Math.round(selectedMealProduct.kcal * f)} kcal • ${(selectedMealProduct.protein * f).toFixed(1)}g E`;
+    }
+
+    function confirmAddProductEntry() {
+      if (!selectedMealProduct) return;
+      const g = Math.max(1, Number(document.getElementById('meal-selected-grams').value) || 100);
+      const f = g / 100;
+      getDayObj().entries.push({
+        id: 'ent_' + Date.now() + Math.random().toString(36).slice(2, 5),
+        category: mealAddCategory,
+        name: selectedMealProduct.name,
+        amountLabel: `${g}g`,
+        grams: g,
+        kcal: +(selectedMealProduct.kcal * f).toFixed(1),
+        protein: +(selectedMealProduct.protein * f).toFixed(1),
+        carbs: +(selectedMealProduct.carbs * f).toFixed(1),
+        fat: +(selectedMealProduct.fat * f).toFixed(1),
+        fiber: +((selectedMealProduct.fiber || 0) * f).toFixed(1),
+        status: mealAddStatus,
+        sourceType: 'product',
+        sourceId: selectedMealProduct.id,
+        deductedFromStock: false
+      });
+      saveState();
+      closeModal('modal-add-meal');
+      renderTodayTab();
+      showToast(`${g}g ${selectedMealProduct.name} toegevoegd!`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. EXAMPLE DAYS (VOORBEELDDAGEN)
+    // -----------------------------------------------------------------------
+    function openTemplateModal(mode) {
+      document.getElementById('tpl-modal-title').textContent = mode === 'save' ? t('saveTemplate') : t('loadTemplate');
+      document.getElementById('tpl-save-pane').classList.toggle('hidden', mode !== 'save');
+      document.getElementById('tpl-load-pane').classList.toggle('hidden', mode !== 'load');
+      if (mode === 'load') renderTemplatesList();
+      openModal('modal-templates');
+    }
+
+    function saveDayAsTemplate() {
+      const name = document.getElementById('tpl-name-input').value.trim();
+      if (!name) return;
+      const day = getDayObj();
+      if (day.entries.length === 0) {
+        showToast('Geen maaltijden om op te slaan.', 'warn');
+        return;
+      }
+      getUser().templates.push({
+        id: 'tpl_' + Date.now(),
+        name,
+        entries: day.entries.map(e => ({ ...e }))
+      });
+      saveState();
+      closeModal('modal-templates');
+      showToast(`Voorbeelddag "${name}" opgeslagen!`);
+    }
+
+    function renderTemplatesList() {
+      const tpls = getUser().templates || [];
+      const container = document.getElementById('tpl-load-pane');
+      if (tpls.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 italic">Nog geen voorbeelddagen opgeslagen.</p>';
+        return;
+      }
+      container.innerHTML = tpls.map(tpl => {
+        const kcal = Math.round(tpl.entries.reduce((s, e) => s + (Number(e.kcal) || 0), 0));
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">${tpl.name}</div>
+              <div class="text-[11px] text-slate-500">${tpl.entries.length} items • ${kcal} kcal</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="applyTemplate('${tpl.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Inladen</button>
+              <button onclick="deleteTemplate('${tpl.id}')" class="p-1.5 text-slate-400 hover:text-rose-600">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function applyTemplate(tplId) {
+      const tpl = getUser().templates.find(x => x.id === tplId);
+      if (!tpl) return;
+      const day = getDayObj();
+      tpl.entries.forEach(item => {
+        day.entries.push({
+          ...item,
+          id: 'ent_' + Date.now() + Math.random().toString(36).slice(2, 6),
+          status: 'planned',
+          deductedFromStock: false
+        });
+      });
+      saveState();
+      closeModal('modal-templates');
+      renderTodayTab();
+      showToast(`Voorbeelddag "${tpl.name}" ingeladen!`);
+    }
+
+    function deleteTemplate(tplId) {
+      const u = getUser();
+      u.templates = u.templates.filter(x => x.id !== tplId);
+      saveState();
+      renderTemplatesList();
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. FRIDGE, FREEZER & MEAL PREP CALCULATOR
+    // -----------------------------------------------------------------------
+    function setFridgeFilter(f) {
+      fridgeFilter = f;
+      renderFridgeTab();
+    }
+
+    function renderFridgeTab() {
+      const user = getUser();
+      document.querySelectorAll('.fridge-filter-btn').forEach(btn => {
+        const active = btn.dataset.ffilter === fridgeFilter;
+        btn.className = active
+          ? 'fridge-filter-btn px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 text-white shadow-2xs transition'
+          : 'fridge-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
+      });
+
+      const meals = user.preppedMeals.filter(m => fridgeFilter === 'all' || m.location === fridgeFilter);
+      document.getElementById('prepped-meals-grid').innerHTML = meals.length === 0
+        ? `<div class="col-span-full bg-white p-6 rounded-3xl border border-slate-200 text-center text-xs text-slate-400">Geen geprepte maaltijden gevonden.</div>`
+        : meals.map(m => {
+            const empty = m.remainingPortions <= 0;
+            return `
+              <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-2xs flex flex-col justify-between gap-3">
+                <div class="space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${m.location === 'Koelkast' ? 'bg-sky-50 text-sky-700' : 'bg-indigo-50 text-indigo-700'}">
+                        ${m.location === 'Koelkast' ? '❄️ Koelkast' : '🧊 Diepvries'}
+                      </span>
+                      <h4 class="text-sm font-extrabold text-slate-900 mt-1">${m.name}</h4>
+                    </div>
+                    <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                      <button onclick="adjustPreppedCount('${m.id}', -1)" class="w-6 h-6 rounded-lg bg-white text-xs font-extrabold">-</button>
+                      <span class="px-2 text-xs font-black ${empty ? 'text-rose-600' : 'text-emerald-700'}">${m.remainingPortions}x</span>
+                      <button onclick="adjustPreppedCount('${m.id}', 1)" class="w-6 h-6 rounded-lg bg-white text-xs font-extrabold">+</button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-5 gap-1 bg-slate-50 p-2 rounded-2xl text-center text-xs">
+                    <div><div class="text-[9px] text-slate-400 font-bold">KCAL</div><div class="font-extrabold">${Math.round(m.perPortion.kcal)}</div></div>
+                    <div><div class="text-[9px] text-slate-400 font-bold">EIWIT</div><div class="font-extrabold text-emerald-700">${Math.round(m.perPortion.protein)}g</div></div>
+                    <div><div class="text-[9px] text-slate-400 font-bold">KOOLH</div><div class="font-extrabold text-amber-600">${Math.round(m.perPortion.carbs)}g</div></div>
+                    <div><div class="text-[9px] text-slate-400 font-bold">VET</div><div class="font-extrabold text-rose-600">${Math.round(m.perPortion.fat)}g</div></div>
+                    <div><div class="text-[9px] text-slate-400 font-bold">VEZEL</div><div class="font-extrabold text-indigo-600">${Math.round(m.perPortion.fiber || 0)}g</div></div>
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <button ${empty ? 'disabled' : ''} onclick="openQuickSchedule('prepped_meal', '${m.id}', '${m.name.replace(/'/g, "\\'")}')" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold ${empty ? 'bg-slate-100 text-slate-400' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                    ${empty ? 'Op (klik + om bij te preppen)' : 'Log op Vandaag'}
+                  </button>
+                  <button onclick="deletePreppedMeal('${m.id}')" class="p-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600">🗑️</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      const loose = user.looseFridgeItems.filter(i => fridgeFilter === 'all' || i.location === fridgeFilter);
+      document.getElementById('loose-fridge-grid').innerHTML = loose.map(item => {
+        const prod = user.products.find(p => p.id === item.productId);
+        const kcal = prod ? Math.round(prod.kcal * (item.gramsPerUnit / 100)) : 0;
+        const empty = item.remainingQty <= 0;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-2xs flex flex-col justify-between gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">${item.name}</div>
+                <div class="text-[11px] text-slate-500">${item.gramsPerUnit}g • ${kcal} kcal • ${item.location}</div>
+              </div>
+              <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                <button onclick="adjustLooseCount('${item.id}', -1)" class="w-5 h-5 rounded bg-white text-xs font-extrabold">-</button>
+                <span class="px-1.5 text-xs font-black ${empty ? 'text-rose-600' : 'text-slate-900'}">${item.remainingQty}x</span>
+                <button onclick="adjustLooseCount('${item.id}', 1)" class="w-5 h-5 rounded bg-white text-xs font-extrabold">+</button>
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              <button ${empty ? 'disabled' : ''} onclick="openQuickSchedule('loose_fridge', '${item.id}', '${item.name.replace(/'/g, "\\'")}')" class="flex-1 py-2 rounded-xl text-xs font-bold ${empty ? 'bg-slate-100 text-slate-400' : 'bg-amber-500 text-white'}">
+                Log 1x
+              </button>
+              <button onclick="deleteLooseFridge('${item.id}')" class="px-2.5 rounded-xl bg-slate-100 text-slate-400 hover:text-rose-600 text-xs">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adjustPreppedCount(id, delta) {
+      const m = getUser().preppedMeals.find(x => x.id === id);
+      if (m) {
+        m.remainingPortions = Math.max(0, m.remainingPortions + delta);
+        saveState();
+        renderFridgeTab();
+      }
+    }
+
+    function deletePreppedMeal(id) {
+      const u = getUser();
+      u.preppedMeals = u.preppedMeals.filter(x => x.id !== id);
+      saveState();
+      renderFridgeTab();
+    }
+
+    function adjustLooseCount(id, delta) {
+      const i = getUser().looseFridgeItems.find(x => x.id === id);
+      if (i) {
+        i.remainingQty = Math.max(0, i.remainingQty + delta);
+        saveState();
+        renderFridgeTab();
+      }
+    }
+
+    function deleteLooseFridge(id) {
+      const u = getUser();
+      u.looseFridgeItems = u.looseFridgeItems.filter(x => x.id !== id);
+      saveState();
+      renderFridgeTab();
+    }
+
+    function openQuickSchedule(sourceType, sourceId, name) {
+      quickScheduleTarget = { sourceType, sourceId };
+      document.getElementById('qs-item-title').textContent = name;
+      const isEn = appState.language === 'en';
+      document.getElementById('qs-category').innerHTML = MEAL_CATEGORIES.map(c =>
+        `<option value="${c.id}" ${c.id === 'avondmaal' ? 'selected' : ''}>${c.icon} ${isEn ? c.en : c.nl}</option>`
+      ).join('');
+      openModal('modal-quick-schedule');
+    }
+
+    function confirmQuickSchedule(status) {
+      if (!quickScheduleTarget) return;
+      const cat = document.getElementById('qs-category').value;
+      logFridgeItem(quickScheduleTarget.sourceType, quickScheduleTarget.sourceId, cat, status);
+      switchTab('today');
+    }
+
+    // Meal Prep Calculator
+    function openPrepModal() {
+      prepTempIngredients = [];
+      document.getElementById('prep-name').value = '';
+      document.getElementById('prep-portions').value = 3;
+      const sel = document.getElementById('prep-ing-select');
+      sel.innerHTML = getUser().products.map(p => `<option value="${p.id}">${p.name} (${p.kcal} kcal/100g)</option>`).join('');
+      recalculatePrepPreview();
+      openModal('modal-prep-meal');
+    }
+
+    function addPrepIngredient() {
+      const prodId = document.getElementById('prep-ing-select').value;
+      const grams = Math.max(1, Number(document.getElementById('prep-ing-grams').value) || 0);
+      const prod = getUser().products.find(p => p.id === prodId);
+      if (!prod || grams <= 0) return;
+      prepTempIngredients.push({ productId: prod.id, name: prod.name, grams });
+      recalculatePrepPreview();
+    }
+
+    function removePrepIngredient(idx) {
+      prepTempIngredients.splice(idx, 1);
+      recalculatePrepPreview();
+    }
+
+    function recalculatePrepPreview() {
+      const user = getUser();
+      const portions = Math.max(1, Number(document.getElementById('prep-portions').value) || 1);
+      document.getElementById('prep-ing-list').innerHTML = prepTempIngredients.length === 0
+        ? '<p class="text-xs text-slate-400 italic">Nog geen ingrediënten toegevoegd...</p>'
+        : prepTempIngredients.map((ing, idx) => `
+            <div class="flex items-center justify-between bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+              <span class="font-bold">${ing.grams}g ${ing.name}</span>
+              <button type="button" onclick="removePrepIngredient(${idx})" class="text-rose-600 font-bold">✕</button>
+            </div>
+          `).join('');
+
+      let totG = 0, totK = 0, totP = 0, totC = 0, totF = 0, totFib = 0;
+      prepTempIngredients.forEach(ing => {
+        const p = user.products.find(x => x.id === ing.productId);
+        if (p) {
+          const f = ing.grams / 100;
+          totG += ing.grams;
+          totK += p.kcal * f;
+          totP += p.protein * f;
+          totC += p.carbs * f;
+          totF += p.fat * f;
+          totFib += (p.fiber || 0) * f;
+        }
+      });
+
+      const perPortion = {
+        grams: Math.round(totG / portions),
+        kcal: Math.round(totK / portions),
+        protein: +(totP / portions).toFixed(1),
+        carbs: +(totC / portions).toFixed(1),
+        fat: +(totF / portions).toFixed(1),
+        fiber: +(totFib / portions).toFixed(1)
+      };
+
+      document.getElementById('prep-portion-g').textContent = `${perPortion.grams}g / portie`;
+      document.getElementById('prep-p-kcal').textContent = perPortion.kcal;
+      document.getElementById('prep-p-prot').textContent = `${perPortion.protein}g`;
+      document.getElementById('prep-p-carbs').textContent = `${perPortion.carbs}g`;
+      document.getElementById('prep-p-fat').textContent = `${perPortion.fat}g`;
+      document.getElementById('prep-p-fiber').textContent = `${perPortion.fiber}g`;
+      return perPortion;
+    }
+
+    function savePreppedMeal() {
+      const name = document.getElementById('prep-name').value.trim();
+      const portions = Math.max(1, Number(document.getElementById('prep-portions').value) || 1);
+      const location = document.getElementById('prep-location').value;
+      if (!name || prepTempIngredients.length === 0) {
+        showToast('Vul naam en ingrediënten in.', 'warn');
+        return;
+      }
+      const perPortion = recalculatePrepPreview();
+      getUser().preppedMeals.unshift({
+        id: 'prep_' + Date.now(),
+        name,
+        location,
+        totalPortions: portions,
+        remainingPortions: portions,
+        ingredients: [...prepTempIngredients],
+        perPortion
+      });
+      saveState();
+      closeModal('modal-prep-meal');
+      renderFridgeTab();
+      showToast(`"${name}" opgeslagen!`);
+    }
+
+    function openLooseFridgeModal() {
+      const sel = document.getElementById('loose-prod-select');
+      sel.innerHTML = getUser().products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      onLooseProdSelectChange();
+      openModal('modal-loose-fridge');
+    }
+
+    function onLooseProdSelectChange() {
+      const id = document.getElementById('loose-prod-select').value;
+      const p = getUser().products.find(x => x.id === id);
+      if (p) document.getElementById('loose-grams').value = p.defaultGrams || 100;
+    }
+
+    function saveLooseFridgeItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('loose-prod-select').value;
+      const p = getUser().products.find(x => x.id === id);
+      if (!p) return;
+      const qty = Math.max(1, Number(document.getElementById('loose-qty').value) || 1);
+      const grams = Math.max(1, Number(document.getElementById('loose-grams').value) || 100);
+      const loc = document.getElementById('loose-loc').value;
+      getUser().looseFridgeItems.unshift({
+        id: 'lf_' + Date.now(),
+        productId: p.id,
+        name: p.name,
+        gramsPerUnit: grams,
+        remainingQty: qty,
+        location: loc
+      });
+      saveState();
+      closeModal('modal-loose-fridge');
+      renderFridgeTab();
+      showToast(`${qty}x ${p.name} toegevoegd!`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. PRODUCTS & AI NUTRITION LABEL SCANNER
+    // -----------------------------------------------------------------------
+    function renderProductsTab() {
+      const user = getUser();
+      const q = (document.getElementById('products-search-input').value || '').toLowerCase();
+      const cat = document.getElementById('products-cat-filter').value;
+      const list = user.products.filter(p => p.name.toLowerCase().includes(q) && (cat === 'Alle' || p.category === cat));
+
+      document.getElementById('products-grid').innerHTML = list.map(p => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-extrabold text-slate-900">${p.name}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${p.category}</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">
+              Per 100g: <strong>${p.kcal} kcal</strong> • ${p.protein}g E • ${p.carbs}g K • ${p.fat}g V • ${p.fiber || 0}g Vez
+            </div>
+          </div>
+          <div class="flex gap-1">
+            <button onclick="openProductFormModal('${p.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-600 text-xs">✎</button>
+            <button onclick="deleteProduct('${p.id}')" class="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-500 text-xs">🗑️</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openProductFormModal(id = null) {
+      const p = id ? getUser().products.find(x => x.id === id) : null;
+      document.getElementById('prod-modal-title').textContent = p ? 'Product bewerken' : 'Nieuw product';
+      document.getElementById('prod-edit-id').value = p ? p.id : '';
+      document.getElementById('prod-name').value = p ? p.name : '';
+      document.getElementById('prod-cat').value = p ? p.category : 'Zuivel';
+      document.getElementById('prod-def-g').value = p ? p.defaultGrams : 100;
+      document.getElementById('prod-kcal').value = p ? p.kcal : '';
+      document.getElementById('prod-protein').value = p ? p.protein : '';
+      document.getElementById('prod-carbs').value = p ? p.carbs : '';
+      document.getElementById('prod-fat').value = p ? p.fat : '';
+      document.getElementById('prod-fiber').value = p ? (p.fiber || 0) : 0;
+      openModal('modal-product-form');
+    }
+
+    function saveProductForm(e) {
+      e.preventDefault();
+      const user = getUser();
+      const editId = document.getElementById('prod-edit-id').value;
+      const obj = {
+        id: editId || 'prod_' + Date.now(),
+        name: document.getElementById('prod-name').value.trim(),
+        category: document.getElementById('prod-cat').value,
+        defaultGrams: Number(document.getElementById('prod-def-g').value) || 100,
+        kcal: Number(document.getElementById('prod-kcal').value) || 0,
+        protein: Number(document.getElementById('prod-protein').value) || 0,
+        carbs: Number(document.getElementById('prod-carbs').value) || 0,
+        fat: Number(document.getElementById('prod-fat').value) || 0,
+        fiber: Number(document.getElementById('prod-fiber').value) || 0
+      };
+      if (editId) {
+        const idx = user.products.findIndex(x => x.id === editId);
+        if (idx !== -1) user.products[idx] = obj;
+      } else {
+        user.products.unshift(obj);
+      }
+      saveState();
+      closeModal('modal-product-form');
+      renderProductsTab();
+      showToast(`"${obj.name}" opgeslagen!`);
+    }
+
+    function deleteProduct(id) {
+      const u = getUser();
+      u.products = u.products.filter(x => x.id !== id);
+      saveState();
+      renderProductsTab();
+    }
+
+    // AI Nutrition Label Scanner
+    function openScanLabelModal(origin = 'products') {
+      scanOrigin = origin;
+      document.getElementById('scan-cam-input').value = '';
+      document.getElementById('scan-gal-input').value = '';
+      document.getElementById('scan-preview-box').classList.add('hidden');
+      document.getElementById('scan-form').classList.add('hidden');
+      document.getElementById('scan-also-log-today').checked = (origin === 'meal');
+      document.getElementById('scan-api-key-warning').classList.toggle('hidden', !!appState.apiKey);
+      openModal('modal-scan-label');
+    }
+
+    function saveQuickScanApiKey() {
+      const k = document.getElementById('quick-scan-api-key').value.trim();
+      if (k) {
+        appState.apiKey = k;
+        saveState();
+        document.getElementById('scan-api-key-warning').classList.add('hidden');
+        showToast('API-sleutel bewaard!');
+      }
+    }
+
+    async function handleScanImage(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const dataUrl = ev.target.result;
+        document.getElementById('scan-img-el').src = dataUrl;
+        document.getElementById('scan-preview-box').classList.remove('hidden');
+        document.getElementById('scan-spinner').classList.remove('hidden');
+
+        try {
+          const base64 = dataUrl.split(',')[1];
+          const key = appState.apiKey || '';
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
+          const prompt = `Extract nutrition facts PER 100g/100ml from this food label image as JSON with keys: productName (string), kcal (number), protein (number), carbs (number), fat (number), fiber (number), servingGrams (number).`;
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType: file.type || 'image/jpeg', data: base64 } }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+
+          if (!res.ok) throw new Error('API fout');
+          const json = await res.json();
+          const parsed = JSON.parse(json.candidates[0].content.parts[0].text);
+
+          document.getElementById('scan-name').value = parsed.productName || '';
+          document.getElementById('scan-kcal').value = parsed.kcal ?? 0;
+          document.getElementById('scan-prot').value = parsed.protein ?? 0;
+          document.getElementById('scan-carbs').value = parsed.carbs ?? 0;
+          document.getElementById('scan-fat').value = parsed.fat ?? 0;
+          document.getElementById('scan-fiber').value = parsed.fiber ?? 0;
+          document.getElementById('scan-def-g').value = parsed.servingGrams || 100;
+          showToast('Etiket succesvol uitgelezen!');
+        } catch (err) {
+          showToast('Kon etiket niet automatisch uitlezen — vul handmatig aan.', 'warn');
+        } finally {
+          document.getElementById('scan-spinner').classList.add('hidden');
+          document.getElementById('scan-form').classList.remove('hidden');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveScannedProduct(e) {
+      e.preventDefault();
+      const user = getUser();
+      const name = document.getElementById('scan-name').value.trim();
+      const defG = Math.max(1, Number(document.getElementById('scan-def-g').value) || 100);
+      const prod = {
+        id: 'prod_' + Date.now(),
+        name,
+        category: 'Overig',
+        defaultGrams: defG,
+        kcal: Number(document.getElementById('scan-kcal').value) || 0,
+        protein: Number(document.getElementById('scan-prot').value) || 0,
+        carbs: Number(document.getElementById('scan-carbs').value) || 0,
+        fat: Number(document.getElementById('scan-fat').value) || 0,
+        fiber: Number(document.getElementById('scan-fiber').value) || 0
+      };
+      user.products.unshift(prod);
+
+      if (document.getElementById('scan-also-log-today').checked) {
+        const f = defG / 100;
+        getDayObj().entries.push({
+          id: 'ent_' + Date.now(),
+          category: mealAddCategory || 'ontbijt_1',
+          name: prod.name,
+          amountLabel: `${defG}g`,
+          grams: defG,
+          kcal: +(prod.kcal * f).toFixed(1),
+          protein: +(prod.protein * f).toFixed(1),
+          carbs: +(prod.carbs * f).toFixed(1),
+          fat: +(prod.fat * f).toFixed(1),
+          fiber: +(prod.fiber * f).toFixed(1),
+          status: 'eaten',
+          sourceType: 'product',
+          sourceId: prod.id,
+          deductedFromStock: false
+        });
+      }
+
+      saveState();
+      closeModal('modal-scan-label');
+      closeModal('modal-add-meal');
+      renderAll();
+      showToast(`"${prod.name}" opgeslagen!`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. SPORT & ACTIVITY TRACKER (PR ENGINE, MEDALS, INTERVALS, WORKOUTS)
+    // -----------------------------------------------------------------------
+    function getAllUserActivitiesSorted() {
+      const user = getUser();
+      const all = [];
+      Object.entries(user.days || {}).forEach(([dateKey, d]) => {
+        (d.activities || []).forEach(act => {
+          all.push({ ...act, dateKey });
+        });
+      });
+      all.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+      return all;
+    }
+
+    function computeExerciseStats(exerciseId, excludeActivityId = null) {
+      const all = getAllUserActivitiesSorted().filter(a => a.exerciseId === exerciseId && a.id !== excludeActivityId);
+      if (all.length === 0) return { previous: null, pr: null };
+
+      const previous = all[all.length - 1];
+      let bestPr = null;
+
+      all.forEach(act => {
+        if (act.mode === 'sets' && act.sets && act.sets.length > 0) {
+          // Find best set by weight first, then reps, or best 3-set weight
+          let bestSet = act.sets[0];
+          act.sets.forEach(s => {
+            if ((s.weight > bestSet.weight) || (s.weight === bestSet.weight && s.reps > bestSet.reps)) {
+              bestSet = s;
+            }
+          });
+          // Count sets at that max weight
+          const setsAtMax = act.sets.filter(s => s.weight === bestSet.weight).length;
+          const score = bestSet.weight * 1000 + bestSet.reps * 10 + setsAtMax;
+          if (!bestPr || score > bestPr.score) {
+            bestPr = {
+              score,
+              label: bestSet.weight > 0 ? `${setsAtMax}×${bestSet.reps} @ ${bestSet.weight}kg` : `${setsAtMax}×${bestSet.reps} reps`,
+              dateKey: act.dateKey
+            };
+          }
+        } else if (act.mode === 'minutes') {
+          const mins = Number(act.minutes) || 0;
+          if (!bestPr || mins > bestPr.score) {
+            bestPr = { score: mins, label: `${mins} min`, dateKey: act.dateKey };
+          }
+        } else if (act.mode === 'intervals' || act.mode === 'incline_intervals') {
+          const ivs = act.intervals || [];
+          const totMin = ivs.reduce((s, x) => s + (Number(x.minutes) || 0), 0);
+          const totKm = ivs.reduce((s, x) => s + ((Number(x.minutes) || 0) / 60) * (Number(x.speed) || 0), 0);
+          const maxInc = ivs.reduce((m, x) => Math.max(m, Number(x.incline) || 0), 0);
+          const score = totKm * 100 + totMin + maxInc * 5;
+          if (!bestPr || score > bestPr.score) {
+            const incPart = act.mode === 'incline_intervals' && maxInc > 0 ? ` • max ${maxInc}%` : '';
+            bestPr = {
+              score,
+              label: `${totMin} min • ${totKm.toFixed(2)} km${incPart}`,
+              dateKey: act.dateKey
+            };
+          }
+        }
+      });
+
+      return { previous, pr: bestPr };
+    }
+
+    function formatActivitySummary(act) {
+      if (act.mode === 'sets' && act.sets) {
+        return act.sets.map(s => s.weight > 0 ? `${s.reps}×${s.weight}kg` : `${s.reps} reps`).join(' • ');
+      }
+      if (act.mode === 'minutes') {
+        return `${act.minutes || 0} min`;
+      }
+      if (act.mode === 'intervals' || act.mode === 'incline_intervals') {
+        const ivs = act.intervals || [];
+        const totMin = ivs.reduce((s, x) => s + (Number(x.minutes) || 0), 0);
+        const totKm = ivs.reduce((s, x) => s + ((Number(x.minutes) || 0) / 60) * (Number(x.speed) || 0), 0);
+        const parts = ivs.map(x =>
+          act.mode === 'incline_intervals'
+            ? `${x.minutes}m @ ${x.speed}km/u (${x.incline}%)`
+            : `${x.minutes}m @ ${x.speed}km/u`
+        ).join(' + ');
+        return `${totMin} min (${totKm.toFixed(2)} km) — ${parts}`;
+      }
+      return '';
+    }
+
+    function renderSportTab() {
+      const user = getUser();
+      const day = getDayObj();
+      const dateInfo = formatDisplayDate(currentDayOffset);
+
+      document.getElementById('sport-date-main').textContent = dateInfo.main;
+      document.getElementById('sport-date-sub').textContent = dateInfo.sub;
+
+      // Compute PRs across all exercises & global stats
+      const allActs = getAllUserActivitiesSorted();
+      const workoutDaysCount = Object.values(user.days || {}).filter(d => (d.activities || []).length > 0).length;
+
+      let totalVolumeKg = 0;
+      let totalCardioMin = 0;
+      let totalInclineClimbing = 0;
+
+      allActs.forEach(a => {
+        if (a.mode === 'sets' && a.sets) {
+          a.sets.forEach(s => { totalVolumeKg += (Number(s.reps) || 0) * (Number(s.weight) || 0); });
+        } else if (a.mode === 'minutes') {
+          totalCardioMin += Number(a.minutes) || 0;
+        } else if (a.mode === 'intervals' || a.mode === 'incline_intervals') {
+          (a.intervals || []).forEach(iv => {
+            const m = Number(iv.minutes) || 0;
+            totalCardioMin += m;
+            if ((Number(iv.incline) || 0) > 0) totalInclineClimbing += m * Number(iv.incline);
+          });
+        }
+      });
+
+      const prEntries = [];
+      user.exercises.forEach(ex => {
+        const { pr } = computeExerciseStats(ex.id);
+        if (pr) prEntries.push({ exercise: ex, pr });
+      });
+
+      document.getElementById('sport-overall-stats').innerHTML = `
+        <span class="px-3 py-1.5 rounded-xl bg-white/10 text-indigo-100">📅 ${workoutDaysCount} ${appState.language === 'en' ? 'sessions' : 'sessies'}</span>
+        <span class="px-3 py-1.5 rounded-xl bg-amber-400/20 text-amber-300">🏆 ${prEntries.length} PR's</span>
+      `;
+
+      // Medals / Badges System
+      const medals = [
+        {
+          icon: '🥉',
+          tier: workoutDaysCount >= 10 ? 'Goud' : workoutDaysCount >= 3 ? 'Zilver' : workoutDaysCount >= 1 ? 'Brons' : 'Locked',
+          unlocked: workoutDaysCount >= 1,
+          title: appState.language === 'en' ? 'Consistency' : 'Consistentie',
+          desc: `${workoutDaysCount} trainingsdagen`
+        },
+        {
+          icon: '🏆',
+          tier: prEntries.length >= 10 ? 'Platina' : prEntries.length >= 5 ? 'Goud' : prEntries.length >= 1 ? 'Zilver' : 'Locked',
+          unlocked: prEntries.length >= 1,
+          title: 'PR Hunter',
+          desc: `${prEntries.length} persoonlijke records`
+        },
+        {
+          icon: '🏋️',
+          tier: totalVolumeKg >= 10000 ? 'Goud' : totalVolumeKg >= 2500 ? 'Zilver' : totalVolumeKg > 0 ? 'Brons' : 'Locked',
+          unlocked: totalVolumeKg > 0,
+          title: 'Iron Lifter',
+          desc: `${Math.round(totalVolumeKg)} kg totaal`
+        },
+        {
+          icon: '⛰️',
+          tier: totalInclineClimbing >= 300 ? 'Goud' : totalInclineClimbing >= 100 ? 'Zilver' : totalInclineClimbing > 0 ? 'Brons' : 'Locked',
+          unlocked: totalInclineClimbing > 0,
+          title: 'Incline Climber',
+          desc: totalInclineClimbing > 0 ? `${Math.round(totalInclineClimbing)} incline-pts` : 'Log Incline Walk'
+        },
+        {
+          icon: '⚡',
+          tier: totalCardioMin >= 180 ? 'Goud' : totalCardioMin >= 60 ? 'Zilver' : totalCardioMin > 0 ? 'Brons' : 'Locked',
+          unlocked: totalCardioMin > 0,
+          title: 'Cardio Engine',
+          desc: `${Math.round(totalCardioMin)} cardio min`
+        },
+        {
+          icon: '🍑',
+          tier: prEntries.some(p => p.exercise.category === 'Legs & Glutes') ? 'Goud' : 'Locked',
+          unlocked: prEntries.some(p => p.exercise.category === 'Legs & Glutes'),
+          title: 'Leg Day Queen',
+          desc: 'PR op Legs & Glutes'
+        }
+      ];
+
+      document.getElementById('sport-medals-grid').innerHTML = medals.map(m => `
+        <div class="rounded-2xl p-3 border ${m.unlocked ? 'bg-white/10 border-amber-400/40' : 'bg-white/5 border-white/10 opacity-50'} flex flex-col justify-between gap-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xl">${m.icon}</span>
+            <span class="text-[9px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300">${m.tier}</span>
+          </div>
+          <div class="text-xs font-extrabold text-white mt-1">${m.title}</div>
+          <div class="text-[10px] text-indigo-200">${m.desc}</div>
+        </div>
+      `).join('');
+
+      // PR Wall
+      document.getElementById('pr-count-badge').textContent = `${prEntries.length} PR's`;
+      document.getElementById('sport-prs-grid').innerHTML = prEntries.length === 0
+        ? `<div class="col-span-full text-xs text-indigo-200 italic py-2">Log je eerste oefening om automatisch je PR's op te bouwen!</div>`
+        : prEntries.map(({ exercise, pr }) => `
+            <div class="bg-white/10 rounded-2xl p-3 border border-white/15 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold text-indigo-300 uppercase">${exercise.category}</div>
+                <div class="text-xs font-extrabold text-white truncate">${exercise.name}</div>
+                <div class="text-xs font-black text-amber-300 mt-0.5">🏆 ${pr.label}</div>
+              </div>
+              <button onclick="quickOpenExerciseLogger('${exercise.id}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-bold shrink-0">
+                + Log
+              </button>
+            </div>
+          `).join('');
+
+      // Today's Logged Activities
+      const acts = day.activities || [];
+      document.getElementById('daily-activities-list').innerHTML = acts.length === 0
+        ? `<div class="p-6 rounded-2xl bg-slate-50 border border-slate-200/80 text-center text-xs text-slate-400">
+            ${appState.language === 'en' ? 'No activities logged for this day yet.' : 'Nog geen sportactiviteiten gelogd op deze dag.'}
+           </div>`
+        : acts.map(act => `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-3">
+              <div class="space-y-1 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-extrabold text-slate-900">${act.exerciseName}</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${act.category}</span>
+                  ${act.isNewPr ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">🏆 NIEUW PR!</span>` : ''}
+                </div>
+                <div class="text-xs font-bold text-slate-700">${formatActivitySummary(act)}</div>
+                ${act.notes ? `<div class="text-[11px] text-slate-500 italic">“${act.notes}”</div>` : ''}
+              </div>
+              <button onclick="deleteActivityLog('${act.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">🗑️</button>
+            </div>
+          `).join('');
+    }
+
+    function deleteActivityLog(actId) {
+      const day = getDayObj();
+      day.activities = (day.activities || []).filter(a => a.id !== actId);
+      saveState();
+      renderAll();
+      showToast('Activiteit verwijderd.', 'info');
+    }
+
+    function quickOpenExerciseLogger(exerciseId) {
+      openAddActivityModal();
+      selectExerciseForLogging(exerciseId);
+    }
+
+    function openAddActivityModal() {
+      selectedExerciseId = null;
+      document.getElementById('selected-exercise-logger').classList.add('hidden');
+      document.getElementById('exercise-search-input').value = '';
+
+      // Populate category filter
+      const cats = ['Alle', ...new Set(getUser().exercises.map(e => e.category))];
+      document.getElementById('exercise-cat-filter').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      switchActivityPickerMode('list');
+      renderExercisePickerList();
+      openModal('modal-add-activity');
+    }
+
+    function switchActivityPickerMode(mode) {
+      activityPickerMode = mode;
+      ['list', 'recent', 'workouts'].forEach(m => {
+        const btn = document.getElementById(`act-picker-${m}`);
+        btn.className = m === mode
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-white text-indigo-700 shadow-2xs transition'
+          : 'py-2 rounded-xl text-xs font-bold text-slate-500 transition';
+        document.getElementById(`picker-pane-${m}`).classList.toggle('hidden', m !== mode);
+      });
+
+      if (mode === 'recent') renderRecentExercisesPicker();
+      if (mode === 'workouts') renderCustomWorkoutsPicker();
+    }
+
+    function renderExercisePickerList() {
+      const user = getUser();
+      const q = (document.getElementById('exercise-search-input').value || '').toLowerCase();
+      const cat = document.getElementById('exercise-cat-filter').value;
+      const filtered = user.exercises.filter(e => e.name.toLowerCase().includes(q) && (cat === 'Alle' || e.category === cat));
+
+      document.getElementById('exercise-picker-grid').innerHTML = filtered.map(ex => {
+        const { pr } = computeExerciseStats(ex.id);
+        return `
+          <button type="button" onclick="selectExerciseForLogging('${ex.id}')" class="text-left p-2.5 rounded-xl border ${selectedExerciseId === ex.id ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 hover:border-indigo-300 bg-white'} transition">
+            <div class="text-xs font-extrabold text-slate-900 truncate">${ex.name}</div>
+            <div class="flex items-center justify-between text-[10px] text-slate-500 mt-0.5">
+              <span>${ex.category}</span>
+              ${pr ? `<span class="font-bold text-amber-600">PR: ${pr.label}</span>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderRecentExercisesPicker() {
+      const user = getUser();
+      const all = getAllUserActivitiesSorted().reverse();
+      const seen = new Set();
+      const recentExercises = [];
+      all.forEach(a => {
+        if (!seen.has(a.exerciseId)) {
+          seen.add(a.exerciseId);
+          const ex = user.exercises.find(e => e.id === a.exerciseId);
+          if (ex) recentExercises.push(ex);
+        }
+      });
+
+      document.getElementById('exercise-recent-grid').innerHTML = recentExercises.length === 0
+        ? '<p class="col-span-full text-xs text-slate-400 italic">Nog geen recente oefeningen.</p>'
+        : recentExercises.slice(0, 10).map(ex => `
+            <button type="button" onclick="selectExerciseForLogging('${ex.id}')" class="text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-400 bg-white">
+              <div class="text-xs font-extrabold text-slate-900">${ex.name}</div>
+              <div class="text-[11px] text-slate-500">${ex.category}</div>
+            </button>
+          `).join('');
+    }
+
+    function renderCustomWorkoutsPicker() {
+      const workouts = getUser().customWorkouts || [];
+      document.getElementById('custom-workouts-list').innerHTML = workouts.length === 0
+        ? '<p class="text-xs text-slate-400 italic">Nog geen eigen workouts aangemaakt.</p>'
+        : workouts.map(cw => {
+            const names = cw.exerciseIds.map(id => {
+              const ex = getUser().exercises.find(e => e.id === id);
+              return ex ? ex.name : '';
+            }).filter(Boolean).join(', ');
+            return `
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-slate-900">${cw.name}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${names}</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="logEntireCustomWorkout('${cw.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Log hele workout</button>
+                  <button type="button" onclick="deleteCustomWorkout('${cw.id}')" class="p-1.5 text-slate-400 hover:text-rose-600">✕</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+    }
+
+    function logEntireCustomWorkout(cwId) {
+      const user = getUser();
+      const cw = user.customWorkouts.find(w => w.id === cwId);
+      if (!cw) return;
+      const day = getDayObj();
+
+      cw.exerciseIds.forEach(exId => {
+        const ex = user.exercises.find(e => e.id === exId);
+        if (!ex) return;
+        const { previous } = computeExerciseStats(ex.id);
+        if (previous) {
+          day.activities.push({
+            ...JSON.parse(JSON.stringify(previous)),
+            id: 'act_' + Date.now() + Math.random().toString(36).slice(2, 6),
+            isNewPr: false
+          });
+        } else {
+          day.activities.push({
+            id: 'act_' + Date.now() + Math.random().toString(36).slice(2, 6),
+            exerciseId: ex.id,
+            exerciseName: ex.name,
+            category: ex.category,
+            mode: ex.mode,
+            sets: ex.mode === 'sets' ? [{ reps: 10, weight: 20 }, { reps: 10, weight: 20 }, { reps: 10, weight: 20 }] : undefined,
+            minutes: ex.mode === 'minutes' ? 20 : undefined,
+            intervals: (ex.mode === 'intervals' || ex.mode === 'incline_intervals') ? [{ minutes: 15, speed: 6, incline: ex.mode === 'incline_intervals' ? 8 : 0 }] : undefined,
+            notes: cw.name
+          });
+        }
+      });
+
+      saveState();
+      closeModal('modal-add-activity');
+      renderAll();
+      showToast(`Workout "${cw.name}" toegevoegd aan vandaag!`);
+    }
+
+    function selectExerciseForLogging(exId) {
+      const user = getUser();
+      const ex = user.exercises.find(e => e.id === exId);
+      if (!ex) return;
+      selectedExerciseId = exId;
+
+      document.getElementById('selected-exercise-logger').classList.remove('hidden');
+      document.getElementById('log-ex-cat-badge').textContent = ex.category;
+      document.getElementById('log-ex-name').textContent = ex.name;
+      document.getElementById('log-ex-notes').value = '';
+
+      const modeLabels = {
+        sets: 'Sets & Reps (kg)',
+        minutes: 'Duur (minuten)',
+        intervals: 'Intervallen (min + km/u)',
+        incline_intervals: 'Incline Intervallen (%)'
+      };
+      document.getElementById('log-ex-mode-pill').textContent = `Modus: ${modeLabels[ex.mode] || ex.mode} ↻`;
+
+      // Previous & PR
+      const { previous, pr } = computeExerciseStats(ex.id);
+      const prevEl = document.getElementById('log-ex-prev-text');
+      const copyBtn = document.getElementById('btn-copy-prev');
+      if (previous) {
+        prevEl.textContent = formatActivitySummary(previous);
+        copyBtn.classList.remove('hidden');
+      } else {
+        prevEl.textContent = appState.language === 'en' ? 'No previous session' : 'Nog geen eerdere sessie';
+        copyBtn.classList.add('hidden');
+      }
+
+      document.getElementById('log-ex-pr-text').textContent = pr
+        ? pr.label
+        : (appState.language === 'en' ? 'No PR yet' : 'Nog geen PR gezet');
+
+      // Initialize default inputs
+      if (ex.mode === 'sets') {
+        tempLogSets = previous && previous.sets
+          ? JSON.parse(JSON.stringify(previous.sets))
+          : [{ reps: 10, weight: 25 }, { reps: 10, weight: 25 }, { reps: 10, weight: 25 }];
+      } else if (ex.mode === 'minutes') {
+        tempLogMinutes = previous && previous.minutes ? previous.minutes : 20;
+      } else {
+        tempLogIntervals = previous && previous.intervals
+          ? JSON.parse(JSON.stringify(previous.intervals))
+          : [{ minutes: 5, speed: 5.5, incline: ex.mode === 'incline_intervals' ? 8 : 0 }];
+      }
+
+      renderDynamicExerciseInputs();
+      renderExercisePickerList();
+    }
+
+    function copyPreviousExerciseData() {
+      if (!selectedExerciseId) return;
+      const { previous } = computeExerciseStats(selectedExerciseId);
+      if (!previous) return;
+      if (previous.sets) tempLogSets = JSON.parse(JSON.stringify(previous.sets));
+      if (previous.minutes) tempLogMinutes = previous.minutes;
+      if (previous.intervals) tempLogIntervals = JSON.parse(JSON.stringify(previous.intervals));
+      renderDynamicExerciseInputs();
+      showToast('Vorige sessie gekopieerd!');
+    }
+
+    function cycleSelectedExerciseMode() {
+      if (!selectedExerciseId) return;
+      const ex = getUser().exercises.find(e => e.id === selectedExerciseId);
+      if (!ex) return;
+      const order = ['sets', 'minutes', 'intervals', 'incline_intervals'];
+      ex.mode = order[(order.indexOf(ex.mode) + 1) % order.length];
+      saveState();
+      selectExerciseForLogging(ex.id);
+    }
+
+    function renderDynamicExerciseInputs() {
+      const ex = getUser().exercises.find(e => e.id === selectedExerciseId);
+      if (!ex) return;
+      const box = document.getElementById('log-ex-dynamic-inputs');
+
+      if (ex.mode === 'sets') {
+        box.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700">Sets, Reps & Gewicht (kg)</span>
+              <button type="button" onclick="addLogSetRow()" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-extrabold">+ Set</button>
+            </div>
+            ${tempLogSets.map((s, idx) => `
+              <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                <span class="text-xs font-black text-slate-400 w-12">Set ${idx + 1}</span>
+                <div class="flex-1">
+                  <label class="block text-[9px] font-bold text-slate-400">REPS</label>
+                  <input type="number" min="1" value="${s.reps}" onchange="updateLogSet(${idx}, 'reps', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-extrabold" />
+                </div>
+                <div class="flex-1">
+                  <label class="block text-[9px] font-bold text-slate-400">GEWICHT (KG)</label>
+                  <input type="number" step="0.5" min="0" value="${s.weight}" onchange="updateLogSet(${idx}, 'weight', this.value)" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-extrabold" />
+                </div>
+                ${tempLogSets.length > 1 ? `<button type="button" onclick="removeLogSetRow(${idx})" class="p-1.5 text-rose-500 text-xs font-bold">✕</button>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (ex.mode === 'minutes') {
+        box.innerHTML = `
+          <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+            <label class="block text-xs font-extrabold text-slate-700 mb-1">Duur van de activiteit (minuten)</label>
+            <input type="number" min="1" max="600" value="${tempLogMinutes}" oninput="tempLogMinutes = Number(this.value) || 0" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 text-sm font-black" />
+          </div>
+        `;
+      } else {
+        const isIncline = ex.mode === 'incline_intervals';
+        const totMin = tempLogIntervals.reduce((s, x) => s + (Number(x.minutes) || 0), 0);
+        const totKm = tempLogIntervals.reduce((s, x) => s + ((Number(x.minutes) || 0) / 60) * (Number(x.speed) || 0), 0);
+
+        box.innerHTML = `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700">${isIncline ? 'Incline Walk Intervallen (Min + km/u + %)' : 'Lopen / Wandelen Intervallen (Min + km/u)'}</span>
+              <button type="button" onclick="addLogIntervalRow()" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-extrabold">+ Interval</button>
+            </div>
+            ${tempLogIntervals.map((iv, idx) => `
+              <div class="grid ${isIncline ? 'grid-cols-12' : 'grid-cols-10'} gap-1.5 items-center bg-slate-50 p-2 rounded-xl border border-slate-200">
+                <div class="col-span-4">
+                  <label class="block text-[9px] font-bold text-slate-400">MINUTEN</label>
+                  <input type="number" min="1" value="${iv.minutes}" oninput="updateLogInterval(${idx}, 'minutes', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-extrabold" />
+                </div>
+                <div class="col-span-4">
+                  <label class="block text-[9px] font-bold text-slate-400">SNELHEID (KM/U)</label>
+                  <input type="number" step="0.1" min="0.5" value="${iv.speed}" oninput="updateLogInterval(${idx}, 'speed', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-extrabold" />
+                </div>
+                ${isIncline ? `
+                  <div class="col-span-3">
+                    <label class="block text-[9px] font-bold text-amber-600">INCLINE %</label>
+                    <input type="number" step="0.5" min="0" max="40" value="${iv.incline || 0}" oninput="updateLogInterval(${idx}, 'incline', this.value)" class="w-full px-2 py-1.5 rounded-lg bg-white border border-amber-200 text-xs font-extrabold text-amber-700" />
+                  </div>
+                ` : ''}
+                <div class="col-span-1 text-right">
+                  ${tempLogIntervals.length > 1 ? `<button type="button" onclick="removeLogIntervalRow(${idx})" class="text-rose-500 text-xs font-bold">✕</button>` : ''}
+                </div>
+              </div>
+            `).join('')}
+            <div class="bg-indigo-50 px-3 py-2 rounded-xl text-xs font-extrabold text-indigo-800 flex justify-between">
+              <span>Totaal sessie: ${totMin} minuten</span>
+              <span>Afstand: ${totKm.toFixed(2)} km</span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function addLogSetRow() {
+      const last = tempLogSets[tempLogSets.length - 1] || { reps: 10, weight: 20 };
+      tempLogSets.push({ ...last });
+      renderDynamicExerciseInputs();
+    }
+
+    function removeLogSetRow(idx) {
+      tempLogSets.splice(idx, 1);
+      renderDynamicExerciseInputs();
+    }
+
+    function updateLogSet(idx, field, val) {
+      tempLogSets[idx][field] = Number(val) || 0;
+    }
+
+    function addLogIntervalRow() {
+      const last = tempLogIntervals[tempLogIntervals.length - 1] || { minutes: 5, speed: 6, incline: 8 };
+      tempLogIntervals.push({ ...last });
+      renderDynamicExerciseInputs();
+    }
+
+    function removeLogIntervalRow(idx) {
+      tempLogIntervals.splice(idx, 1);
+      renderDynamicExerciseInputs();
+    }
+
+    function updateLogInterval(idx, field, val) {
+      tempLogIntervals[idx][field] = Number(val) || 0;
+      renderDynamicExerciseInputs();
+    }
+
+    function saveActivityLog() {
+      if (!selectedExerciseId) return;
+      const ex = getUser().exercises.find(e => e.id === selectedExerciseId);
+      if (!ex) return;
+
+      const beforeStats = computeExerciseStats(ex.id);
+      const oldPrScore = beforeStats.pr ? beforeStats.pr.score : 0;
+
+      const newAct = {
+        id: 'act_' + Date.now(),
+        exerciseId: ex.id,
+        exerciseName: ex.name,
+        category: ex.category,
+        mode: ex.mode,
+        sets: ex.mode === 'sets' ? JSON.parse(JSON.stringify(tempLogSets)) : undefined,
+        minutes: ex.mode === 'minutes' ? (Number(tempLogMinutes) || 0) : undefined,
+        intervals: (ex.mode === 'intervals' || ex.mode === 'incline_intervals') ? JSON.parse(JSON.stringify(tempLogIntervals)) : undefined,
+        notes: document.getElementById('log-ex-notes').value.trim(),
+        isNewPr: false
+      };
+
+      getDayObj().activities.push(newAct);
+      const afterStats = computeExerciseStats(ex.id);
+      if (afterStats.pr && afterStats.pr.score > oldPrScore) {
+        newAct.isNewPr = true;
+      }
+
+      saveState();
+      closeModal('modal-add-activity');
+      renderAll();
+
+      if (newAct.isNewPr) {
+        showToast(`🏆 NIEUW PR op ${ex.name}: ${afterStats.pr.label}!`);
+      } else {
+        showToast(`${ex.name} gelogd!`);
+      }
+    }
+
+    // Exercise Settings Modal
+    function openExerciseConfigModal() {
+      document.getElementById('config-ex-search').value = '';
+      renderExerciseConfigList();
+      openModal('modal-exercise-config');
+    }
+
+    function renderExerciseConfigList() {
+      const q = (document.getElementById('config-ex-search').value || '').toLowerCase();
+      const list = getUser().exercises.filter(e => e.name.toLowerCase().includes(q));
+      document.getElementById('exercise-config-list').innerHTML = list.map(ex => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900 truncate">${ex.name}</div>
+            <div class="text-[10px] text-slate-500">${ex.category}</div>
+          </div>
+          <select onchange="updateExerciseDefaultMode('${ex.id}', this.value)" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800">
+            <option value="sets" ${ex.mode === 'sets' ? 'selected' : ''}>Sets / Reps (kg)</option>
+            <option value="minutes" ${ex.mode === 'minutes' ? 'selected' : ''}>Minuten</option>
+            <option value="intervals" ${ex.mode === 'intervals' ? 'selected' : ''}>Intervallen (km/u)</option>
+            <option value="incline_intervals" ${ex.mode === 'incline_intervals' ? 'selected' : ''}>Incline Walk (%)</option>
+          </select>
+        </div>
+      `).join('');
+    }
+
+    function updateExerciseDefaultMode(exId, mode) {
+      const ex = getUser().exercises.find(e => e.id === exId);
+      if (ex) {
+        ex.mode = mode;
+        saveState();
+        showToast(`Meetwijze van "${ex.name}" bijgewerkt.`);
+      }
+    }
+
+    function addNewExerciseToCatalog(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-ex-name').value.trim();
+      if (!name) return;
+      getUser().exercises.unshift({
+        id: 'ex_' + Date.now(),
+        name,
+        category: document.getElementById('new-ex-cat').value,
+        type: 'Custom',
+        mode: document.getElementById('new-ex-mode').value
+      });
+      document.getElementById('new-ex-name').value = '';
+      saveState();
+      renderExerciseConfigList();
+      showToast(`Oefening "${name}" toegevoegd!`);
+    }
+
+    // Custom Workout Builder
+    function openWorkoutBuilderModal() {
+      wbTempExerciseIds = [];
+      document.getElementById('wb-name').value = '';
+      document.getElementById('wb-ex-select').innerHTML = getUser().exercises.map(e =>
+        `<option value="${e.id}">${e.name} (${e.category})</option>`
+      ).join('');
+      renderWorkoutBuilderList();
+      openModal('modal-workout-builder');
+    }
+
+    function addExerciseToWorkoutBuilder() {
+      const id = document.getElementById('wb-ex-select').value;
+      if (id) {
+        wbTempExerciseIds.push(id);
+        renderWorkoutBuilderList();
+      }
+    }
+
+    function removeExerciseFromWorkoutBuilder(idx) {
+      wbTempExerciseIds.splice(idx, 1);
+      renderWorkoutBuilderList();
+    }
+
+    function renderWorkoutBuilderList() {
+      const user = getUser();
+      document.getElementById('wb-selected-list').innerHTML = wbTempExerciseIds.length === 0
+        ? '<p class="text-xs text-slate-400 italic">Voeg oefeningen toe aan je workout...</p>'
+        : wbTempExerciseIds.map((id, idx) => {
+            const ex = user.exercises.find(e => e.id === id);
+            return `
+              <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold">
+                <span>${idx + 1}. ${ex ? ex.name : id}</span>
+                <button type="button" onclick="removeExerciseFromWorkoutBuilder(${idx})" class="text-rose-500">✕</button>
+              </div>
+            `;
+          }).join('');
+    }
+
+    function saveCustomWorkout() {
+      const name = document.getElementById('wb-name').value.trim();
+      if (!name || wbTempExerciseIds.length === 0) {
+        showToast('Geef een naam en minstens 1 oefening op.', 'warn');
+        return;
+      }
+      getUser().customWorkouts.push({
+        id: 'cw_' + Date.now(),
+        name,
+        exerciseIds: [...wbTempExerciseIds]
+      });
+      saveState();
+      closeModal('modal-workout-builder');
+      renderCustomWorkoutsPicker();
+      showToast(`Workout "${name}" bewaard!`);
+    }
+
+    function deleteCustomWorkout(id) {
+      const u = getUser();
+      u.customWorkouts = u.customWorkouts.filter(w => w.id !== id);
+      saveState();
+      renderCustomWorkoutsPicker();
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. SETTINGS MODAL (PROFILES, MACRO PROFILES, WEEKPLAN, API KEY, BACKUP)
+    // -----------------------------------------------------------------------
+    function openSettingsModal() {
+      renderSettingsModal();
+      openModal('modal-settings');
+    }
+
+    function renderSettingsModal() {
+      const user = getUser();
+      document.getElementById('settings-water-goal').value = user.waterGoalMl || 2000;
+      document.getElementById('settings-api-key').value = appState.apiKey || '';
+
+      // Users list
+      document.getElementById('settings-users-list').innerHTML = Object.values(appState.users).map(u => `
+        <button type="button" onclick="switchUserProfile('${u.id}'); renderSettingsModal();" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${u.id === appState.activeUserId ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700'}">
+          ${u.name} ${u.id === appState.activeUserId ? '✓' : ''}
+        </button>
+      `).join('');
+
+      // Macro profiles list
+      document.getElementById('settings-macro-profiles-list').innerHTML = user.macroProfiles.map(mp => `
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-extrabold text-slate-900">${mp.name}</div>
+            <div class="text-[11px] text-slate-500">${mp.kcal} kcal • ${mp.protein}g E • ${mp.carbs}g K • ${mp.fat}g V • ${mp.fiber || 0}g Vezel</div>
+          </div>
+          <div class="flex gap-1">
+            <button type="button" onclick="editMacroProfile('${mp.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold">✎</button>
+            ${user.macroProfiles.length > 1 ? `<button type="button" onclick="deleteMacroProfile('${mp.id}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-rose-600 text-xs font-bold">✕</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      // Weekly schedule
+      const isEn = appState.language === 'en';
+      document.getElementById('settings-weekly-schedule').innerHTML = WEEKDAYS.map(wd => {
+        const curId = user.weeklyMacroSchedule[wd.idx] || user.macroProfiles[0].id;
+        return `
+          <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-200 text-xs">
+            <span class="font-bold text-slate-700">${isEn ? wd.en : wd.nl}</span>
+            <select onchange="updateWeeklySchedule(${wd.idx}, this.value)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-800">
+              ${user.macroProfiles.map(mp => `<option value="${mp.id}" ${mp.id === curId ? 'selected' : ''}>${mp.name}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchUserProfile(userId) {
+      if (!appState.users[userId]) return;
+      appState.activeUserId = userId;
+      saveState();
+      renderAll();
+    }
+
+    function createUserProfile() {
+      const name = document.getElementById('new-user-input').value.trim();
+      if (!name) return;
+      const id = 'user_' + Date.now();
+      appState.users[id] = createDefaultUser(id, name, false);
+      appState.activeUserId = id;
+      document.getElementById('new-user-input').value = '';
+      saveState();
+      renderSettingsModal();
+      renderAll();
+      showToast(`Profiel "${name}" aangemaakt!`);
+    }
+
+    function saveWaterGoal() {
+      getUser().waterGoalMl = Math.max(500, Number(document.getElementById('settings-water-goal').value) || 2000);
+      saveState();
+      renderTodayTab();
+      showToast('Waterdoel opgeslagen!');
+    }
+
+    function editMacroProfile(mpId) {
+      const mp = getUser().macroProfiles.find(x => x.id === mpId);
+      if (!mp) return;
+      document.getElementById('mp-edit-id').value = mp.id;
+      document.getElementById('mp-name').value = mp.name;
+      document.getElementById('mp-kcal').value = mp.kcal;
+      document.getElementById('mp-protein').value = mp.protein;
+      document.getElementById('mp-carbs').value = mp.carbs;
+      document.getElementById('mp-fat').value = mp.fat;
+      document.getElementById('mp-fiber').value = mp.fiber || 0;
+      document.getElementById('mp-form-heading').textContent = `Bewerk profiel: ${mp.name}`;
+      document.getElementById('mp-cancel-edit-btn').classList.remove('hidden');
+    }
+
+    function resetMacroProfileForm() {
+      document.getElementById('mp-edit-id').value = '';
+      document.getElementById('mp-name').value = '';
+      document.getElementById('mp-form-heading').textContent = t('newMacroProfileHeading');
+      document.getElementById('mp-cancel-edit-btn').classList.add('hidden');
+    }
+
+    function saveMacroProfileForm(e) {
+      e.preventDefault();
+      const user = getUser();
+      const editId = document.getElementById('mp-edit-id').value;
+      const obj = {
+        id: editId || 'mp_' + Date.now(),
+        name: document.getElementById('mp-name').value.trim(),
+        kcal: Number(document.getElementById('mp-kcal').value) || 2000,
+        protein: Number(document.getElementById('mp-protein').value) || 140,
+        carbs: Number(document.getElementById('mp-carbs').value) || 200,
+        fat: Number(document.getElementById('mp-fat').value) || 60,
+        fiber: Number(document.getElementById('mp-fiber').value) || 28
+      };
+      if (editId) {
+        const idx = user.macroProfiles.findIndex(x => x.id === editId);
+        if (idx !== -1) user.macroProfiles[idx] = obj;
+      } else {
+        user.macroProfiles.push(obj);
+      }
+      resetMacroProfileForm();
+      saveState();
+      renderSettingsModal();
+      renderTodayTab();
+      showToast(`Macroprofiel "${obj.name}" opgeslagen!`);
+    }
+
+    function deleteMacroProfile(mpId) {
+      const user = getUser();
+      if (user.macroProfiles.length <= 1) return;
+      user.macroProfiles = user.macroProfiles.filter(x => x.id !== mpId);
+      saveState();
+      renderSettingsModal();
+      renderTodayTab();
+    }
+
+    function updateWeeklySchedule(weekdayIdx, mpId) {
+      getUser().weeklyMacroSchedule[weekdayIdx] = mpId;
+      saveState();
+      renderTodayTab();
+    }
+
+    function saveApiKey() {
+      appState.apiKey = document.getElementById('settings-api-key').value.trim();
+      saveState();
+      showToast('Google AI Studio API-sleutel opgeslagen!');
+    }
+
+    function exportBackupJSON() {
+      const uri = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appState, null, 2));
+      const a = document.createElement('a');
+      a.href = uri;
+      a.download = `maaltijdplanner_sport_backup_${getDateStr(0)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Back-up gedownload!');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && parsed.users) {
+            appState = parsed;
+            saveState();
+            renderSettingsModal();
+            renderAll();
+            showToast('Back-up hersteld!');
+          }
+        } catch (err) {
+          showToast('Ongeldig bestand.', 'warn');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. MASTER RENDER & INIT
+    // -----------------------------------------------------------------------
+    function renderHeaderUsers() {
+      const user = getUser();
+      document.getElementById('header-avatar').textContent = (user.name || 'M').charAt(0).toUpperCase();
+      document.getElementById('header-user-select').innerHTML = Object.values(appState.users).map(u =>
+        `<option value="${u.id}" ${u.id === appState.activeUserId ? 'selected' : ''}>${u.name}</option>`
+      ).join('');
+    }
+
+    function renderAll() {
+      renderHeaderUsers();
+      applyStaticTranslations();
+      renderTodayTab();
+      renderFridgeTab();
+      renderProductsTab();
+      renderSportTab();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('today');
+    });
+  </script>
+</body>
+</html>
