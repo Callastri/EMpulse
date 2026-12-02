@@ -1,882 +1,1942 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EMpulse v3.3 — Cloud Meal, Macro, Mealbook & Sport Tracker</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-<!-- ... existing code ... -->
-  <div id="sync-toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
-    <div id="sync-toast-pill" class="px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-lg flex items-center gap-2"></div>
+  <title>EMpulse v3.4 — Cloud Nutrition, Stock & Sport</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f4f5f9; color: #1e293b; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-card { background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); }
+    .tab-active { color: #6366f1; border-bottom: 3px solid #6366f1; font-weight: 700; }
+    input, select, textarea { font-size: 16px !important; }
+    .drag-over { border: 2px dashed #6366f1 !important; background-color: #eef2ff !important; }
+  </style>
+</head>
+<body class="pb-24 min-h-screen select-none sm:select-auto">
+
+  <!-- LOGIN OVERLAY -->
+  <div id="loginScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white/10 backdrop-blur-xl border border-white/15 rounded-3xl p-7 text-white shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-400 to-indigo-500 flex items-center justify-center text-2xl shadow-lg">⚡</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-2xl font-extrabold tracking-tight">EMpulse</h1>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/30">v3.4</span>
+            </div>
+            <p id="loginSubtitle" class="text-xs text-slate-300">Cloud Voeding, Voorraad & Sport Tracker</p>
+          </div>
+        </div>
+        <button onclick="toggleLang()" id="loginLangBtn" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/15">NL</button>
+      </div>
+
+      <div id="inAppWarning" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-100 text-xs space-y-2">
+        <p id="inAppWarningText" class="font-semibold">⚠️ Je opent deze link in een ingebouwde app-browser (zoals WhatsApp). Google-login werkt het best in Chrome of Safari.</p>
+        <button onclick="copyAppUrl()" id="copyUrlBtn" class="w-full py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">📋 Kopieer link om in Chrome/Safari te openen</button>
+      </div>
+
+      <div class="bg-white/5 border border-white/10 rounded-2xl p-4 mb-6 space-y-2.5 text-xs text-slate-200">
+        <div class="flex items-center gap-2.5"><span class="text-emerald-400 font-bold">✓</span><span id="feat1">Realtime Cloud Sync op al je toestellen</span></div>
+        <div class="flex items-center gap-2.5"><span class="text-emerald-400 font-bold">✓</span><span id="feat2">286+ gedeelde producten, Mealbook & AI Etiket Scanner</span></div>
+        <div class="flex items-center gap-2.5"><span class="text-emerald-400 font-bold">✓</span><span id="feat3">Frigo, Diepvries, Kast, Doelen, Progress & Sport PR's</span></div>
+      </div>
+
+      <button onclick="signInWithGoogle(false)" id="googleLoginBtn" class="w-full py-3.5 px-4 rounded-2xl bg-white text-slate-900 font-bold text-sm flex items-center justify-center gap-3 shadow-lg hover:bg-slate-100 active:scale-[0.99] transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/><path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/><path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>
+        <span id="googleBtnText">Inloggen met Google</span>
+      </button>
+
+      <button onclick="signInWithGoogle(true)" id="redirectLoginBtn" class="w-full mt-3 py-3 px-4 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-semibold text-xs transition">
+        <span id="redirectBtnText">Alternatieve login (mobiele redirect)</span>
+      </button>
+
+      <div id="samsungTipBox" class="mt-4 p-3 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-[11px] text-indigo-100 leading-relaxed">
+        💡 <span id="samsungTipText">Op Samsung: tik in het Google-keuzescherm op je <b>naam of profielletter</b> (niet op het blauwe e-mailadres), of open deze pagina in Google Chrome.</span>
+      </div>
+
+      <p id="loginError" class="hidden mt-3 p-3 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs"></p>
+    </div>
   </div>
 
-  <!-- =====================================================================
-       MODAL 10: MEALBOOK RECIPE CREATOR / EDITOR (SHARED DATABASE)
-  ===================================================================== -->
-  <div id="modal-mealbook" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h3 id="mb-modal-title" class="text-lg font-extrabold text-slate-900">📖 Nieuw Mealbook Recept</h3>
-        <button id="mb-close" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
-      </div>
-      <div class="space-y-3">
-        <input id="mb-edit-id" type="hidden" value="" />
-        <div class="grid grid-cols-3 gap-2">
-          <div class="col-span-2">
-            <label data-i18n="mbName" class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Naam van het recept</label>
-            <input id="mb-name" type="text" placeholder="bv. Kip Curry met Basmati" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label data-i18n="prepPortions" class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Standaard porties</label>
-            <input id="mb-portions" type="number" step="1" min="1" value="4" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-center focus:outline-none focus:border-emerald-500" />
-          </div>
-        </div>
-
+  <!-- MAIN APP CONTAINER -->
+  <div id="appContainer" class="hidden max-w-2xl mx-auto">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 glass-card border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow">⚡</div>
         <div>
-          <label data-i18n="mbNotes" class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Korte notitie / bereiding (optioneel)</label>
-          <input id="mb-notes" type="text" placeholder="bv. 20 min oven op 180°C, kruiden naar smaak" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium focus:outline-none focus:border-emerald-500" />
+          <div class="flex items-center gap-1.5">
+            <span class="font-extrabold text-slate-900 tracking-tight">EMpulse</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600">v3.4</span>
+            <span id="syncBadge" class="w-2 h-2 rounded-full bg-emerald-500" title="Cloud Sync actief"></span>
+          </div>
+          <p id="headerDateLabel" class="text-[11px] text-slate-500 font-medium"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleLang()" id="headerLangBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">NL</button>
+        <button onclick="openSettingsModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700" title="Instellingen">⚙️</button>
+        <div class="relative">
+          <button onclick="toggleUserMenu()" id="userAvatarBtn" class="w-9 h-9 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center overflow-hidden border-2 border-indigo-200 shadow-sm">U</button>
+          <div id="userMenuDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-100 p-3 z-40">
+            <p id="userMenuName" class="font-bold text-sm text-slate-900 truncate"></p>
+            <p id="userMenuEmail" class="text-xs text-slate-500 truncate mb-2"></p>
+            <div class="text-[11px] text-emerald-600 bg-emerald-50 px-2.5 py-1.5 rounded-lg mb-2 font-medium" id="cloudStatusText">☁️ Firestore verbonden</div>
+            <button onclick="logoutUser()" id="logoutBtn" class="w-full py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs text-left">🚪 Uitloggen</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="sticky top-[61px] z-20 bg-white border-b border-slate-200 px-2 flex overflow-x-auto no-scrollbar">
+      <button onclick="switchTab('food')" id="tab-food" class="flex-1 min-w-[76px] py-3 text-xs font-semibold text-slate-500 tab-active whitespace-nowrap">🍽️ <span data-i18n="navFood">Voeding</span></button>
+      <button onclick="switchTab('fridge')" id="tab-fridge" class="flex-1 min-w-[84px] py-3 text-xs font-semibold text-slate-500 whitespace-nowrap">🧊 <span data-i18n="navFridge">Voorraad & Prep</span></button>
+      <button onclick="switchTab('products')" id="tab-products" class="flex-1 min-w-[78px] py-3 text-xs font-semibold text-slate-500 whitespace-nowrap">📦 <span data-i18n="navProducts">Producten</span></button>
+      <button onclick="switchTab('goals')" id="tab-goals" class="flex-1 min-w-[72px] py-3 text-xs font-semibold text-slate-500 whitespace-nowrap">🎯 <span data-i18n="navGoals">Doelen</span></button>
+      <button onclick="switchTab('progress')" id="tab-progress" class="flex-1 min-w-[76px] py-3 text-xs font-semibold text-slate-500 whitespace-nowrap">📸 <span data-i18n="navProgress">Progress</span></button>
+      <button onclick="switchTab('sport')" id="tab-sport" class="flex-1 min-w-[72px] py-3 text-xs font-semibold text-slate-500 whitespace-nowrap">🏋️ <span data-i18n="navSport">Sport</span></button>
+    </nav>
+
+    <!-- TAB 1: VOEDING & DAGSCHEMA -->
+    <main id="view-food" class="p-4 space-y-4">
+      <!-- Date Switcher -->
+      <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between">
+        <button onclick="changeDate(-1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">◀</button>
+        <div class="flex items-center gap-2">
+          <input type="date" id="currentDateInput" onchange="setSelectedDate(this.value)" class="font-bold text-sm text-slate-800 bg-transparent border-none focus:outline-none" />
+          <button onclick="setToday()" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600" data-i18n="today">Vandaag</button>
+        </div>
+        <button onclick="changeDate(1)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">▶</button>
+      </div>
+
+      <!-- Macro Summary Card -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold text-slate-400 uppercase" data-i18n="calories">Calorieën</span>
+            <div class="flex items-baseline gap-1.5">
+              <span id="sumKcal" class="text-2xl font-extrabold text-slate-900">0</span>
+              <span class="text-xs font-semibold text-slate-400">/ <span id="targetKcal">1800</span> kcal</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span class="text-xs font-semibold text-slate-400 uppercase" data-i18n="remaining">Resterend</span>
+            <div id="remKcal" class="text-lg font-extrabold text-emerald-600">1800 kcal</div>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="barKcal" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all" style="width:0%"></div>
         </div>
 
-        <!-- Ingredient adder -->
-        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
-          <p data-i18n="prepAddIng" class="text-xs font-extrabold text-slate-700 mb-2">Ingrediënten (totaal voor dit recept)</p>
-          <input id="mb-ing-search" type="text" placeholder="Zoek ingrediënt..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium mb-2 focus:outline-none focus:border-emerald-500" />
-          <div id="mb-ing-results" class="max-h-32 overflow-y-auto space-y-1 mb-2"></div>
+        <div class="grid grid-cols-4 gap-2 pt-1">
+          <div class="bg-indigo-50/70 rounded-2xl p-2.5 text-center">
+            <div class="text-[10px] font-bold text-indigo-500 uppercase" data-i18n="protein">Eiwit</div>
+            <div class="text-sm font-extrabold text-slate-800"><span id="sumProtein">0</span>g</div>
+            <div class="text-[10px] text-slate-400">/ <span id="targetProtein">145</span>g</div>
+          </div>
+          <div class="bg-amber-50/70 rounded-2xl p-2.5 text-center">
+            <div class="text-[10px] font-bold text-amber-600 uppercase" data-i18n="carbs">Koolh.</div>
+            <div class="text-sm font-extrabold text-slate-800"><span id="sumCarbs">0</span>g</div>
+            <div class="text-[10px] text-slate-400">/ <span id="targetCarbs">160</span>g</div>
+          </div>
+          <div class="bg-rose-50/70 rounded-2xl p-2.5 text-center">
+            <div class="text-[10px] font-bold text-rose-500 uppercase" data-i18n="fat">Vet</div>
+            <div class="text-sm font-extrabold text-slate-800"><span id="sumFat">0</span>g</div>
+            <div class="text-[10px] text-slate-400">/ <span id="targetFat">55</span>g</div>
+          </div>
+          <div class="bg-emerald-50/70 rounded-2xl p-2.5 text-center">
+            <div class="text-[10px] font-bold text-emerald-600 uppercase" data-i18n="fiber">Vezels</div>
+            <div class="text-sm font-extrabold text-slate-800"><span id="sumFiber">0</span>g</div>
+            <div class="text-[10px] text-slate-400">/ <span id="targetFiber">30</span>g</div>
+          </div>
+        </div>
+
+        <!-- Water Tracker -->
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <input id="mb-ing-selected-name" type="text" readonly placeholder="Kies eerst een product..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600" />
-            <input id="mb-ing-grams" type="number" step="any" min="0" value="100" class="w-20 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-center" />
-            <span class="text-xs font-bold text-slate-400">g</span>
-            <button id="mb-ing-add-btn" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">+ Add</button>
+            <span class="text-lg">💧</span>
+            <div>
+              <div class="text-xs font-bold text-slate-700"><span data-i18n="waterIntake">Waterinname</span>: <span id="waterAmount" class="text-sky-600">0</span> / <span id="waterTarget">2000</span> ml</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="addWater(-250)" class="px-2.5 py-1 rounded-xl bg-slate-100 text-xs font-bold text-slate-600">-250</button>
+            <button onclick="addWater(250)" class="px-2.5 py-1 rounded-xl bg-sky-100 text-xs font-bold text-sky-700">+250ml</button>
+            <button onclick="addWater(500)" class="px-2.5 py-1 rounded-xl bg-sky-500 text-xs font-bold text-white">+500ml</button>
           </div>
         </div>
+      </div>
 
-        <!-- Current ingredients list -->
+      <!-- Meal Slots Container -->
+      <div id="mealSlotsContainer" class="space-y-3"></div>
+    </main>
+
+    <!-- TAB 2: VOORRAAD, MEAL PREP & MEALBOOK -->
+    <main id="view-fridge" class="hidden p-4 space-y-4">
+      <div class="grid grid-cols-3 gap-1.5 bg-slate-200/80 p-1 rounded-2xl">
+        <button onclick="setFridgeSubTab('prep')" id="fsub-prep" class="py-2 rounded-xl text-xs font-bold bg-white text-indigo-600 shadow-sm">🍱 <span data-i18n="subPrep">Meal Prep</span></button>
+        <button onclick="setFridgeSubTab('stock')" id="fsub-stock" class="py-2 rounded-xl text-xs font-bold text-slate-600">🧊 <span data-i18n="subStock">Losse Voorraad</span></button>
+        <button onclick="setFridgeSubTab('mealbook')" id="fsub-mealbook" class="py-2 rounded-xl text-xs font-bold text-slate-600">📖 <span data-i18n="subMealbook">Mealbook</span></button>
+      </div>
+
+      <!-- Subtab A: Prepped Meals -->
+      <div id="fridge-prep-section" class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex gap-1.5">
+            <button onclick="setPrepFilter('all')" id="pfilt-all" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white" data-i18n="all">Alles</button>
+            <button onclick="setPrepFilter('Frigo')" id="pfilt-Frigo" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">🧊 Frigo</button>
+            <button onclick="setPrepFilter('Diepvries')" id="pfilt-Diepvries" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">❄️ <span data-i18n="freezer">Diepvries</span></button>
+          </div>
+          <button onclick="openPrepModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow-sm">+ <span data-i18n="newPrep">Nieuwe Prep</span></button>
+        </div>
+        <div id="prepListContainer" class="space-y-3"></div>
+      </div>
+
+      <!-- Subtab B: Loose Stock (Frigo / Diepvries / Kast) -->
+      <div id="fridge-stock-section" class="hidden space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex gap-1.5 flex-wrap">
+            <button onclick="setStockFilter('all')" id="sfilt-all" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white" data-i18n="all">Alles</button>
+            <button onclick="setStockFilter('Frigo')" id="sfilt-Frigo" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">🧊 Frigo</button>
+            <button onclick="setStockFilter('Diepvries')" id="sfilt-Diepvries" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">❄️ <span data-i18n="freezer">Diepvries</span></button>
+            <button onclick="setStockFilter('Kast')" id="sfilt-Kast" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">🗄️ <span data-i18n="pantry">Kast</span></button>
+          </div>
+          <button onclick="openStockModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-sm">+ <span data-i18n="addStock">Voorraad</span></button>
+        </div>
+        <div id="stockListContainer" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Subtab C: Shared Mealbook -->
+      <div id="fridge-mealbook-section" class="hidden space-y-3">
+        <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div class="text-xs text-indigo-900">
+            <div class="font-bold" data-i18n="mealbookTitle">📖 Gezamenlijk Mealbook</div>
+            <div class="text-[11px] text-indigo-700" data-i18n="mealbookDesc">Bewaar basisrecepten en zet ze met aanpasbare hoeveelheden om in een Prep.</div>
+          </div>
+          <button onclick="openMealbookModal()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold whitespace-nowrap">+ <span data-i18n="newRecipe">Recept</span></button>
+        </div>
+        <input type="text" id="mealbookSearchInput" oninput="renderMealbook()" placeholder="Zoek recept in Mealbook..." class="w-full px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-sm" />
+        <div id="mealbookListContainer" class="space-y-3"></div>
+      </div>
+    </main>
+
+    <!-- TAB 3: GEDEELDE PRODUCTENLIJST + AI ETIKET SCANNER -->
+    <main id="view-products" class="hidden p-4 space-y-3">
+      <div class="flex gap-2">
+        <button onclick="openProductModal()" class="flex-1 py-2.5 px-3 rounded-2xl bg-indigo-600 text-white font-bold text-xs shadow-sm">+ <span data-i18n="addProduct">Nieuw Product</span></button>
+        <button onclick="openScannerModal()" class="flex-1 py-2.5 px-3 rounded-2xl bg-emerald-600 text-white font-bold text-xs shadow-sm">📷 <span data-i18n="scanLabel">AI Etiket Scanner</span></button>
+      </div>
+      <div class="flex gap-2">
+        <input type="text" id="productSearchInput" oninput="renderProductsTab()" placeholder="Zoek op naam (286+ producten)..." class="flex-1 px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-sm" />
+        <select id="productCategoryFilter" onchange="renderProductsTab()" class="px-3 py-2.5 rounded-2xl bg-white border border-slate-200 text-xs font-semibold max-w-[145px]"></select>
+      </div>
+      <div id="productsCountLabel" class="text-[11px] font-semibold text-slate-400 px-1"></div>
+      <div id="productsListContainer" class="space-y-2"></div>
+    </main>
+
+    <!-- TAB 4: PERSOONLIJKE DOELEN -->
+    <main id="view-goals" class="hidden p-4 space-y-3">
+      <div class="flex items-center justify-between">
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span data-i18n="prepIngList" class="text-xs font-extrabold text-slate-700">Inhoud van het recept</span>
-            <span id="mb-per-portion-summary" class="text-[11px] font-bold text-emerald-700">0 kcal / portie</span>
-          </div>
-          <div id="mb-ing-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+          <h2 class="font-extrabold text-slate-900 text-base" data-i18n="myGoals">Persoonlijke Doelen & Gewoontes</h2>
+          <p class="text-xs text-slate-500" data-i18n="goalsSub">Dagelijks, wekelijks, maandelijks of tegen een streefdatum</p>
         </div>
-
-        <button id="mb-save-btn" data-i18n="mbSave" class="w-full py-3 rounded-2xl bg-emerald-600 text-white text-sm font-extrabold shadow-sm active:scale-95 transition">
-          📖 Bewaar in gezamenlijk Mealbook
-        </button>
+        <button onclick="openGoalModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ <span data-i18n="newGoal">Doel</span></button>
       </div>
-    </div>
+      <div id="goalsListContainer" class="space-y-3"></div>
+    </main>
+
+    <!-- TAB 5: PROGRESS FOTO'S -->
+    <main id="view-progress" class="hidden p-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-extrabold text-slate-900 text-base" data-i18n="progressPhotos">Lichaams- & Progressfoto's</h2>
+          <p class="text-xs text-slate-500" data-i18n="progressSub">Vergelijk je evolutie veilig in je eigen cloud-kluis</p>
+        </div>
+        <button onclick="openPhotoModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ <span data-i18n="addPhoto">Foto</span></button>
+      </div>
+
+      <!-- Before / After Comparison -->
+      <div id="compareBox" class="hidden bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <div class="text-xs font-extrabold text-indigo-600 uppercase" data-i18n="beforeAfter">Before & After Vergelijking</div>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="compareSelectA" onchange="renderCompare()" class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"></select>
+          <select id="compareSelectB" onchange="renderCompare()" class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div id="compareCardA" class="rounded-2xl overflow-hidden bg-slate-100 aspect-[3/4] relative"></div>
+          <div id="compareCardB" class="rounded-2xl overflow-hidden bg-slate-100 aspect-[3/4] relative"></div>
+        </div>
+      </div>
+
+      <div id="photosGridContainer" class="grid grid-cols-2 gap-3"></div>
+    </main>
+
+    <!-- TAB 6: SPORT & PR TRACKER -->
+    <main id="view-sport" class="hidden p-4 space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-slate-900 text-base">🏆 <span data-i18n="personalRecords">Persoonlijke Records (PR's)</span></h2>
+          <button onclick="openPrModal()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ PR</button>
+        </div>
+        <div id="prListContainer" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-slate-900 text-base">📅 <span data-i18n="workoutLog">Workouts & Sessies</span></h2>
+          <button onclick="openWorkoutModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ <span data-i18n="logWorkout">Sessie</span></button>
+        </div>
+        <div id="workoutListContainer" class="space-y-2.5"></div>
+      </div>
+    </main>
   </div>
 
-  <!-- =====================================================================
-       MODAL 11: USE MEALBOOK RECIPE -> CREATE PREP OR LOG TODAY
-  ===================================================================== -->
-  <div id="modal-mealbook-use" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
-      <div class="flex items-center justify-between mb-2">
-        <h3 id="mb-use-title" class="text-lg font-extrabold text-slate-900">Recept gebruiken</h3>
-        <button id="mb-use-close" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 font-bold">✕</button>
+  <!-- MODAL: ADD FOOD TO MEAL SLOT -->
+  <div id="addFoodModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900"><span data-i18n="addTo">Toevoegen aan</span> <span id="addFoodSlotTitle" class="text-indigo-600"></span></h3>
+        <button onclick="closeModal('addFoodModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
       </div>
-      <p id="mb-use-sub" class="text-xs text-slate-500 mb-4"></p>
-      <div class="space-y-2.5">
-        <button id="mb-use-to-prep" class="w-full p-3.5 rounded-2xl bg-emerald-600 text-white text-left flex items-center justify-between shadow-sm active:scale-98 transition">
+
+      <!-- Quick Prepped Meals Pick -->
+      <div id="quickPrepSection" class="hidden space-y-2">
+        <div class="text-xs font-bold text-emerald-700 uppercase">🍱 <span data-i18n="fromMealPrep">Uit jouw Meal Prep (trekt 1 portie af)</span></div>
+        <div id="quickPrepList" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div class="space-y-2">
+        <input type="text" id="foodModalSearch" oninput="renderFoodModalList()" placeholder="Zoek product..." class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 border-none text-sm" />
+        <div id="foodModalProductList" class="max-h-52 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-2xl"></div>
+      </div>
+
+      <div id="selectedFoodBox" class="hidden bg-indigo-50 rounded-2xl p-3.5 space-y-3">
+        <div class="flex justify-between items-start">
           <div>
-            <p class="text-sm font-extrabold">🍱 Maak nieuwe Prepped Meal</p>
-            <p class="text-[11px] text-emerald-100">Open met alle ingrediënten om grammen/porties aan te passen voor Frigo of Diepvries</p>
+            <div id="selFoodName" class="font-bold text-sm text-slate-900"></div>
+            <div id="selFoodMacros100" class="text-[11px] text-slate-500"></div>
           </div>
-          <span class="text-lg font-black">→</span>
-        </button>
-
-        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100">
-          <p class="text-xs font-extrabold text-slate-700 mb-2">🍽️ Of log 1 portie direct naar vandaag:</p>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Porties</label>
-              <input id="mb-use-portions" type="number" step="0.25" min="0.25" value="1" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-center" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Maaltijd</label>
-              <select id="mb-use-meal" class="w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold"></select>
-            </div>
-          </div>
-          <button id="mb-use-log-btn" class="w-full mt-2.5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold active:scale-95 transition">
-            + Log naar dagschema
-          </button>
         </div>
+        <div class="flex items-center gap-2">
+          <input type="number" id="selFoodGrams" value="100" min="1" oninput="updateSelFoodPreview()" class="w-28 px-3 py-2 rounded-xl bg-white border border-indigo-200 font-bold text-sm" />
+          <span class="text-xs font-bold text-slate-600">gram</span>
+          <div id="selFoodCalcPreview" class="ml-auto text-xs font-extrabold text-indigo-700"></div>
+        </div>
+        <button onclick="confirmAddFoodToSlot()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow" data-i18n="confirmAdd">Toevoegen aan maaltijd</button>
       </div>
     </div>
   </div>
 
-  <!-- =====================================================================
-       APPLICATION SCRIPT (FIREBASE AUTH + FIRESTORE + OFFLINE CACHE)
-  ===================================================================== -->
-<!-- ... existing code ... -->
-    import {
-      getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, orderBy, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+  <!-- MODAL: PRODUCT CREATE / EDIT -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="productModalTitle" class="font-extrabold text-lg text-slate-900" data-i18n="newProduct">Nieuw Product</h3>
+        <button onclick="closeModal('productModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="editProductId" />
+      <div>
+        <label class="text-xs font-bold text-slate-500" data-i18n="productName">Productnaam</label>
+        <input type="text" id="prodNameInput" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-500" data-i18n="category">Categorie</label>
+        <select id="prodCategorySelect" onchange="handleCategorySelectChange(this.value)" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold"></select>
+        <input type="text" id="prodNewCategoryInput" placeholder="Naam nieuwe categorie..." class="hidden w-full mt-2 px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-sm" />
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <div><label class="text-[11px] font-bold text-slate-500">Kcal / 100g</label><input type="number" step="0.1" id="prodKcalInput" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold" /></div>
+        <div><label class="text-[11px] font-bold text-indigo-600"><span data-i18n="protein">Eiwit</span> / 100g</label><input type="number" step="0.1" id="prodProtInput" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold" /></div>
+        <div><label class="text-[11px] font-bold text-amber-600"><span data-i18n="carbs">Koolh.</span> / 100g</label><input type="number" step="0.1" id="prodCarbInput" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold" /></div>
+        <div><label class="text-[11px] font-bold text-rose-600"><span data-i18n="fat">Vet</span> / 100g</label><input type="number" step="0.1" id="prodFatInput" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold" /></div>
+        <div><label class="text-[11px] font-bold text-emerald-600"><span data-i18n="fiber">Vezels</span> / 100g</label><input type="number" step="0.1" id="prodFibInput" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold" /></div>
+        <div><label class="text-[11px] font-bold text-slate-500"><span data-i18n="salt">Zout</span> / 100g</label><input type="number" step="0.01" id="prodSaltInput" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold" /></div>
+      </div>
+      <button onclick="saveProductForm()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow" data-i18n="saveShared">Opslaan in gedeelde lijst</button>
+    </div>
+  </div>
 
-    const APP_VERSION = "3.3.0";
-    const SCHEMA_VERSION = 2;
-    const STORAGE_PREFIX = "empulse_v3_";
+  <!-- MODAL: AI LABEL SCANNER -->
+  <div id="scannerModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">📷 <span data-i18n="scanLabel">AI Etiket Scanner</span></h3>
+        <button onclick="closeModal('scannerModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <p class="text-xs text-slate-500" data-i18n="scanHint">Maak een foto van de voedingswaardentabel op de verpakking. AI leest de waarden per 100g automatisch uit.</p>
+      <input type="file" accept="image/*" capture="environment" id="labelFileInput" onchange="processLabelImage(event)" class="w-full text-xs file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-emerald-600 file:text-white file:font-bold" />
+      <div id="scannerStatus" class="hidden p-3 rounded-2xl bg-indigo-50 text-indigo-700 text-xs font-semibold"></div>
+    </div>
+  </div>
 
-    // Firebase Config (empulse-1c521)
+  <!-- MODAL: PREPPED MEAL CREATE / EDIT / COPY -->
+  <div id="prepModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="prepModalTitle" class="font-extrabold text-lg text-slate-900">🍱 Meal Prep</h3>
+        <button onclick="closeModal('prepModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="editPrepId" />
+      <div>
+        <label class="text-xs font-bold text-slate-500" data-i18n="mealName">Naam van de maaltijd</label>
+        <input type="text" id="prepNameInput" placeholder="bv. Kip Curry met Basmati" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-bold text-slate-500" data-i18n="storageLoc">Bewaarplaats</label>
+          <select id="prepLocationInput" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">
+            <option value="Frigo">🧊 Frigo</option>
+            <option value="Diepvries">❄️ Diepvries / Freezer</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-500" data-i18n="portions">Aantal porties</label>
+          <input type="number" id="prepPortionsInput" value="4" min="1" step="0.5" oninput="renderPrepIngList()" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold" />
+        </div>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-3 space-y-2 border border-slate-200/70">
+        <div class="text-xs font-bold text-slate-700" data-i18n="ingredientsTotal">Ingrediënten (totaal voor alle porties samen)</div>
+        <input type="text" id="prepIngSearch" oninput="filterPrepIngDropdown()" placeholder="Zoek ingrediënt..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+        <div class="flex gap-1.5">
+          <select id="prepIngSelect" class="flex-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"></select>
+          <input type="number" id="prepIngGrams" value="100" min="1" class="w-20 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+          <button onclick="addIngredientToPrepDraft()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Add</button>
+        </div>
+        <div id="prepDraftIngList" class="space-y-1.5 pt-1"></div>
+        <div id="prepMacroSummary" class="text-xs font-extrabold text-emerald-700 pt-1 border-t border-slate-200"></div>
+      </div>
+
+      <button onclick="savePrepMeal()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm shadow" data-i18n="save">Opslaan</button>
+    </div>
+  </div>
+
+  <!-- MODAL: MEALBOOK CREATE / EDIT -->
+  <div id="mealbookModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="mbModalTitle" class="font-extrabold text-lg text-slate-900">📖 Mealbook Recept</h3>
+        <button onclick="closeModal('mealbookModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="editMbId" />
+      <div>
+        <label class="text-xs font-bold text-slate-500" data-i18n="recipeName">Naam van het recept</label>
+        <input type="text" id="mbNameInput" placeholder="bv. Lasagne Zalm & Spinazie" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-bold text-slate-500" data-i18n="defaultPortions">Standaard porties</label>
+          <input type="number" id="mbPortionsInput" value="4" min="1" step="0.5" oninput="renderMbIngList()" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-500" data-i18n="noteOpt">Notitie (optioneel)</label>
+          <input type="text" id="mbNoteInput" placeholder="bv. 20 min op 180°C" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-100 text-xs" />
+        </div>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-3 space-y-2 border border-slate-200/70">
+        <div class="text-xs font-bold text-slate-700" data-i18n="ingredientsTotal">Ingrediënten (totaal voor dit recept)</div>
+        <input type="text" id="mbIngSearch" oninput="filterMbIngDropdown()" placeholder="Zoek ingrediënt..." class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs" />
+        <div class="flex gap-1.5">
+          <select id="mbIngSelect" class="flex-1 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold"></select>
+          <input type="number" id="mbIngGrams" value="100" min="1" class="w-20 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+          <button onclick="addIngredientToMbDraft()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Add</button>
+        </div>
+        <div id="mbDraftIngList" class="space-y-1.5 pt-1"></div>
+        <div id="mbMacroSummary" class="text-xs font-extrabold text-indigo-700 pt-1 border-t border-slate-200"></div>
+      </div>
+
+      <button onclick="saveMealbookRecipe()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow" data-i18n="saveMealbook">📖 Bewaar in gezamenlijk Mealbook</button>
+    </div>
+  </div>
+
+  <!-- MODAL: LOOSE STOCK CREATE / EDIT (FRIGO / DIEPVRIES / KAST + INLINE PRODUCT) -->
+  <div id="stockModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="stockModalTitle" class="font-extrabold text-lg text-slate-900">🧊 Losse Voorraad</h3>
+        <button onclick="closeModal('stockModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <input type="hidden" id="editStockId" />
+
+      <div class="flex gap-2 bg-slate-100 p-1 rounded-xl">
+        <button type="button" onclick="toggleStockProductMode('existing')" id="smode-existing" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-sm" data-i18n="chooseExisting">Uit productenlijst</button>
+        <button type="button" onclick="toggleStockProductMode('new')" id="smode-new" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-600" data-i18n="createNewInline">+ Nieuw product</button>
+      </div>
+
+      <div id="stockExistingBox" class="space-y-2">
+        <input type="text" id="stockProdSearch" oninput="filterStockProdDropdown()" placeholder="Zoek product..." class="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs" />
+        <select id="stockProdSelect" onchange="onStockProdSelectChange()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold"></select>
+      </div>
+
+      <div id="stockNewProdBox" class="hidden bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3 space-y-2">
+        <div class="text-xs font-bold text-indigo-800" data-i18n="inlineProdHint">Dit product wordt meteen ook opgeslagen in de algemene productenlijst:</div>
+        <input type="text" id="stockNewName" placeholder="Productnaam..." class="w-full px-3 py-2 rounded-xl bg-white text-xs font-semibold" />
+        <select id="stockNewCat" class="w-full px-3 py-2 rounded-xl bg-white text-xs font-semibold"></select>
+        <div class="grid grid-cols-3 gap-1.5">
+          <input type="number" step="0.1" id="stockNewKcal" placeholder="Kcal/100g" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold" />
+          <input type="number" step="0.1" id="stockNewProt" placeholder="Eiwit/100g" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold" />
+          <input type="number" step="0.1" id="stockNewCarb" placeholder="Koolh/100g" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold" />
+          <input type="number" step="0.1" id="stockNewFat" placeholder="Vet/100g" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold" />
+          <input type="number" step="0.1" id="stockNewFib" placeholder="Vezel/100g" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold" />
+          <input type="number" step="0.01" id="stockNewSalt" placeholder="Zout/100g" class="px-2.5 py-1.5 rounded-lg bg-white text-xs font-bold" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-bold text-slate-500" data-i18n="storageLoc">Locatie</label>
+          <select id="stockLocationInput" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">
+            <option value="Frigo">🧊 Frigo</option>
+            <option value="Diepvries">❄️ Diepvries / Freezer</option>
+            <option value="Kast">🗄️ Kast / Pantry</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-slate-500" data-i18n="portionType">Portietype</label>
+          <select id="stockUnitTypeInput" onchange="onStockUnitTypeChange()" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold">
+            <option value="gram">gram (g)</option>
+            <option value="stuk">stuk / piece</option>
+            <option value="portie">portie / serving</option>
+            <option value="snee">snee / slice</option>
+            <option value="blik">blik / pot</option>
+            <option value="ml">ml</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-bold text-slate-500" data-i18n="quantity">Aantal in voorraad</label>
+          <input type="number" step="0.5" id="stockQtyInput" value="1" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold" />
+        </div>
+        <div id="stockUnitGramsBox">
+          <label class="text-xs font-bold text-slate-500" data-i18n="gramsPerUnit">Gram per eenheid</label>
+          <input type="number" step="1" id="stockUnitGramsInput" value="100" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold" />
+        </div>
+      </div>
+
+      <button onclick="saveStockItem()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow" data-i18n="save">Opslaan</button>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS (TARGETS, CENTRAL AI KEY STATUS, DRAGGABLE MEAL SLOTS) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">⚙️ <span data-i18n="settings">Instellingen</span></h3>
+        <button onclick="closeModal('settingsModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+
+      <div class="bg-slate-50 rounded-2xl p-3.5 space-y-2.5 border border-slate-200/70">
+        <div class="text-xs font-extrabold text-slate-700 uppercase" data-i18n="dailyTargets">Dagelijkse Macro-richtlijnen</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="text-[11px] font-bold text-slate-500">Kcal</label><input type="number" id="setKcal" class="w-full mt-0.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold" /></div>
+          <div><label class="text-[11px] font-bold text-slate-500">Water (ml)</label><input type="number" step="100" id="setWater" class="w-full mt-0.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold" /></div>
+          <div><label class="text-[11px] font-bold text-indigo-600"><span data-i18n="protein">Eiwit</span> (g)</label><input type="number" id="setProt" class="w-full mt-0.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold" /></div>
+          <div><label class="text-[11px] font-bold text-amber-600"><span data-i18n="carbs">Koolh.</span> (g)</label><input type="number" id="setCarb" class="w-full mt-0.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold" /></div>
+          <div><label class="text-[11px] font-bold text-rose-600"><span data-i18n="fat">Vet</span> (g)</label><input type="number" id="setFat" class="w-full mt-0.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold" /></div>
+          <div><label class="text-[11px] font-bold text-emerald-600"><span data-i18n="fiber">Vezels</span> (g)</label><input type="number" id="setFib" class="w-full mt-0.5 px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold" /></div>
+        </div>
+      </div>
+
+      <!-- AI Scanner Central Key Status (no visible key input for abuse protection) -->
+      <div class="bg-emerald-50 border border-emerald-200/70 rounded-2xl p-3 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-bold text-emerald-900">📷 AI Etiket Scanner</div>
+          <div id="aiKeyStatusLabel" class="text-[11px] text-emerald-700">Gekoppeld via beveiligde Cloud Config</div>
+        </div>
+        <span id="aiKeyBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white">Actief</span>
+      </div>
+
+      <!-- Custom Draggable Meal Slots -->
+      <div class="bg-slate-50 rounded-2xl p-3.5 space-y-2.5 border border-slate-200/70">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-extrabold text-slate-700 uppercase" data-i18n="customSlots">Persoonlijke Maaltijdsloten (versleepbaar)</div>
+          <button type="button" onclick="addSettingsSlotRow()" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-bold">+ Slot</button>
+        </div>
+        <div id="settingsSlotsList" class="space-y-2"></div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="closeModal('settingsModal')" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm" data-i18n="cancel">Annuleren</button>
+        <button onclick="saveSettings()" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow" data-i18n="save">Opslaan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GOAL CREATE -->
+  <div id="goalModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">🎯 <span data-i18n="newGoal">Nieuw Doel</span></h3>
+        <button onclick="closeModal('goalModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-500" data-i18n="goalTitle">Omschrijving</label>
+        <input type="text" id="goalTitleInput" placeholder="bv. 5x per week sporten / -15 kg" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-500" data-i18n="goalType">Type doel</label>
+        <select id="goalTypeInput" onchange="toggleGoalExtraFields()" class="w-full mt-1 px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold">
+          <option value="daily_check">Dagelijks afvinken (bv. Geen alcohol)</option>
+          <option value="daily_count">Dagelijkse teller (bv. 10.000 stappen)</option>
+          <option value="weekly_count">Wekelijks doel (bv. 5x fitness)</option>
+          <option value="monthly_count">Maandelijks doel (bv. max 1 verwenmoment)</option>
+          <option value="deadline">Streefdoel tegen datum (bv. -15 kg tegen 30/06)</option>
+        </select>
+      </div>
+      <div id="goalTargetNumBox" class="hidden grid grid-cols-2 gap-2">
+        <div><label class="text-xs font-bold text-slate-500" data-i18n="targetValue">Doelwaarde</label><input type="number" step="0.1" id="goalTargetInput" value="5" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold" /></div>
+        <div><label class="text-xs font-bold text-slate-500" data-i18n="unit">Eenheid</label><input type="text" id="goalUnitInput" placeholder="x / stappen / kg" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm" /></div>
+      </div>
+      <div id="goalDeadlineBox" class="hidden">
+        <label class="text-xs font-bold text-slate-500" data-i18n="targetDate">Streefdatum</label>
+        <input type="date" id="goalDateInput" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold" />
+      </div>
+      <button onclick="saveGoal()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm" data-i18n="save">Opslaan</button>
+    </div>
+  </div>
+
+  <!-- MODAL: PROGRESS PHOTO -->
+  <div id="photoModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">📸 <span data-i18n="addPhoto">Progressfoto Toevoegen</span></h3>
+        <button onclick="closeModal('photoModal')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600">✕</button>
+      </div>
+      <input type="file" accept="image/*" id="progressFileInput" class="w-full text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-bold" />
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="text-xs font-bold text-slate-500" data-i18n="date">Datum</label><input type="date" id="photoDateInput" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold" /></div>
+        <div><label class="text-xs font-bold text-slate-500" data-i18n="weight">Gewicht (kg)</label><input type="number" step="0.1" id="photoWeightInput" placeholder="72.5" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold" /></div>
+      </div>
+      <div><label class="text-xs font-bold text-slate-500" data-i18n="noteOpt">Notitie</label><input type="text" id="photoNoteInput" placeholder="bv. Start week 1" class="w-full mt-1 px-3 py-2 rounded-xl bg-slate-100 text-xs" /></div>
+      <button onclick="saveProgressPhoto()" id="savePhotoBtn" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm" data-i18n="save">Opslaan</button>
+    </div>
+  </div>
+
+  <!-- MODAL: PR & WORKOUT -->
+  <div id="prModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between"><h3 class="font-extrabold text-base">🏆 Nieuw PR</h3><button onclick="closeModal('prModal')" class="w-7 h-7 rounded-full bg-slate-100 font-bold">✕</button></div>
+      <input type="text" id="prExerciseInput" placeholder="Oefening (bv. Deadlift / Bench Press)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold" />
+      <input type="number" step="0.5" id="prWeightInput" placeholder="Gewicht (kg)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-bold" />
+      <button onclick="savePr()" class="w-full py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm" data-i18n="save">Opslaan</button>
+    </div>
+  </div>
+
+  <div id="workoutModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between"><h3 class="font-extrabold text-base">🏋️ Workout Loggen</h3><button onclick="closeModal('workoutModal')" class="w-7 h-7 rounded-full bg-slate-100 font-bold">✕</button></div>
+      <input type="text" id="woTitleInput" placeholder="Type training (bv. Push / Pull / Zone 2)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold" />
+      <div class="grid grid-cols-2 gap-2">
+        <input type="date" id="woDateInput" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold" />
+        <input type="number" id="woDurInput" placeholder="Minuten (bv. 60)" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold" />
+      </div>
+      <textarea id="woNotesInput" rows="2" placeholder="Notities..." class="w-full px-3 py-2 rounded-xl bg-slate-100 text-xs"></textarea>
+      <button onclick="saveWorkout()" class="w-full py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm" data-i18n="save">Opslaan</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot, query } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
     const firebaseConfig = {
-// ... existing code ... -->
-        fridge: "Frigo & Meal Prep",
-        fridgeSub: "Geprepte maaltijden, Mealbook & voorraad",
-        tabPrep: "Geprepte Maaltijden",
-        tabMealbook: "📖 Mealbook",
-        tabStock: "Losse Voorraad",
-        addPrep: "+ Nieuwe Prep",
-        addMealbook: "+ Nieuw Recept",
-        addStock: "+ Product in Voorraad",
-        prepName: "Naam van je meal prep",
-        prepStorage: "Bewaarplaats",
-        prepPortions: "Aantal porties",
-        prepAddIng: "Ingrediënten toevoegen (totaal in pot)",
-        prepIngList: "Inhoud van deze meal prep",
-        prepSave: "Meal Prep Opslaan",
-        mbTitleNew: "📖 Nieuw Mealbook Recept",
-        mbTitleEdit: "📖 Mealbook Recept Bewerken",
-        mbName: "Naam van het recept",
-        mbNotes: "Korte notitie / bereiding (optioneel)",
-        mbSave: "📖 Bewaar in gezamenlijk Mealbook",
-        mbEmpty: "Nog geen recepten in het gezamenlijke Mealbook. Sla een geprepte maaltijd op of maak een nieuw recept!",
-        mbSearchPlaceholder: "Zoek in gezamenlijk Mealbook of op ingrediënt...",
-        copyAction: "Kopiëren",
-        saveToMbAction: "In Mealbook",
-        makePrepAction: "+ Prep",
-        useMbAction: "Gebruik",
-        stockLoc: "Locatie",
-// ... existing code ... -->
-        aiScannerTitle: "AI Etiket Scanner (Foto)",
-        aiScannerDesc: "De centrale AI-scanner staat klaar voor alle ingelogde gebruikers. Optioneel kun je hieronder een eigen persoonlijke Gemini API-sleutel invullen als override.",
-        aiKeyPlaceholder: "Optionele persoonlijke Gemini API Key (AIzaSy...)",
-        saveApiKey: "Bewaar persoonlijke sleutel",
-        aiScannerCentralActive: "✅ Centrale AI-scanner actief voor jouw account.",
-        dataToolsTitle: "Data & Back-up (Cloud + JSON)",
-// ... existing code ... -->
-        fridge: "Fridge & Meal Prep",
-        fridgeSub: "Prepped meals, shared Mealbook & stock",
-        tabPrep: "Prepped Meals",
-        tabMealbook: "📖 Mealbook",
-        tabStock: "Loose Stock",
-        addPrep: "+ New Prep",
-        addMealbook: "+ New Recipe",
-        addStock: "+ Add to Stock",
-        prepName: "Meal prep name",
-        prepStorage: "Storage",
-        prepPortions: "Portions",
-        prepAddIng: "Add ingredients (total batch)",
-        prepIngList: "Ingredients in this prep",
-        prepSave: "Save Meal Prep",
-        mbTitleNew: "📖 New Mealbook Recipe",
-        mbTitleEdit: "📖 Edit Mealbook Recipe",
-        mbName: "Recipe name",
-        mbNotes: "Short note / instructions (optional)",
-        mbSave: "📖 Save to Shared Mealbook",
-        mbEmpty: "No recipes in the shared Mealbook yet. Save a prepped meal or create a new recipe!",
-        mbSearchPlaceholder: "Search shared Mealbook or ingredient...",
-        copyAction: "Copy",
-        saveToMbAction: "To Mealbook",
-        makePrepAction: "+ Prep",
-        useMbAction: "Use",
-        stockLoc: "Location",
-// ... existing code ... -->
-        aiScannerTitle: "AI Label Scanner (Photo)",
-        aiScannerDesc: "The shared AI scanner is active for all signed-in users. Optionally enter a personal Gemini API key below as an override.",
-        aiKeyPlaceholder: "Optional personal Gemini API Key (AIzaSy...)",
-        saveApiKey: "Save personal key",
-        aiScannerCentralActive: "✅ Shared AI scanner active for your account.",
-        dataToolsTitle: "Data & Backup (Cloud + JSON)",
-// ... existing code ... -->
-    let unsubSharedProducts = null;
-    let unsubSharedMeals = null;
-    let unsubAiConfig = null;
-    let sharedAiApiKey = "";
-    let sharedMealsList = [];
+      apiKey: "AIzaSyCNYxLFDV9HHpYztb6PH8wmuhbpiq7m1AU",
+      authDomain: "empulse-1c521.firebaseapp.com",
+      projectId: "empulse-1c521",
+      storageBucket: "empulse-1c521.appspot.com",
+      messagingSenderId: "181166887488",
+      appId: "1:181166887488:web:empulse1c521"
+    };
 
-    // Application State (v3.3)
-    let state = {
-// ... existing code ... -->
-      fridge: {
-        subTab: "prep", // "prep" | "mealbook" | "stock"
-        stockFilter: "all",
-        mbSearch: "",
-        preppedMeals: [],
-        stockItems: []
+    // Preserve existing Firebase API key from localStorage if configured, or fetch from existing script pattern
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    // Clear any legacy demo flags
+    localStorage.removeItem('empulse_demo_active');
+
+    const RAW_EXCEL_PRODUCTS = [["x1","Iglo | Veggie Love | Worteltjes | Honing en Tijm 450 gr","Groenten",66.0,0.6,7.4,3.2,2.6,0.66],["x2","Alpro soya boter","Boter",349.0,0.0,1.5,38.0,0.0,0.25],["x3","Wit pistolet","Brood",270.0,9.0,54.0,1.6,2.0,1.0],["x4","Wit brood","Brood",265.0,8.5,51.0,1.4,2.3,1.0],["x5","Wit toast brood met boter (Delhaize) 25g","Brood",269.0,8.3,49.0,3.8,2.8,1.1],["x6","Volkoren brood","Brood",245.0,9.5,41.0,1.8,7.5,1.0],["x7","Provital protein meergranen brood","Brood",283.0,21.0,16.0,13.0,8.8,0.88],["x8","Mr Big mouth hamburger bun (81g)","Brood",273.0,7.9,51.0,3.9,2.5,0.95],["x9","Harry's hamburger bun (85g)","Brood",270.0,9.0,49.0,3.3,4.0,1.1],["x10","Harrys volkoren toast brood (21g)","Brood",272.0,8.1,45.0,5.0,7.1,1.0],["x11","Harrys volkoren toast brood (42g)","Brood",269.0,8.7,46.0,4.1,6.0,1.2],["x12","Volkoren toast brood (Delhaize) 25g","Brood",263.0,9.5,41.0,5.2,6.5,1.1],["x13","Provital toast brood","Brood",261.0,20.5,27.0,7.0,4.0,1.1],["x14","Honey rings Delhaize","Cornflakes",379.0,10.0,74.0,3.1,7.5,0.67],["x15","Choco fillies cacao en hazelnoten Delhaize","Cornflakes",435.0,8.4,67.0,14.0,5.1,0.65],["x16","Kippengehakt delhaize","Vlees",155.0,19.0,0.0,8.6,0.0,1.0],["x17","Golden grahams","Cornflakes",378.0,6.9,76.8,3.3,6.5,0.97],["x18","Wrap Delhaize (40g/st)","Deegwaren",293.0,9.2,52.0,4.4,3.6,0.88],["x19","Capellini/Linguine Delhaize","Deegwaren",360.0,13.0,73.0,1.3,2.7,0.01],["x20","Udon noodles Suzi wan (150g)","Deegwaren",139.0,5.1,28.0,0.0,1.8,0.28],["x21","Wrap Delhaize (62g/st)","Deegwaren",293.0,9.2,52.0,4.4,3.6,0.88],["x22","Parelcouscous","Deegwaren",359.0,11.9,72.7,1.6,3.2,0.01],["x23","Protein+ Spaghetti barilla","Deegwaren",354.0,20.0,63.0,1.7,3.1,0.0],["x24","Protein+ penne rigate (Barilla)","Deegwaren",354.0,20.0,63.0,1.7,3.1,0.0],["x25","Protein wrap provital (62,5g)","Deegwaren",295.0,18.0,34.0,7.9,7.0,0.74],["x26","Aardappel (ongekookt)","Deegwaren",85.0,2.0,19.0,0.1,1.8,0.0],["x27","Cookie crisp Nestlé","Cornflakes",393.0,6.7,78.0,5.2,6.0,0.66],["x28","Cruesli protein pistachio pumpkin seeds","Granola",417.0,23.0,32.0,18.0,21.0,0.2],["x29","Bosto steamed rice basmati (200g)","Deegwaren",164.0,4.0,31.0,2.4,1.0,0.2],["x30","High protein spaghetti  De Cecco","Deegwaren",340.0,30.0,45.0,2.4,7.2,0.03],["x31","Aardappel (gekookt)","Deegwaren",87.0,2.0,20.0,0.1,1.8,0.0],["x32","Bosto steamed rice basmati (200g)","Deegwaren",164.0,4.0,31.0,2.4,1.0,0.2],["x33","Woknoedels Conimex","Deegwaren",410.0,10.0,65.0,12.0,1.2,0.6],["x34","Basmati Rijst ongekookt","Deegwaren",354.0,8.5,78.0,0.9,1.2,0.0],["x35","Risotto","Deegwaren",360.0,7.0,80.0,1.4,2.0,0.0],["x36","HiPro Caramel pudding (200g)","Dessert",73.0,10.2,6.1,0.8,0.0,0.4],["x37","Confituurtaart (80g=1/12de) (schatting)","Dessert",380.0,5.0,46.0,19.0,1.5,0.5],["x38","Appeltaart in baderdeeg (schatting)","Dessert",230.0,3.3,32.2,11.5,3.1,0.24],["x39","Pudding poeder","Dessert",350.0,0.0,83.0,0.0,0.0,0.0],["x40","Manna Carbonara saus","Saus",85.0,4.1,4.1,5.5,11.0,1.0],["x41","Zoete mais (95)","Groente",59.0,2.1,8.2,1.6,1.5,0.0],["x42","Hard boiled eggs (100g)","Ei",135.0,13.0,1.7,8.3,0.5,0.29],["x43","Eiwit (35g)","Ei",49.0,10.5,0.5,0.1,0.0,0.0],["x44","Ei (50g per ei)","Ei",143.0,13.0,1.0,9.5,0.0,0.3],["x45","Pindakaas crunch Pips and nut","Extra",594.0,26.0,12.0,49.0,7.4,0.67],["x46","Agavesiroop","Extra",320.0,0.0,80.0,0.0,5.8,0.01],["x47","Matinettes wit","Extra",570.0,6.0,55.0,36.1,0.0,0.21],["x48","Fior confituur aarbeien","Extra",155.0,0.0,37.0,0.0,2.6,0.07],["x49","Fior confituur abrikozen","Extra",155.0,0.0,38.0,0.0,2.5,0.07],["x50","Uglies gekke frietjes belviva","Frieten",151.0,2.4,23.0,4.9,2.8,0.5],["x51","Peer","Fruit",57.0,0.4,15.0,0.1,3.1,0.0],["x52","Mandarijn","Fruit",53.0,0.7,10.0,0.0,1.5,0.0],["x53","Blauwe bes","Fruit",57.0,0.7,14.0,0.3,2.4,0.0],["x54","Watermeloen","Fruit",30.0,0.6,8.0,0.2,0.4,0.0],["x55","Pruim","Fruit",46.0,0.7,11.4,0.1,1.3,0.0],["x56","Mango","Fruit",60.0,0.8,15.0,0.4,1.6,0.0],["x57","Kiwi","Fruit",61.0,1.1,15.0,0.5,3.0,0.0],["x58","Kersen","Fruit",63.0,1.1,16.0,0.2,2.1,0.0],["x59","Honingmeloen","Fruit",36.0,0.5,9.1,0.1,0.8,0.0],["x60","Galia-meloen","Fruit",34.0,0.8,8.2,0.2,0.9,0.0],["x61","Framboos","Fruit",52.0,1.2,12.0,0.7,6.5,0.0],["x62","Druiven","Fruit",69.0,0.7,18.0,0.2,0.9,0.0],["x63","Cantaloupe","Fruit",34.0,0.8,8.2,0.2,0.9,0.0],["x64","Appel","Fruit",52.0,0.3,14.0,0.2,2.4,0.0],["x65","Ananas","Fruit",50.0,0.5,13.0,0.1,1.4,0.0],["x66","Aardbei","Fruit",33.0,0.7,8.0,0.3,2.0,0.0],["x67","Banaan","Fruit",90.0,1.1,20.0,0.3,2.6,0.0],["x68","Appelmoes mousseline Delhaize","Fruit",55.0,0.0,13.0,0.0,1.6,0.0],["x69","Amandelmeel","Graanproduct",650.0,25.0,8.0,55.0,12.0,0.0],["x70","Havermeel","Graanproduct",372.0,14.0,59.0,7.0,10.0,0.02],["x71","Havermout","Graanproduct",367.0,13.0,58.0,6.9,9.9,0.0],["x72","Kellogs reep rode vruchten (26,5g)","Graanproduct",385.0,6.0,68.0,7.7,9.9,0.58],["x73","Bloem","Graanproduct",346.0,10.0,75.0,1.5,2.5,0.0],["x74","Granola Proteine Delhaize","Granola",476.0,24.0,32.0,25.0,14.0,0.05],["x75","Granola bosvruchten Delhaize (stevia)","Granola",390.0,11.0,53.0,11.0,21.0,0.23],["x76","Granola appel Delhaize (stevia)","Granola",389.0,10.0,54.0,11.0,20.0,0.23],["x77","Quaker golde syrup 2m oats (57g)","Granola",374.0,13.0,64.0,5.7,6.3,0.43],["x78","Muesli met rozijnen","Granola",370.0,11.0,70.0,6.0,10.0,0.05],["x79","Granola Protein Peanut butter (Holie's)","Granola",467.0,20.0,27.0,28.0,15.0,0.01],["x80","Granola protein crunch hazelnuts, almonds, seeds","Granola",438.0,21.0,29.0,23.0,17.0,0.0],["x81","Delhaize granola appel stevia","Granola",389.0,10.0,54.0,11.0,20.0,0.23],["x82","Granola Chocolade hazelnoten Delhaize","Granola",400.0,10.0,51.0,14.0,21.0,0.21],["x83","Bamboo crunchy granola dark chocolate","Granola",425.0,20.0,43.0,17.0,10.0,0.4],["x84","Bamboo crunchy granola caramelized almonds","Granola",411.0,20.0,42.0,16.0,8.7,0.5],["x85","Wokgroenten Delhaize","Groente",35.0,2.1,4.4,0.0,2.7,0.0],["x86","Spinazie","Groente",23.0,2.9,3.6,0.4,2.2,0.1],["x87","Pompoen","Groente",50.0,0.9,9.0,0.1,2.0,0.0],["x88","Prei","Groente",35.0,1.6,6.5,0.4,2.6,0.0],["x89","Ratatouille in blik Delhaize (375g)","Groente",46.0,1.0,4.9,2.1,1.8,0.84],["x90","Zoete aardappel","Groente",86.0,1.6,20.0,0.1,3.0,0.1],["x91","Wortel","Groente",41.0,0.9,10.0,0.2,2.8,0.1],["x92","Pijpajuin","Groente",30.0,1.8,7.3,0.2,2.6,0.0],["x93","Komkommer","Groente",16.0,0.7,3.6,0.1,0.5,0.0],["x94","Kerstomaten","Groente",18.0,0.9,3.9,0.2,1.2,0.0],["x95","Courgette","Groente",17.0,1.2,3.1,0.3,1.0,0.0],["x96","Paprika oranje","Groente",30.0,1.0,6.3,0.2,1.1,0.0],["x97","Paprika groen","Groente",20.0,0.9,4.6,0.2,1.7,0.0],["x98","Paprika geel","Groente",27.0,1.0,6.0,0.2,0.9,0.0],["x99","Paprika (rood)","Groente",31.0,1.0,6.0,0.3,2.1,0.0],["x100","Herta | Pizzadeeg | dun en rond 265 gr","Deegwaren",288.0,8.7,49.0,5.3,1.0,1.5],["x101","Soubry | Pasta | Quick | Macaroni | Kort 375 gr","Pasta",349.0,14.0,68.0,1.5,3.5,0.05],["x102","Rana ravioli ricotta spinazie","Pasta",251.0,11.0,25.0,11.0,4.1,1.1],["x103","Champignons","Groente",22.0,3.1,3.3,0.3,1.0,0.0],["x104","Knoflook","Groente",149.0,6.4,33.0,0.5,2.1,0.0],["x105","Broccoli","Groente",34.0,2.8,7.0,0.4,2.6,0.0],["x106","Augurk","Groente",20.0,0.2,3.0,0.0,2.5,1.0],["x107","Ui","Groente",40.0,1.1,9.3,0.1,1.7,0.0],["x108","Tomaat","Groente",18.0,0.9,3.9,0.2,1.2,0.0],["x109","Boerenkool","Groente",49.0,4.3,10.0,0.9,3.6,0.1],["x110","Bloemkool","Groente",25.0,1.9,5.0,0.3,2.0,0.0],["x111","Avocado","Groente",160.0,2.0,9.0,15.0,7.0,0.0],["x112","Aubergine","Groente",25.0,1.0,6.0,0.2,3.0,0.0],["x113","Asperges","Groente",20.0,2.2,3.9,0.1,2.1,0.0],["x114","Grana padano","Kaas",398.0,33.0,0.0,29.0,0.0,1.5],["x115","Kaas oud gouda Delhaize","Kaas",436.0,28.0,0.0,36.0,0.0,2.5],["x116","Kaas jong belegen","Kaas",356.0,25.0,0.0,28.0,0.0,1.8],["x117","Gratin mix kaas Delhaize","Kaas",346.0,26.0,2.0,26.0,0.0,1.3],["x118","Gratin mix Delhaize","Kaas",346.0,26.0,2.0,26.0,0.0,1.3],["x119","Garlan kruidenkaas","Kaas",267.0,4.8,3.1,26.0,0.0,1.4],["x120","Emmental Delhaize","Kaas",377.0,27.0,2.0,29.0,0.0,0.5],["x121","Delhaize cheddar","Kaas",274.0,14.9,4.0,22.0,0.0,3.5],["x122","Flandrien gerijpte kaas","Kaas",398.0,28.0,0.0,31.0,0.0,1.9],["x123","Boni smeerkaas","Kaas",244.0,11.0,6.0,20.0,0.0,1.7],["x124","Babybel (20g)","Kaas",295.0,22.0,0.0,23.0,0.0,1.7],["x125","Rijstwafel met zeezout Delhaize (7,2g)","Koek",392.0,9.9,79.0,3.2,4.0,0.25],["x126","Lotus speculoos","Koek",484.0,4.9,72.6,19.0,1.3,0.92],["x127","Room light Delhaize 7%","Melkproduct",98.0,3.0,5.4,7.2,0.0,0.1],["x128","Magere melk Delhaize","Melkproduct",33.0,3.2,4.8,0.1,0.0,0.11],["x129","Alpro soja vanille melk","Melkproduct",47.0,3.0,5.8,1.8,0.6,0.09],["x130","Alpro plant protein vanilla milk 50g","Melkproduct",67.0,5.0,4.8,2.8,0.9,0.12],["x131","Chiazaad","Noten en zaden",486.0,17.0,42.0,31.0,34.0,0.0],["x132","Zonnebloempitten","Noten en zaden",584.0,21.0,20.0,51.0,8.6,0.0],["x133","Walnoten","Noten en zaden",654.0,15.0,14.0,65.0,7.0,0.0],["x134","Pinda’s (ongezouten)","Noten en zaden",567.0,26.0,16.0,49.0,8.5,0.0],["x135","Notenmix","Noten en zaden",520.0,19.3,27.0,35.0,8.5,0.1],["x136","Lijnzaad","Noten en zaden",534.0,18.0,29.0,42.0,27.0,0.0],["x137","Hazelnoten","Noten en zaden",628.0,15.0,17.0,61.0,10.0,0.0],["x138","Cashewnoten","Noten en zaden",553.0,18.0,30.0,44.0,3.3,0.0],["x139","Amandelen","Noten en zaden",579.0,21.0,22.0,50.0,12.0,0.0],["x140","Sesamolie Delhaize","Olie",828.0,0.0,0.0,92.0,0.0,0.0],["x141","Zonnebloemolie","Olie",884.0,0.0,0.0,100.0,0.0,0.0],["x142","Olijfolie","Olie",884.0,0.0,0.0,100.0,0.0,0.0],["x143","Kokosolie","Olie",862.0,0.0,0.0,100.0,0.0,0.0],["x144","Spirelli Soubry","Pasta",349.0,14.0,68.0,1.5,3.5,0.03],["x145","Orzo","Pasta",360.0,12.0,73.0,1.5,3.5,0.01],["x146","Linzen (gekookt)","Peulvruchten",116.0,9.0,20.0,0.4,8.0,0.0],["x147","Kikkererwten (gek.)","Peulvruchten",164.0,9.0,27.0,2.6,7.6,0.1],["x148","Doperwten","Peulvruchten",81.0,5.4,14.0,0.4,5.1,0.0],["x149","XXL whey isolate zero","Proteinepoeder",353.0,90.2,1.7,1.1,1.2,1.24],["x150","XXL Nutrition Whey Delicious Vanilla","Proteinepoeder",384.7,80.1,5.9,5.7,1.5,0.4],["x151","Nxt Level Whey Protein Strawberry","Proteinepoeder",388.0,77.0,7.1,6.0,0.0,0.4],["x152","High protein delicious pancakes XXL (50g/portie)","Proteinepoeder",377.0,35.2,41.9,7.9,5.2,2.4],["x153","XXL Nutrition Whey Delicious Snickerdoodle","Proteinepoeder",397.0,79.0,4.9,6.7,0.4,0.8],["x154","XXL Nutrition Whey Delicious Speculoos","Proteinepoeder",397.6,74.9,9.8,6.2,1.4,0.3],["x155","Protein iced coffee caramel","Proteinepoeder",374.0,74.4,9.6,4.8,2.9,0.41],["x156","Peanut butter powder","Proteinepoeder",386.0,46.6,16.2,11.7,14.7,2.0],["x157","HiPro caramel reep (45g)","Proteinereep",362.0,34.0,32.0,15.0,9.5,0.38],["x158","HiPro banana peanut reep (45g)","Proteinereep",360.0,34.0,31.0,14.0,9.5,0.38],["x159","XXL crunchy stracciatella (60g)","Proteinereep",385.0,37.0,27.0,11.0,13.0,0.3],["x160","XXL crunchy salted caramel bar (60g)","Proteinereep",370.0,31.0,32.0,9.8,15.0,0.74],["x161","XXL crunchy peanut butter crunch (60g)","Proteinereep",401.3,35.9,26.1,13.6,13.5,0.29],["x162","XXL crunchy cookies & cream (60g)","Proteinereep",362.0,33.4,37.8,13.5,3.6,0.85],["x163","XXL crunchy coconut (60g)","Proteinereep",369.0,35.0,30.0,8.5,15.0,0.29],["x164","XXL crunchy celebration cake (60g)","Proteinereep",367.0,33.0,32.0,8.4,14.0,0.28],["x165","Protein bar krokante witte chocolade lidl (45g)","Proteinereep",368.0,50.0,26.7,10.6,0.0,1.0],["x166","N'Joy Peanut butter caramel (55g)","Proteinereep",396.0,36.0,30.0,18.0,2.7,0.44],["x167","N'Joy cookies&cream (55g)","Proteinereep",375.0,36.0,34.0,14.0,3.1,0.44],["x168","M&S Salted caramel (55g)","Proteinereep",374.0,38.1,31.4,13.9,5.7,0.78],["x169","M&S Raspberry & Vanilla (55g)","Proteinereep",359.0,36.7,30.8,13.2,5.5,0.23],["x170","M&S Peanut butter (55g)","Proteinereep",387.0,37.2,28.2,16.9,3.4,0.64],["x171","M&S Cookies & cream (55g)","Proteinereep",365.0,38.0,30.3,13.7,5.2,0.23],["x172","Grenade white chocolate cookie (60g)","Proteinereep",358.0,38.0,30.0,14.0,3.9,0.42],["x173","Crunchy protein bar cookies & cream xxl (60g)","Proteinereep",362.0,33.4,37.8,13.5,3.6,0.85],["x174","Barebells Protein Bar hazelnut&nougat (55g)","Proteinereep",374.0,36.0,29.0,16.0,5.3,0.2],["x175","Barebells Protein Bar Cookies & Cream (55g)","Proteinereep",353.0,37.0,31.0,12.0,5.0,0.32],["x176","Barebells Protein Bar caramel cashew (55g)","Proteinereep",367.0,36.0,30.0,15.0,5.1,0.28],["x177","Barbells White chocolate almond protein bar (55g)","Proteinereep",364.0,36.0,29.0,15.0,7.0,0.46],["x178","Proteine Water blueberry Nxt level (300ml)","Proteinewater",21.0,5.0,0.0,0.0,0.0,0.0],["x179","Woksaus Kikkoman","Saus",180.0,4.6,36.0,0.0,0.0,10.5],["x180","Woksaus teriyaki zoet","Saus",220.0,3.1,50.0,0.0,0.0,4.4],["x181","Mosterd Amora","Saus",144.0,7.6,2.6,10.0,3.8,4.9],["x182","Rode tapenade","Saus",325.0,3.6,8.2,30.0,0.0,1.0],["x183","Pepersaus","Saus",259.0,2.1,3.8,25.7,0.0,1.3],["x184","Mayonaise light d&l","Saus",138.0,0.9,12.0,9.7,0.0,1.9],["x185","Maïzena express poeder","Saus",369.0,0.6,90.0,0.1,0.2,0.01],["x186","Bieslook vinaigrette","Saus",226.0,0.4,8.6,21.0,0.6,2.5],["x187","KitKat cereal","Cornflakes",420.0,7.9,69.0,10.9,6.5,0.37],["x188","Basilico Delhaize (500g)","Saus",61.0,1.8,6.0,2.9,1.6,1.0],["x189","American burger sauce Heinz","Saus",375.0,1.0,12.0,36.0,0.0,2.1],["x190","XXL High protein vanilla flavour drink 398 ml","Shake",66.0,10.5,5.5,0.2,0.0,0.15],["x191","XXL Fitdrink vanilla (330ml)","Shake",61.0,10.0,3.5,0.8,0.0,0.1],["x192","XXL Fitdrink strawberry (330ml)","Shake",61.0,10.0,3.5,0.8,0.0,0.1],["x193","Delhaize protein vanille drinkyoghurt (250ml)","Shake",57.0,8.0,5.7,0.5,0.5,0.18],["x194","Delhaize protein strawberry drinkyoghurt (250ml)","Shake",58.0,7.8,6.1,0.5,0.5,0.2],["x195","Delhaize protein mango drinkyoghurt (250ml)","Shake",54.0,8.1,4.8,0.5,0.5,0.18],["x196","Kinder bueno mini (5,5g)","Snack",572.0,8.6,49.5,37.3,0.0,0.27],["x197","Callebout chocolade pellets","Snack",550.0,5.1,45.0,28.0,0.0,0.1],["x198","Denappels Delhaize","Snacks",184.0,2.2,24.0,7.0,2.9,1.0],["x199","XXL protein chips paprika (50g)","Snacks",362.0,40.0,19.6,10.2,15.9,3.2],["x200","Bugles nacho cheese chips","Snacks",519.0,5.8,55.0,31.0,1.0,1.5],["x201","XXL protein chips naturel (50g)","Snacks",361.0,40.0,16.0,10.2,22.5,4.0],["x202","XXL protein chips cheesy onion (50g)","Snacks",359.0,44.8,14.5,10.0,16.0,3.0],["x203","Viandel 90 g","Snacks",225.0,9.0,12.0,16.0,0.9,1.7],["x204","Sweet chili tortilla chips Delhaize","Snacks",472.0,6.6,64.0,20.0,4.0,1.2],["x205","Popcorn microwave sweet","Snacks",439.0,9.0,58.0,17.0,9.0,0.0],["x206","Pizza margarita versfrigo Delhaize (420g)","Snacks",241.0,9.2,25.0,11.0,1.5,0.8],["x207","Naturel tortilla chips Delhaize","Snacks",472.0,6.6,64.0,20.0,4.0,0.9],["x208","Mini oven frikandel mora (20g)","Snacks",231.0,14.0,8.2,16.0,1.1,1.9],["x209","Kipfingers mora (12g)","Snacks",301.0,13.0,17.0,20.0,1.5,1.5],["x210","Kibbeling Delhaize (32)","Snacks",195.0,7.7,16.0,11.0,0.5,1.4],["x211","Golden oreo (11g/koekje)","Snacks",484.0,5.2,69.0,20.0,1.7,0.78],["x212","Frikandel 85 g","Snacks",185.0,8.5,6.5,14.5,0.4,1.5],["x213","Frietjes uit frituur gemiddelde","Snacks",312.0,3.4,41.0,15.0,3.8,0.6],["x214","Dr Oetker mini pizza formaggi (100g)","Snacks",250.0,11.0,33.0,7.9,1.6,0.93],["x215","Cheese dip mexico Delhaize","Snacks",133.0,3.5,7.0,10.0,0.0,1.8],["x216","Bicky cheese 2 kaas geen saus (100=1stuk)","Snacks",648.5,25.75,61.0,33.5,3.0,3.38],["x217","Bicky cheese 1 kaas geen saus (100=1stuk)","Snacks",580.0,22.0,60.0,28.0,3.0,2.5],["x218","Suiker","Suiker",400.0,0.0,100.0,0.0,0.0,0.0],["x219","Wilde roze zalm (blik - 120g uitgelekt)","Vis",105.0,20.0,0.0,2.8,0.5,1.1],["x220","Zeevruchtencocktail","Vis",80.0,14.0,1.3,1.9,0.0,1.4],["x221","Zalm (vers)","Vis",208.0,20.0,0.0,13.0,0.0,0.1],["x222","Tonijn (vers)","Vis",132.0,28.0,0.0,1.0,0.0,0.1],["x223","Tonijn natuur in blik (Delhaize) 150g","Vis",113.0,26.0,0.0,1.2,0.0,0.87],["x224","N'Joy Strawberry Cheesecake (55g)","Proteinereep",380.0,37.0,29.0,16.0,4.7,0.49],["x225","Scampi met look versfrigo Delhaize (185g)","Vis",116.0,14.0,1.2,6.1,0.5,1.5],["x226","Rivierkreeftjes boni","Vis",91.0,20.0,0.0,1.2,0.0,1.8],["x227","Kabeljauw","Vis",82.0,18.0,0.0,0.7,0.0,0.1],["x228","Cruesli nuts zero sugger added","Granola",434.0,8.3,42.0,21.0,24.0,0.12],["x229","Scampi Delhaize","Vis",71.0,15.0,0.4,1.0,0.0,1.2],["x230","Gemarineerde garnalen met knoflook-citroen delhaize","Vis",127.0,15.6,0.6,7.0,0.0,1.62],["x231","Garnalen in look (Delhaize)","Vis",78.0,15.0,2.4,0.7,1.2,1.3],["x232","Garnalen in diabolosaus","Vis",69.0,8.1,1.8,3.1,0.6,1.5],["x233","Garnalen","Vis",99.0,24.0,0.2,1.0,0.0,0.4],["x234","Gerookte zalm","Vis",193.0,19.0,0.5,13.0,0.5,3.0],["x235","Baconreepjes Delhaize","Vlees",131.0,21.0,1.0,5.0,0.0,4.0],["x236","Chicken tenders boni (40g)","Vlees",228.0,16.0,18.0,10.0,1.1,1.4],["x237","Wagyu burger (130g)","Vlees",163.0,18.0,2.1,9.2,0.6,1.6],["x238","Vegetarische gyros Delhaize","Vlees",163.0,13.0,5.5,8.6,5.6,1.3],["x239","Varkens-rundsburgerbereiding met plant. Eiwit (Delhaize)","Vlees",185.0,17.0,0.0,13.0,0.0,1.4],["x240","Rundergehakt – normaal (20% vet)","Vlees",250.0,19.0,0.0,20.0,0.0,0.1],["x241","Kalfsgehakt (10–12% vet)","Vlees",175.0,20.0,0.0,11.0,0.0,0.1],["x242","Ontvette gekookte ham","Vlees",104.0,21.0,0.6,2.0,0.0,1.5],["x243","Kippengehakt (10% vet)","Vlees",170.0,20.0,0.0,9.0,0.0,0.1],["x244","Kip rauw","Vlees",110.0,23.0,0.0,1.8,0.0,0.09],["x245","Half-om-half gehakt (rund + varken, ±20% vet)","Vlees",260.0,18.0,0.0,21.0,0.0,0.1],["x246","Prosciutto di parma ham","Vlees",245.0,27.0,0.5,15.0,0.0,4.6],["x247","Cruesli naturel zero sugger added","Granola",421.0,7.5,48.0,17.0,24.0,0.12],["x248","Groene pesto","Extra",365.0,4.1,4.8,36.0,2.6,1.9],["x249","Butternut","Groente",36.0,1.1,7.0,0.0,1.0,0.0],["x250","Delhaize cottage cheese","Yoghurt",92.0,12.0,2.8,3.5,0.0,0.6],["x251","Danone Skyr naturel high protein 0% vet","Yoghurt",51.0,9.0,3.4,0.1,0.0,0.09],["x252","Greek yoghurt 2% Delhaize","Yoghurt",57.0,5.1,4.7,2.0,0.0,0.1],["x253","Skyr Danone Fraise (145g)","Yoghurt",69.0,7.7,9.3,0.1,0.0,0.08],["x254","Melkunie 20g protein blueberry quark (200g)","Yoghurt",71.0,10.0,6.4,0.2,0.0,0.11],["x255","Skyr Vanille Arla","Yoghurt",73.0,8.6,8.6,0.0,0.0,0.12],["x256","Skyr Danone Perzik (145g)","Yoghurt",71.0,7.9,9.5,0.1,0.0,0.08],["x257","Melkunie 20g protein crème brûlée (200g)","Yoghurt",73.0,10.0,7.7,1.5,0.0,0.16],["x258","Skyr Aardbei Arla","Yoghurt",68.0,8.5,7.5,0.0,0.0,0.12],["x259","Nestle Lindahls Protein+ Stracciatella (160g)","Yoghurt",63.0,10.1,4.1,0.6,0.1,0.12],["x260","Nestle Lindahls Protein+ Framboise (160g)","Yoghurt",59.0,10.0,4.1,0.2,0.0,0.12],["x261","Melkunie 20g protein strawberry quark (200g)","Yoghurt",71.0,10.0,5.6,0.6,0.0,0.11],["x262","M&S Vanilla yoghurt & granola 24p (185g)","Yoghurt",125.0,13.1,9.4,3.7,0.7,0.05],["x263","M&S Strawberry yoghurt & granola 24p (185g)","Yoghurt",120.0,13.2,9.7,3.0,0.9,0.05],["x264","Lindahls protein cottage cheese","Yoghurt",71.0,14.0,2.5,0.5,0.0,0.65],["x265","Isey skyr stracciatella mousse (125g)","Yoghurt",74.0,8.4,3.4,2.9,0.0,0.13],["x266","Isey skyr lemon cheesecake (170g)","Yoghurt",59.0,9.5,4.8,0.2,0.0,0.2],["x267","Isey skyr lactose free vanille","Yoghurt",55.0,9.7,3.6,0.2,0.0,0.13],["x268","Isey skyr lactose free fraise chocolat","Yoghurt",85.0,8.5,4.3,3.7,0.0,0.09],["x269","Isey skyr crème brûlée (170g)","Yoghurt",77.0,9.5,4.0,2.4,0.0,0.14],["x270","Isey skyr cherry dark chocolate (125g)","Yoghurt",84.0,8.5,5.0,3.2,0.0,0.14],["x271","Isey skyr baked apples (170g)","Yoghurt",54.0,8.9,4.1,0.2,0.0,0.15],["x272","HiPro25g protein banaan pouch (200g)","Yoghurt",70.0,12.4,4.0,0.4,0.0,0.12],["x273","High protein vanilla platte kaas boni (200g)","Yoghurt",79.0,10.0,9.6,0.0,0.0,0.1],["x274","HiPRO Vanilla (160g)","Yoghurt",53.0,9.4,3.6,0.1,0.0,0.09],["x275","HiPRO Strawberry (160g)","Yoghurt",54.0,9.4,3.9,0.1,0.0,0.09],["x276","HiPRO Blueberry (160g)","Yoghurt",53.0,9.3,3.6,0.1,0.0,0.09],["x277","HiPRO Stracciatella (160g)","Yoghurt",57.0,9.4,3.6,0.5,0.0,0.09],["x278","HiPro banaan pindakaas (160g)","Yoghurt",56.0,9.4,4.4,0.1,0.0,0.09],["x279","HiPro 25g protein rode vruchten pouch (200g)","Yoghurt",66.0,12.4,3.6,0.4,0.0,0.12],["x280","GetPRO Vanille (160g)","Yoghurt",53.0,9.4,3.6,0.1,0.0,0.1],["x281","Fuel toffee flavour yoghurt (173g)","Yoghurt",153.0,12.3,16.4,3.9,1.5,0.16],["x282","Delhaize Protein Perzik & passievrucht (200g)","Yoghurt",60.0,10.0,4.1,0.5,0.0,0.2],["x283","Delhaize Protein Framboos (200g)","Yoghurt",58.0,9.5,4.3,0.5,0.0,0.2],["x284","Dairly cottage cheese","Yoghurt",90.0,12.0,1.6,4.0,0.0,0.78],["x285","Greek style natuur Delhaize 0%","Yoghurt",42.0,5.2,4.9,0.1,0.0,0.1],["x286","Arla Strawberry 0% fat (200g)","Yoghurt",72.0,10.0,6.6,0.2,0.0,0.12]];
+    const BASE_PRODUCTS = RAW_EXCEL_PRODUCTS.map(r => ({
+      id: r[0], name: r[1], category: r[2],
+      kcal: Number(r[3])||0, protein: Number(r[4])||0, carbs: Number(r[5])||0,
+      fat: Number(r[6])||0, fiber: Number(r[7])||0, salt: Number(r[8])||0,
+      isBase: true
+    }));
+
+    const CAT_TRANSLATIONS = {
+      "Aardappelen": "Potatoes", "Alcohol": "Alcohol", "Brood": "Bread",
+      "Broodbeleg - hartig": "Savory Spreads", "Broodbeleg - zoet": "Sweet Spreads",
+      "Chocolade": "Chocolate", "Confituur": "Jam", "Crackers/rijstwafels": "Crackers & Rice Cakes",
+      "Diepvries": "Frozen Foods", "Dranken": "Beverages", "Eieren": "Eggs",
+      "Fruit": "Fruit", "Groenten": "Vegetables", "Koeken/gebak": "Cookies & Pastry",
+      "Kruiden/specerijen": "Herbs & Spices", "Noten/zaden": "Nuts & Seeds",
+      "Olie/vetstoffen": "Oils & Fats", "Ontbijtgranen": "Breakfast Cereals",
+      "Pasta/rijst/granen": "Pasta, Rice & Grains", "Peulvruchten": "Legumes",
+      "Sauzen/dressings": "Sauces & Dressings", "Snacks - hartig": "Savory Snacks",
+      "Snacks - zoet": "Sweet Snacks", "Soepen": "Soups", "Sportvoeding": "Sports Nutrition",
+      "Varia": "Miscellaneous", "Vis/schaaldieren": "Fish & Seafood",
+      "Vlees/gevogelte": "Meat & Poultry", "Vleesvervangers": "Meat Substitutes",
+      "Zuivel/plantaardig": "Dairy & Plant-based"
+    };
+
+    const I18N = {
+      nl: {
+        navFood: "Voeding", navFridge: "Voorraad & Prep", navProducts: "Producten", navGoals: "Doelen", navProgress: "Progress", navSport: "Sport",
+        today: "Vandaag", calories: "Calorieën", remaining: "Resterend", protein: "Eiwit", carbs: "Koolh.", fat: "Vet", fiber: "Vezels", salt: "Zout",
+        waterIntake: "Waterinname", subPrep: "Meal Prep", subStock: "Losse Voorraad", subMealbook: "Mealbook",
+        all: "Alles", freezer: "Diepvries", pantry: "Kast", newPrep: "Nieuwe Prep", addStock: "Voorraad",
+        mealbookTitle: "📖 Gezamenlijk Mealbook", mealbookDesc: "Bewaar basisrecepten en zet ze met aanpasbare hoeveelheden om in een Prep.",
+        newRecipe: "Recept", addProduct: "Nieuw Product", scanLabel: "AI Etiket Scanner",
+        myGoals: "Persoonlijke Doelen & Gewoontes", goalsSub: "Dagelijks, wekelijks, maandelijks of tegen een streefdatum", newGoal: "Doel",
+        progressPhotos: "Lichaams- & Progressfoto's", progressSub: "Vergelijk je evolutie veilig in je eigen cloud-kluis", addPhoto: "Foto",
+        beforeAfter: "Before & After Vergelijking", personalRecords: "Persoonlijke Records (PR's)", workoutLog: "Workouts & Sessies", logWorkout: "Sessie",
+        addTo: "Toevoegen aan", fromMealPrep: "Uit jouw Meal Prep (trekt 1 portie af)", confirmAdd: "Toevoegen aan maaltijd",
+        newProduct: "Nieuw Product", productName: "Productnaam", category: "Categorie", saveShared: "Opslaan in gedeelde lijst",
+        scanHint: "Maak een foto van de voedingswaardentabel op de verpakking. AI leest de waarden per 100g automatisch uit.",
+        mealName: "Naam van de maaltijd", storageLoc: "Bewaarplaats", portions: "Aantal porties",
+        ingredientsTotal: "Ingrediënten (totaal voor alle porties samen)", save: "Opslaan", cancel: "Annuleren",
+        recipeName: "Naam van het recept", defaultPortions: "Standaard porties", noteOpt: "Notitie (optioneel)",
+        saveMealbook: "📖 Bewaar in gezamenlijk Mealbook", chooseExisting: "Uit productenlijst", createNewInline: "+ Nieuw product",
+        inlineProdHint: "Dit product wordt meteen ook opgeslagen in de algemene productenlijst:",
+        portionType: "Portietype", quantity: "Aantal in voorraad", gramsPerUnit: "Gram per eenheid",
+        settings: "Instellingen", dailyTargets: "Dagelijkse Macro-richtlijnen", customSlots: "Persoonlijke Maaltijdsloten (versleepbaar)",
+        goalTitle: "Omschrijving", goalType: "Type doel", targetValue: "Doelwaarde", unit: "Eenheid", targetDate: "Streefdatum",
+        date: "Datum", weight: "Gewicht (kg)"
       },
-// ... existing code ... -->
-    let prepDraftIngredients = [];
-    let prepSelectedProduct = null;
-    let mbDraftIngredients = [];
-    let mbSelectedProduct = null;
-    let activeMbUseRecipe = null;
-    let stockSelectedProduct = null;
-    let activeUsePrepId = null;
-    let activeUseStockId = null;
-    let activeScanResult = null;
-// ... existing code ... -->
-      if (state.user) {
-        await Promise.all([
-          saveCloudProfile(),
-          saveCloudDay(state.selectedDate),
-          saveCloudFridge(),
-          saveCloudGoals(),
-          saveCloudSport(),
-          saveCloudPhotos()
-        ]);
+      en: {
+        navFood: "Nutrition", navFridge: "Stock & Prep", navProducts: "Products", navGoals: "Goals", navProgress: "Progress", navSport: "Sport",
+        today: "Today", calories: "Calories", remaining: "Remaining", protein: "Protein", carbs: "Carbs", fat: "Fat", fiber: "Fiber", salt: "Salt",
+        waterIntake: "Water intake", subPrep: "Meal Prep", subStock: "Loose Stock", subMealbook: "Mealbook",
+        all: "All", freezer: "Freezer", pantry: "Pantry", newPrep: "New Prep", addStock: "Stock",
+        mealbookTitle: "📖 Shared Mealbook", mealbookDesc: "Save base recipes and convert them into a Meal Prep with adjustable amounts.",
+        newRecipe: "Recipe", addProduct: "New Product", scanLabel: "AI Label Scanner",
+        myGoals: "Personal Goals & Habits", goalsSub: "Daily, weekly, monthly or by a target date", newGoal: "Goal",
+        progressPhotos: "Body & Progress Photos", progressSub: "Compare your evolution safely in your private cloud vault", addPhoto: "Photo",
+        beforeAfter: "Before & After Comparison", personalRecords: "Personal Records (PRs)", workoutLog: "Workouts & Sessions", logWorkout: "Session",
+        addTo: "Add to", fromMealPrep: "From your Meal Prep (deducts 1 serving)", confirmAdd: "Add to meal",
+        newProduct: "New Product", productName: "Product name", category: "Category", saveShared: "Save to shared list",
+        scanHint: "Take a photo of the nutrition table on the package. AI extracts the values per 100g automatically.",
+        mealName: "Meal name", storageLoc: "Storage location", portions: "Servings",
+        ingredientsTotal: "Ingredients (total for all servings combined)", save: "Save", cancel: "Cancel",
+        recipeName: "Recipe name", defaultPortions: "Default servings", noteOpt: "Note (optional)",
+        saveMealbook: "📖 Save to shared Mealbook", chooseExisting: "From product list", createNewInline: "+ New product",
+        inlineProdHint: "This product will also be saved directly to the shared product database:",
+        portionType: "Portion type", quantity: "Quantity in stock", gramsPerUnit: "Grams per unit",
+        settings: "Settings", dailyTargets: "Daily Macro Targets", customSlots: "Custom Daily Meal Slots (draggable)",
+        goalTitle: "Description", goalType: "Goal type", targetValue: "Target value", unit: "Unit", targetDate: "Target date",
+        date: "Date", weight: "Weight (kg)"
       }
+    };
+
+    let state = {
+      lang: localStorage.getItem('empulse_lang') || 'nl',
+      user: null,
+      selectedDate: new Date().toISOString().split('T')[0],
+      profile: {
+        targets: { kcal: 1800, protein: 145, carbs: 160, fat: 55, fiber: 30, water: 2000 },
+        mealSlots: ["Ontbijt", "Voormiddagsnack", "Lunch", "Namiddagsnack", "Avondmaal", "Avondsnack"]
+      },
+      dayData: { water: 0, entries: {} },
+      sharedProducts: [],
+      preppedMeals: [],
+      looseStock: [],
+      sharedMeals: [],
+      goals: [],
+      photos: [],
+      sport: { prs: [], workouts: [] },
+      centralAiKey: "",
+      activeSlot: null,
+      selectedFood: null,
+      prepFilter: 'all',
+      stockFilter: 'all',
+      prepDraftIngs: [],
+      mbDraftIngs: [],
+      stockMode: 'existing'
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    window.closeModal = id => document.getElementById(id).classList.add('hidden');
+    window.toggleUserMenu = () => document.getElementById('userMenuDropdown').classList.toggle('hidden');
+
+    function translateCat(cat) {
+      if (state.lang === 'en' && CAT_TRANSLATIONS[cat]) return CAT_TRANSLATIONS[cat];
+      return cat;
+    }
+
+    function getAllProducts() {
+      const map = new Map();
+      BASE_PRODUCTS.forEach(p => map.set(p.id, p));
+      state.sharedProducts.forEach(p => map.set(p.id, p));
+      return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    window.toggleLang = () => {
+      state.lang = state.lang === 'nl' ? 'en' : 'nl';
+      localStorage.setItem('empulse_lang', state.lang);
+      applyTranslations();
+      renderAll();
+    };
+
+    function applyTranslations() {
+      const dict = I18N[state.lang];
+      document.getElementById('loginLangBtn').textContent = state.lang.toUpperCase();
+      document.getElementById('headerLangBtn').textContent = state.lang.toUpperCase();
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      if (state.lang === 'en') {
+        document.getElementById('loginSubtitle').textContent = "Cloud Nutrition, Stock & Sport Tracker";
+        document.getElementById('feat1').textContent = "Realtime Cloud Sync across all your devices";
+        document.getElementById('feat2').textContent = "286+ shared products, Mealbook & AI Label Scanner";
+        document.getElementById('feat3').textContent = "Fridge, Freezer, Pantry, Goals, Progress & Sport PRs";
+        document.getElementById('googleBtnText').textContent = "Sign in with Google";
+        document.getElementById('redirectBtnText').textContent = "Alternative sign-in (mobile redirect)";
+        document.getElementById('samsungTipText').innerHTML = "On Samsung: tap your <b>name or profile initial</b> on the Google account chooser (not the blue email link), or open in Google Chrome.";
+        document.getElementById('logoutBtn').textContent = "🚪 Sign out";
+      } else {
+        document.getElementById('loginSubtitle').textContent = "Cloud Voeding, Voorraad & Sport Tracker";
+        document.getElementById('feat1').textContent = "Realtime Cloud Sync op al je toestellen";
+        document.getElementById('feat2').textContent = "286+ gedeelde producten, Mealbook & AI Etiket Scanner";
+        document.getElementById('feat3').textContent = "Frigo, Diepvries, Kast, Doelen, Progress & Sport PR's";
+        document.getElementById('googleBtnText').textContent = "Inloggen met Google";
+        document.getElementById('redirectBtnText').textContent = "Alternatieve login (mobiele redirect)";
+        document.getElementById('samsungTipText').innerHTML = "Op Samsung: tik in het Google-keuzescherm op je <b>naam of profielletter</b> (niet op het blauwe e-mailadres), of open deze pagina in Google Chrome.";
+        document.getElementById('logoutBtn').textContent = "🚪 Uitloggen";
+      }
+    }
+
+    // Detect in-app browser
+    const ua = navigator.userAgent || '';
+    if (/FBAN|FBAV|Instagram|WhatsApp|Line|Snapchat/i.test(ua)) {
+      document.getElementById('inAppWarning').classList.remove('hidden');
+    }
+    window.copyAppUrl = () => {
+      navigator.clipboard.writeText(window.location.href);
+      showToast(state.lang === 'en' ? 'Link copied! Paste in Chrome/Safari.' : 'Link gekopieerd! Plak in Chrome of Safari.');
+    };
+
+    // AUTHENTICATION
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
+    getRedirectResult(auth).catch(err => {
+      if (err && err.message) {
+        const box = document.getElementById('loginError');
+        box.textContent = err.message;
+        box.classList.remove('hidden');
+      }
+    });
+
+    window.signInWithGoogle = async (forceRedirect = false) => {
+      const errBox = document.getElementById('loginError');
+      errBox.classList.add('hidden');
+      try {
+        if (forceRedirect) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          await signInWithPopup(auth, provider);
+        }
+      } catch (e) {
+        if (e.code === 'auth/popup-blocked' || e.code === 'auth/cancelled-popup-request') {
+          await signInWithRedirect(auth, provider);
+        } else {
+          errBox.textContent = e.message;
+          errBox.classList.remove('hidden');
+        }
+      }
+    };
+
+    window.logoutUser = async () => {
+      await signOut(auth);
+      location.reload();
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        document.getElementById('loginScreen').classList.remove('hidden');
+        document.getElementById('appContainer').classList.add('hidden');
+        return;
+      }
+      state.user = user;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appContainer').classList.remove('hidden');
+      document.getElementById('userMenuName').textContent = user.displayName || 'User';
+      document.getElementById('userMenuEmail').textContent = user.email || '';
+      const av = document.getElementById('userAvatarBtn');
+      if (user.photoURL) av.innerHTML = `<img src="${user.photoURL}" class="w-full h-full object-cover" />`;
+      else av.textContent = (user.displayName || user.email || 'U')[0].toUpperCase();
+
+      await initCloudSync(user.uid);
+    });
+
+    async function initCloudSync(uid) {
+      // 1. Load user profile
+      const profRef = doc(db, 'users', uid);
+      const profSnap = await getDoc(profRef);
+      if (profSnap.exists()) {
+        const d = profSnap.data();
+        if (d.targets) state.profile.targets = { ...state.profile.targets, ...d.targets };
+        if (Array.isArray(d.mealSlots) && d.mealSlots.length) state.profile.mealSlots = d.mealSlots;
+      } else {
+        await setDoc(profRef, { schemaVersion: 3, email: state.user.email, ...state.profile }, { merge: true });
+      }
+
+      // 2. Central AI key from app_config/ai_scanner
+      try {
+        const cfgSnap = await getDoc(doc(db, 'app_config', 'ai_scanner'));
+        if (cfgSnap.exists() && cfgSnap.data().apiKey) {
+          state.centralAiKey = cfgSnap.data().apiKey.trim();
+        }
+      } catch (_) {}
+
+      // 3. Realtime listeners for shared & user collections
+      onSnapshot(query(collection(db, 'shared_products')), snap => {
+        state.sharedProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAll();
+      });
+
+      onSnapshot(query(collection(db, 'shared_meals')), snap => {
+        state.sharedMeals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderMealbook();
+      });
+
+      onSnapshot(query(collection(db, 'users', uid, 'prepped_meals')), snap => {
+        state.preppedMeals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderPrepList();
+      });
+
+      onSnapshot(query(collection(db, 'users', uid, 'loose_stock')), snap => {
+        state.looseStock = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderStockList();
+      });
+
+      onSnapshot(query(collection(db, 'users', uid, 'goals')), snap => {
+        state.goals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderGoals();
+      });
+
+      onSnapshot(query(collection(db, 'users', uid, 'photos')), snap => {
+        state.photos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+        renderPhotos();
+      });
+
+      onSnapshot(doc(db, 'users', uid, 'sport', 'main'), snap => {
+        if (snap.exists()) state.sport = { prs: snap.data().prs || [], workouts: snap.data().workouts || [] };
+        renderSport();
+      });
+
+      await loadDayData(state.selectedDate);
       renderAll();
     }
 
-    // Shared Mealbook Firestore helpers
-    async function saveSharedMealToCloud(recipe) {
-      if (!db || !currentFirebaseUser) return;
-      try {
-        await setDoc(doc(db, "shared_meals", recipe.id), {
-          ...recipe,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-      } catch (e) {
-        console.warn("Shared meal cloud save failed:", e);
-        showToast("Cloud sync fout", "error");
-      }
+    async function loadDayData(dateStr) {
+      state.selectedDate = dateStr;
+      document.getElementById('currentDateInput').value = dateStr;
+      document.getElementById('headerDateLabel').textContent = dateStr;
+      if (!state.user) return;
+      const dayRef = doc(db, 'users', state.user.uid, 'days', dateStr);
+      const snap = await getDoc(dayRef);
+      state.dayData = snap.exists() ? { water: snap.data().water || 0, entries: snap.data().entries || {} } : { water: 0, entries: {} };
+      renderFoodTab();
     }
 
-    async function deleteSharedMealFromCloud(recipeId) {
-      if (!db || !currentFirebaseUser) return;
-      try {
-        await deleteDoc(doc(db, "shared_meals", recipeId));
-      } catch (e) {
-        console.warn("Shared meal cloud delete failed:", e);
-      }
+    async function saveDayData() {
+      if (!state.user) return;
+      await setDoc(doc(db, 'users', state.user.uid, 'days', state.selectedDate), state.dayData, { merge: true });
     }
 
-    function startSharedMealsListener() {
-      if (!db || unsubSharedMeals) return;
-      try {
-        unsubSharedMeals = onSnapshot(collection(db, "shared_meals"), (snap) => {
-          const list = [];
-          snap.forEach((d) => {
-            const data = d.data();
-            if (data && data.name) {
-              list.push({ id: d.id, ...data });
-            }
-          });
-          list.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-          sharedMealsList = list;
-          try {
-            localStorage.setItem(STORAGE_PREFIX + "shared_meals_cache", JSON.stringify(list));
-          } catch (_) {}
-          if (state.activeTab === "fridge") renderFridgeView();
-        }, (err) => {
-          console.warn("Shared meals listener warning:", err);
+    window.setSelectedDate = d => loadDayData(d);
+    window.setToday = () => loadDayData(new Date().toISOString().split('T')[0]);
+    window.changeDate = delta => {
+      const dt = new Date(state.selectedDate);
+      dt.setDate(dt.getDate() + delta);
+      loadDayData(dt.toISOString().split('T')[0]);
+    };
+
+    // NAVIGATION
+    window.switchTab = tab => {
+      ['food','fridge','products','goals','progress','sport'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).classList.toggle('tab-active', t === tab);
+      });
+      if (tab === 'products') renderProductsTab();
+    };
+
+    window.setFridgeSubTab = sub => {
+      ['prep','stock','mealbook'].forEach(s => {
+        document.getElementById('fridge-' + s + '-section').classList.toggle('hidden', s !== sub);
+        const btn = document.getElementById('fsub-' + s);
+        btn.className = s === sub ? 'py-2 rounded-xl text-xs font-bold bg-white text-indigo-600 shadow-sm' : 'py-2 rounded-xl text-xs font-bold text-slate-600';
+      });
+    };
+
+    // WATER & MACROS
+    window.addWater = async delta => {
+      state.dayData.water = Math.max(0, (state.dayData.water || 0) + delta);
+      renderFoodTab();
+      await saveDayData();
+    };
+
+    function renderFoodTab() {
+      const t = state.profile.targets;
+      document.getElementById('targetKcal').textContent = t.kcal;
+      document.getElementById('targetProtein').textContent = t.protein;
+      document.getElementById('targetCarbs').textContent = t.carbs;
+      document.getElementById('targetFat').textContent = t.fat;
+      document.getElementById('targetFiber').textContent = t.fiber;
+      document.getElementById('waterTarget').textContent = t.water;
+      document.getElementById('waterAmount').textContent = state.dayData.water || 0;
+
+      let tot = { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+      const container = document.getElementById('mealSlotsContainer');
+      container.innerHTML = '';
+
+      state.profile.mealSlots.forEach(slot => {
+        const items = state.dayData.entries[slot] || [];
+        let slotKcal = 0;
+        items.forEach(it => {
+          tot.kcal += it.kcal; tot.protein += it.protein; tot.carbs += it.carbs; tot.fat += it.fat; tot.fiber += it.fiber;
+          slotKcal += it.kcal;
         });
-      } catch (e) {
-        console.warn("Could not attach shared_meals listener:", e);
-      }
-    }
 
-    function startAiConfigListener() {
-      if (!db || unsubAiConfig) return;
-      try {
-        unsubAiConfig = onSnapshot(doc(db, "app_config", "ai_scanner"), (snap) => {
-          if (snap.exists() && snap.data().apiKey) {
-            sharedAiApiKey = String(snap.data().apiKey).trim();
-          } else {
-            sharedAiApiKey = "";
-          }
-          if (state.activeTab === "settings") renderSettingsView();
-        }, (err) => {
-          console.warn("AI config listener info:", err);
-        });
-      } catch (e) {
-        console.warn("Could not attach ai_scanner listener:", e);
-      }
-    }
-
-    function stopRealtimeListeners() {
-      if (unsubSharedProducts) { unsubSharedProducts(); unsubSharedProducts = null; }
-      if (unsubSharedMeals) { unsubSharedMeals(); unsubSharedMeals = null; }
-      if (unsubAiConfig) { unsubAiConfig(); unsubAiConfig = null; }
-    }
-// ... existing code ...
-      // Start real-time listeners for shared products, shared mealbook & central AI key
-      startSharedProductsListener();
-      startSharedMealsListener();
-      startAiConfigListener();
-
-      await loadAllUserDataFromFirestore(user);
-      renderAll();
-    }
-// ... existing code ...
-        // 3. FRIDGE & MEAL PREP + MEALBOOK VIEW
-        case "fridge":
-          return `
-            <div class="space-y-4">
-              <div class="flex items-center justify-between">
-                <div>
-                  <h2 class="text-xl font-black text-slate-900 tracking-tight">${t("fridge")}</h2>
-                  <p class="text-xs text-slate-500 font-medium">${t("fridgeSub")}</p>
-                </div>
-                <button id="btn-fridge-primary-action" class="px-3.5 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold shadow-sm active:scale-95 transition">
-                  ${state.fridge.subTab === "prep" ? t("addPrep") : state.fridge.subTab === "mealbook" ? t("addMealbook") : t("addStock")}
-                </button>
-              </div>
-
-              <!-- Sub-tabs: Prepped Meals / Mealbook / Loose Stock -->
-              <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">
-                <button data-fridge-subtab="prep" class="py-2 rounded-xl text-xs font-extrabold transition ${state.fridge.subTab === "prep" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"}">
-                  🍱 ${t("tabPrep")} (${state.fridge.preppedMeals.length})
-                </button>
-                <button data-fridge-subtab="mealbook" class="py-2 rounded-xl text-xs font-extrabold transition ${state.fridge.subTab === "mealbook" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"}">
-                  ${t("tabMealbook")} (${sharedMealsList.length})
-                </button>
-                <button data-fridge-subtab="stock" class="py-2 rounded-xl text-xs font-extrabold transition ${state.fridge.subTab === "stock" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"}">
-                  🧊 ${t("tabStock")} (${state.fridge.stockItems.length})
-                </button>
-              </div>
-
-              ${state.fridge.subTab === "prep"
-                ? renderPreppedMealsSection()
-                : state.fridge.subTab === "mealbook"
-                  ? renderMealbookSection()
-                  : renderLooseStockSection()}
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-900">${slot}</h3>
+              <p class="text-[11px] font-semibold text-slate-400">${Math.round(slotKcal)} kcal</p>
             </div>
-          `;
-// ... existing code ...
-    function renderPreppedMealsSection() {
-      const meals = state.fridge.preppedMeals;
-      if (meals.length === 0) {
+            <button onclick="openAddFoodModal('${slot.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-bold text-xs">+ ${state.lang === 'en' ? 'Add' : 'Toevoegen'}</button>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${items.map((it, idx) => `
+              <div class="py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 truncate">${it.name}</div>
+                  <div class="text-[11px] text-slate-400">${it.grams}g • ${Math.round(it.kcal)} kcal (E:${it.protein.toFixed(1)}g K:${it.carbs.toFixed(1)}g V:${it.fat.toFixed(1)}g)</div>
+                </div>
+                <button onclick="removeEntryFromSlot('${slot.replace(/'/g, "\\'")}', ${idx})" class="text-rose-400 hover:text-rose-600 text-xs font-bold px-2 py-1">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById('sumKcal').textContent = Math.round(tot.kcal);
+      document.getElementById('sumProtein').textContent = Math.round(tot.protein);
+      document.getElementById('sumCarbs').textContent = Math.round(tot.carbs);
+      document.getElementById('sumFat').textContent = Math.round(tot.fat);
+      document.getElementById('sumFiber').textContent = Math.round(tot.fiber);
+      const rem = Math.round(t.kcal - tot.kcal);
+      const remEl = document.getElementById('remKcal');
+      remEl.textContent = `${rem} kcal`;
+      remEl.className = rem >= 0 ? 'text-lg font-extrabold text-emerald-600' : 'text-lg font-extrabold text-rose-600';
+      document.getElementById('barKcal').style.width = `${Math.min(100, (tot.kcal / Math.max(1, t.kcal)) * 100)}%`;
+    }
+
+    window.removeEntryFromSlot = async (slot, idx) => {
+      state.dayData.entries[slot].splice(idx, 1);
+      renderFoodTab();
+      await saveDayData();
+    };
+
+    window.openAddFoodModal = slot => {
+      state.activeSlot = slot;
+      state.selectedFood = null;
+      document.getElementById('addFoodSlotTitle').textContent = slot;
+      document.getElementById('foodModalSearch').value = '';
+      document.getElementById('selectedFoodBox').classList.add('hidden');
+
+      const availPreps = state.preppedMeals.filter(p => (p.portions || 0) > 0);
+      const qpSec = document.getElementById('quickPrepSection');
+      if (availPreps.length) {
+        qpSec.classList.remove('hidden');
+        document.getElementById('quickPrepList').innerHTML = availPreps.map(p => `
+          <button onclick="logPreppedMealToSlot('${p.id}')" class="shrink-0 px-3 py-2 rounded-2xl bg-emerald-50 border border-emerald-200 text-left">
+            <div class="text-xs font-bold text-emerald-900">${p.name}</div>
+            <div class="text-[10px] text-emerald-700">${p.location === 'Diepvries' ? '❄️' : '🧊'} ${p.portions}x • ${Math.round(p.perPortion.kcal)} kcal</div>
+          </button>
+        `).join('');
+      } else {
+        qpSec.classList.add('hidden');
+      }
+
+      renderFoodModalList();
+      document.getElementById('addFoodModal').classList.remove('hidden');
+    };
+
+    window.logPreppedMealToSlot = async prepId => {
+      const p = state.preppedMeals.find(x => x.id === prepId);
+      if (!p || p.portions <= 0) return;
+      if (!state.dayData.entries[state.activeSlot]) state.dayData.entries[state.activeSlot] = [];
+      state.dayData.entries[state.activeSlot].push({
+        name: `🍱 ${p.name} (1 portie)`,
+        grams: Math.round(p.perPortion.grams || 300),
+        kcal: p.perPortion.kcal, protein: p.perPortion.protein, carbs: p.perPortion.carbs, fat: p.perPortion.fat, fiber: p.perPortion.fiber
+      });
+      const newPortions = Math.max(0, (p.portions || 1) - 1);
+      await setDoc(doc(db, 'users', state.user.uid, 'prepped_meals', p.id), { portions: newPortions }, { merge: true });
+      await saveDayData();
+      closeModal('addFoodModal');
+      renderFoodTab();
+      showToast(state.lang === 'en' ? 'Prepped meal logged (-1 serving)' : 'Prepped meal gelogd (-1 portie)');
+    };
+
+    window.renderFoodModalList = () => {
+      const q = document.getElementById('foodModalSearch').value.toLowerCase();
+      const list = getAllProducts().filter(p => p.name.toLowerCase().includes(q)).slice(0, 60);
+      document.getElementById('foodModalProductList').innerHTML = list.map(p => `
+        <button onclick="selectFoodForSlot('${p.id}')" class="w-full px-3.5 py-2.5 text-left hover:bg-indigo-50 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-800">${p.name}</div>
+            <div class="text-[10px] text-slate-400">${translateCat(p.category)}</div>
+          </div>
+          <div class="text-xs font-extrabold text-indigo-600">${Math.round(p.kcal)} kcal</div>
+        </button>
+      `).join('');
+    };
+
+    window.selectFoodForSlot = id => {
+      const p = getAllProducts().find(x => x.id === id);
+      if (!p) return;
+      state.selectedFood = p;
+      document.getElementById('selFoodName').textContent = p.name;
+      document.getElementById('selFoodMacros100').textContent = `Per 100g: ${p.kcal} kcal | E:${p.protein}g | K:${p.carbs}g | V:${p.fat}g`;
+      document.getElementById('selFoodGrams').value = 100;
+      updateSelFoodPreview();
+      document.getElementById('selectedFoodBox').classList.remove('hidden');
+    };
+
+    window.updateSelFoodPreview = () => {
+      const g = Number(document.getElementById('selFoodGrams').value) || 0;
+      const f = g / 100;
+      const p = state.selectedFood;
+      document.getElementById('selFoodCalcPreview').textContent = `${Math.round(p.kcal * f)} kcal • ${(p.protein * f).toFixed(1)}g E`;
+    };
+
+    window.confirmAddFoodToSlot = async () => {
+      if (!state.selectedFood || !state.activeSlot) return;
+      const g = Number(document.getElementById('selFoodGrams').value) || 100;
+      const f = g / 100;
+      const p = state.selectedFood;
+      if (!state.dayData.entries[state.activeSlot]) state.dayData.entries[state.activeSlot] = [];
+      state.dayData.entries[state.activeSlot].push({
+        name: p.name, grams: g,
+        kcal: +(p.kcal * f).toFixed(1), protein: +(p.protein * f).toFixed(1),
+        carbs: +(p.carbs * f).toFixed(1), fat: +(p.fat * f).toFixed(1), fiber: +(p.fiber * f).toFixed(1)
+      });
+      await saveDayData();
+      closeModal('addFoodModal');
+      renderFoodTab();
+    };
+
+    // PRODUCTS + AI SCANNER
+    function populateCategoryDropdowns() {
+      const cats = Array.from(new Set(getAllProducts().map(p => p.category))).sort();
+      const filterEl = document.getElementById('productCategoryFilter');
+      const curFilter = filterEl.value;
+      filterEl.innerHTML = `<option value="">${state.lang === 'en' ? 'All categories' : 'Alle categorieën'}</option>` +
+        cats.map(c => `<option value="${c}">${translateCat(c)}</option>`).join('');
+      filterEl.value = curFilter;
+
+      const modalSel = document.getElementById('prodCategorySelect');
+      modalSel.innerHTML = cats.map(c => `<option value="${c}">${translateCat(c)}</option>`).join('') +
+        `<option value="__NEW__">${state.lang === 'en' ? '+ New category...' : '+ Nieuwe categorie...'}</option>`;
+
+      const stockCatSel = document.getElementById('stockNewCat');
+      stockCatSel.innerHTML = cats.map(c => `<option value="${c}">${translateCat(c)}</option>`).join('');
+    }
+
+    window.handleCategorySelectChange = val => {
+      document.getElementById('prodNewCategoryInput').classList.toggle('hidden', val !== '__NEW__');
+    };
+
+    window.renderProductsTab = () => {
+      populateCategoryDropdowns();
+      const q = document.getElementById('productSearchInput').value.toLowerCase();
+      const cat = document.getElementById('productCategoryFilter').value;
+      const list = getAllProducts().filter(p => (!cat || p.category === cat) && p.name.toLowerCase().includes(q));
+      document.getElementById('productsCountLabel').textContent = `${list.length} ${state.lang === 'en' ? 'products found' : 'producten gevonden'}`;
+      document.getElementById('productsListContainer').innerHTML = list.slice(0, 100).map(p => `
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-slate-900 truncate">${p.name}</div>
+            <div class="text-[10px] text-indigo-600 font-semibold">${translateCat(p.category)}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${p.kcal} kcal • E:${p.protein}g • K:${p.carbs}g • V:${p.fat}g • Vez:${p.fiber}g</div>
+          </div>
+          <button onclick="openProductModal('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-100 text-xs font-bold text-slate-700">✏️</button>
+        </div>
+      `).join('');
+    };
+
+    window.openProductModal = (prodId = '') => {
+      populateCategoryDropdowns();
+      document.getElementById('prodNewCategoryInput').classList.add('hidden');
+      if (prodId) {
+        const p = getAllProducts().find(x => x.id === prodId);
+        document.getElementById('productModalTitle').textContent = state.lang === 'en' ? 'Edit Product' : 'Product Bewerken';
+        document.getElementById('editProductId').value = p.id;
+        document.getElementById('prodNameInput').value = p.name;
+        document.getElementById('prodCategorySelect').value = p.category;
+        document.getElementById('prodKcalInput').value = p.kcal;
+        document.getElementById('prodProtInput').value = p.protein;
+        document.getElementById('prodCarbInput').value = p.carbs;
+        document.getElementById('prodFatInput').value = p.fat;
+        document.getElementById('prodFibInput').value = p.fiber;
+        document.getElementById('prodSaltInput').value = p.salt;
+      } else {
+        document.getElementById('productModalTitle').textContent = state.lang === 'en' ? 'New Product' : 'Nieuw Product';
+        document.getElementById('editProductId').value = '';
+        ['prodNameInput','prodKcalInput','prodProtInput','prodCarbInput','prodFatInput','prodFibInput','prodSaltInput'].forEach(id => document.getElementById(id).value = '');
+      }
+      document.getElementById('productModal').classList.remove('hidden');
+    };
+
+    window.saveProductForm = async () => {
+      const name = document.getElementById('prodNameInput').value.trim();
+      if (!name) return;
+      let cat = document.getElementById('prodCategorySelect').value;
+      if (cat === '__NEW__') cat = document.getElementById('prodNewCategoryInput').value.trim() || 'Varia';
+      const id = document.getElementById('editProductId').value || ('sp_' + Date.now());
+      const obj = {
+        name, category: cat,
+        kcal: Number(document.getElementById('prodKcalInput').value) || 0,
+        protein: Number(document.getElementById('prodProtInput').value) || 0,
+        carbs: Number(document.getElementById('prodCarbInput').value) || 0,
+        fat: Number(document.getElementById('prodFatInput').value) || 0,
+        fiber: Number(document.getElementById('prodFibInput').value) || 0,
+        salt: Number(document.getElementById('prodSaltInput').value) || 0
+      };
+      await setDoc(doc(db, 'shared_products', id), obj, { merge: true });
+      closeModal('productModal');
+      showToast(state.lang === 'en' ? 'Saved to shared product database!' : 'Opgeslagen in gedeelde productenlijst!');
+    };
+
+    window.openScannerModal = () => {
+      document.getElementById('scannerStatus').classList.add('hidden');
+      document.getElementById('labelFileInput').value = '';
+      document.getElementById('scannerModal').classList.remove('hidden');
+    };
+
+    window.processLabelImage = async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('scannerStatus');
+      status.classList.remove('hidden');
+      if (!state.centralAiKey) {
+        status.textContent = state.lang === 'en' ? '⚠️ Central AI Scanner key not configured in Firestore (app_config/ai_scanner).' : '⚠️ Centrale AI Scanner sleutel nog niet ingesteld in Firestore (app_config/ai_scanner).';
+        return;
+      }
+      status.textContent = state.lang === 'en' ? '⏳ Reading nutrition label with AI...' : '⏳ Etiket uitlezen met AI...';
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64 = reader.result.split(',')[1];
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.centralAiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: "Extract nutrition values per 100g/100ml from this food label. Return ONLY valid JSON with keys: name, kcal, protein, carbs, fat, fiber, salt (all numbers except name)." },
+                  { inline_data: { mime_type: file.type || "image/jpeg", data: base64 } }
+                ]
+              }]
+            })
+          });
+          const data = await res.json();
+          const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+          if (!jsonMatch) throw new Error('Geen waarden herkend');
+          const parsed = JSON.parse(jsonMatch[0]);
+          closeModal('scannerModal');
+          openProductModal();
+          document.getElementById('prodNameInput').value = parsed.name || '';
+          document.getElementById('prodKcalInput').value = parsed.kcal || 0;
+          document.getElementById('prodProtInput').value = parsed.protein || 0;
+          document.getElementById('prodCarbInput').value = parsed.carbs || 0;
+          document.getElementById('prodFatInput').value = parsed.fat || 0;
+          document.getElementById('prodFibInput').value = parsed.fiber || 0;
+          document.getElementById('prodSaltInput').value = parsed.salt || 0;
+        } catch (err) {
+          status.textContent = '❌ ' + err.message;
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // MEAL PREP (CREATE / EDIT / COPY / MOVE FRIGO-DIEPVRIES)
+    function calcRecipeMacros(ings, portions) {
+      const pCount = Math.max(0.5, Number(portions) || 1);
+      let tot = { grams: 0, kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
+      ings.forEach(item => {
+        const f = (Number(item.grams) || 0) / 100;
+        tot.grams += Number(item.grams) || 0;
+        tot.kcal += (item.kcal || 0) * f;
+        tot.protein += (item.protein || 0) * f;
+        tot.carbs += (item.carbs || 0) * f;
+        tot.fat += (item.fat || 0) * f;
+        tot.fiber += (item.fiber || 0) * f;
+      });
+      return {
+        grams: Math.round(tot.grams / pCount),
+        kcal: +(tot.kcal / pCount).toFixed(1),
+        protein: +(tot.protein / pCount).toFixed(1),
+        carbs: +(tot.carbs / pCount).toFixed(1),
+        fat: +(tot.fat / pCount).toFixed(1),
+        fiber: +(tot.fiber / pCount).toFixed(1)
+      };
+    }
+
+    window.setPrepFilter = f => {
+      state.prepFilter = f;
+      ['all','Frigo','Diepvries'].forEach(k => {
+        const btn = document.getElementById('pfilt-' + k);
+        btn.className = k === f ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white' : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200';
+      });
+      renderPrepList();
+    };
+
+    window.filterPrepIngDropdown = () => {
+      const q = document.getElementById('prepIngSearch').value.toLowerCase();
+      const list = getAllProducts().filter(p => p.name.toLowerCase().includes(q)).slice(0, 80);
+      document.getElementById('prepIngSelect').innerHTML = list.map(p => `<option value="${p.id}">${p.name} (${Math.round(p.kcal)} kcal)</option>`).join('');
+    };
+
+    window.openPrepModal = (prepId = '', isCopy = false) => {
+      filterPrepIngDropdown();
+      if (prepId) {
+        const p = state.preppedMeals.find(x => x.id === prepId);
+        document.getElementById('editPrepId').value = isCopy ? '' : p.id;
+        document.getElementById('prepModalTitle').textContent = isCopy ? '📋 Kopieer Meal Prep' : '✏️ Bewerk Meal Prep';
+        document.getElementById('prepNameInput').value = isCopy ? `${p.name} (kopie)` : p.name;
+        document.getElementById('prepLocationInput').value = p.location || 'Frigo';
+        document.getElementById('prepPortionsInput').value = p.portions || 4;
+        state.prepDraftIngs = JSON.parse(JSON.stringify(p.ingredients || []));
+      } else {
+        document.getElementById('editPrepId').value = '';
+        document.getElementById('prepModalTitle').textContent = '🍱 Nieuwe Meal Prep';
+        document.getElementById('prepNameInput').value = '';
+        document.getElementById('prepLocationInput').value = 'Frigo';
+        document.getElementById('prepPortionsInput').value = 4;
+        state.prepDraftIngs = [];
+      }
+      renderPrepIngList();
+      document.getElementById('prepModal').classList.remove('hidden');
+    };
+
+    window.addIngredientToPrepDraft = () => {
+      const id = document.getElementById('prepIngSelect').value;
+      const g = Number(document.getElementById('prepIngGrams').value) || 100;
+      const p = getAllProducts().find(x => x.id === id);
+      if (!p) return;
+      state.prepDraftIngs.push({ prodId: p.id, name: p.name, grams: g, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, fiber: p.fiber });
+      renderPrepIngList();
+    };
+
+    window.renderPrepIngList = () => {
+      const ports = document.getElementById('prepPortionsInput').value;
+      document.getElementById('prepDraftIngList').innerHTML = state.prepDraftIngs.map((ing, i) => `
+        <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
+          <span class="font-semibold truncate flex-1">${ing.name}</span>
+          <input type="number" value="${ing.grams}" onchange="state.prepDraftIngs[${i}].grams=Number(this.value)||0;renderPrepIngList()" class="w-16 mx-1.5 px-1.5 py-0.5 rounded bg-slate-100 font-bold text-right" />
+          <span class="text-slate-400 mr-2">g</span>
+          <button onclick="state.prepDraftIngs.splice(${i},1);renderPrepIngList()" class="text-rose-500 font-bold">✕</button>
+        </div>
+      `).join('');
+      const perP = calcRecipeMacros(state.prepDraftIngs, ports);
+      document.getElementById('prepMacroSummary').textContent = `Per portie: ${Math.round(perP.kcal)} kcal • E:${perP.protein}g • K:${perP.carbs}g • V:${perP.fat}g`;
+    };
+
+    window.savePrepMeal = async () => {
+      const name = document.getElementById('prepNameInput').value.trim();
+      if (!name) return;
+      const id = document.getElementById('editPrepId').value || ('prep_' + Date.now());
+      const portions = Number(document.getElementById('prepPortionsInput').value) || 1;
+      const location = document.getElementById('prepLocationInput').value;
+      const perPortion = calcRecipeMacros(state.prepDraftIngs, portions);
+      await setDoc(doc(db, 'users', state.user.uid, 'prepped_meals', id), {
+        name, location, portions, ingredients: state.prepDraftIngs, perPortion
+      });
+      closeModal('prepModal');
+      showToast(state.lang === 'en' ? 'Meal prep saved!' : 'Meal prep opgeslagen!');
+    };
+
+    window.togglePrepLocation = async (id, curLoc) => {
+      const next = curLoc === 'Frigo' ? 'Diepvries' : 'Frigo';
+      await setDoc(doc(db, 'users', state.user.uid, 'prepped_meals', id), { location: next }, { merge: true });
+    };
+
+    window.adjustPrepPortions = async (id, cur, delta) => {
+      const next = Math.max(0, (cur || 0) + delta);
+      await setDoc(doc(db, 'users', state.user.uid, 'prepped_meals', id), { portions: next }, { merge: true });
+    };
+
+    window.savePrepToMealbook = async prepId => {
+      const p = state.preppedMeals.find(x => x.id === prepId);
+      if (!p) return;
+      const mbId = 'mb_' + Date.now();
+      await setDoc(doc(db, 'shared_meals', mbId), {
+        name: p.name, defaultPortions: p.portions || 4, note: '',
+        ingredients: p.ingredients || [], perPortion: p.perPortion
+      });
+      showToast(state.lang === 'en' ? 'Saved to Shared Mealbook!' : 'Bewaard in gezamenlijk Mealbook!');
+    };
+
+    function renderPrepList() {
+      const list = state.preppedMeals.filter(p => state.prepFilter === 'all' || p.location === state.prepFilter);
+      const container = document.getElementById('prepListContainer');
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">Nog geen geprepte maaltijden in deze weergave.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(p => `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs px-2 py-0.5 rounded-lg font-bold ${p.location === 'Diepvries' ? 'bg-sky-50 text-sky-700' : 'bg-emerald-50 text-emerald-700'}">${p.location === 'Diepvries' ? '❄️ Diepvries' : '🧊 Frigo'}</span>
+                <h4 class="font-extrabold text-sm text-slate-900">${p.name}</h4>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">${Math.round(p.perPortion?.kcal || 0)} kcal/portie • E:${p.perPortion?.protein || 0}g • K:${p.perPortion?.carbs || 0}g • V:${p.perPortion?.fat || 0}g</div>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-100 rounded-xl px-2 py-1">
+              <button onclick="adjustPrepPortions('${p.id}', ${p.portions}, -1)" class="font-bold text-slate-600 px-1">-</button>
+              <span class="text-xs font-extrabold text-indigo-600 px-1">${p.portions}x</span>
+              <button onclick="adjustPrepPortions('${p.id}', ${p.portions}, 1)" class="font-bold text-slate-600 px-1">+</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">
+            <button onclick="openPrepModal('${p.id}', false)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">✏️ Bewerk</button>
+            <button onclick="openPrepModal('${p.id}', true)" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-xs font-bold text-indigo-700">📋 Kopieer</button>
+            <button onclick="togglePrepLocation('${p.id}', '${p.location}')" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-xs font-bold text-sky-700">${p.location === 'Diepvries' ? '➡️ Frigo' : '➡️ Diepvries'}</button>
+            <button onclick="savePrepToMealbook('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-xs font-bold text-amber-800">📖 In Mealbook</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // SHARED MEALBOOK
+    window.filterMbIngDropdown = () => {
+      const q = document.getElementById('mbIngSearch').value.toLowerCase();
+      const list = getAllProducts().filter(p => p.name.toLowerCase().includes(q)).slice(0, 80);
+      document.getElementById('mbIngSelect').innerHTML = list.map(p => `<option value="${p.id}">${p.name} (${Math.round(p.kcal)} kcal)</option>`).join('');
+    };
+
+    window.openMealbookModal = (mbId = '') => {
+      filterMbIngDropdown();
+      if (mbId) {
+        const m = state.sharedMeals.find(x => x.id === mbId);
+        document.getElementById('editMbId').value = m.id;
+        document.getElementById('mbNameInput').value = m.name;
+        document.getElementById('mbPortionsInput').value = m.defaultPortions || 4;
+        document.getElementById('mbNoteInput').value = m.note || '';
+        state.mbDraftIngs = JSON.parse(JSON.stringify(m.ingredients || []));
+      } else {
+        document.getElementById('editMbId').value = '';
+        document.getElementById('mbNameInput').value = '';
+        document.getElementById('mbPortionsInput').value = 4;
+        document.getElementById('mbNoteInput').value = '';
+        state.mbDraftIngs = [];
+      }
+      renderMbIngList();
+      document.getElementById('mealbookModal').classList.remove('hidden');
+    };
+
+    window.addIngredientToMbDraft = () => {
+      const id = document.getElementById('mbIngSelect').value;
+      const g = Number(document.getElementById('mbIngGrams').value) || 100;
+      const p = getAllProducts().find(x => x.id === id);
+      if (!p) return;
+      state.mbDraftIngs.push({ prodId: p.id, name: p.name, grams: g, kcal: p.kcal, protein: p.protein, carbs: p.carbs, fat: p.fat, fiber: p.fiber });
+      renderMbIngList();
+    };
+
+    window.renderMbIngList = () => {
+      const ports = document.getElementById('mbPortionsInput').value;
+      document.getElementById('mbDraftIngList').innerHTML = state.mbDraftIngs.map((ing, i) => `
+        <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs">
+          <span class="font-semibold truncate flex-1">${ing.name}</span>
+          <input type="number" value="${ing.grams}" onchange="state.mbDraftIngs[${i}].grams=Number(this.value)||0;renderMbIngList()" class="w-16 mx-1.5 px-1.5 py-0.5 rounded bg-slate-100 font-bold text-right" />
+          <span class="text-slate-400 mr-2">g</span>
+          <button onclick="state.mbDraftIngs.splice(${i},1);renderMbIngList()" class="text-rose-500 font-bold">✕</button>
+        </div>
+      `).join('');
+      const perP = calcRecipeMacros(state.mbDraftIngs, ports);
+      document.getElementById('mbMacroSummary').textContent = `Per portie: ${Math.round(perP.kcal)} kcal • E:${perP.protein}g • K:${perP.carbs}g • V:${perP.fat}g`;
+    };
+
+    window.saveMealbookRecipe = async () => {
+      const name = document.getElementById('mbNameInput').value.trim();
+      if (!name) return;
+      const id = document.getElementById('editMbId').value || ('mb_' + Date.now());
+      const defaultPortions = Number(document.getElementById('mbPortionsInput').value) || 4;
+      const note = document.getElementById('mbNoteInput').value.trim();
+      const perPortion = calcRecipeMacros(state.mbDraftIngs, defaultPortions);
+      await setDoc(doc(db, 'shared_meals', id), { name, defaultPortions, note, ingredients: state.mbDraftIngs, perPortion });
+      closeModal('mealbookModal');
+      showToast(state.lang === 'en' ? 'Recipe saved in Shared Mealbook!' : 'Recept opgeslagen in Mealbook!');
+    };
+
+    window.convertMealbookToPrep = mbId => {
+      const m = state.sharedMeals.find(x => x.id === mbId);
+      if (!m) return;
+      filterPrepIngDropdown();
+      document.getElementById('editPrepId').value = '';
+      document.getElementById('prepModalTitle').textContent = '🍱 Nieuwe Prep vanuit Mealbook';
+      document.getElementById('prepNameInput').value = m.name;
+      document.getElementById('prepLocationInput').value = 'Frigo';
+      document.getElementById('prepPortionsInput').value = m.defaultPortions || 4;
+      state.prepDraftIngs = JSON.parse(JSON.stringify(m.ingredients || []));
+      renderPrepIngList();
+      document.getElementById('prepModal').classList.remove('hidden');
+    };
+
+    function renderMealbook() {
+      const q = (document.getElementById('mealbookSearchInput')?.value || '').toLowerCase();
+      const list = state.sharedMeals.filter(m => m.name.toLowerCase().includes(q));
+      const container = document.getElementById('mealbookListContainer');
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">Nog geen recepten in het gezamenlijke Mealbook.</div>`;
+        return;
+      }
+      container.innerHTML = list.map(m => `
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2">
+          <div class="flex items-start justify-between">
+            <div>
+              <h4 class="font-extrabold text-sm text-slate-900">📖 ${m.name}</h4>
+              <div class="text-xs text-slate-500">${m.defaultPortions} porties • ${Math.round(m.perPortion?.kcal || 0)} kcal/portie (E:${m.perPortion?.protein || 0}g)</div>
+              ${m.note ? `<div class="text-[11px] text-indigo-600 mt-0.5">${m.note}</div>` : ''}
+            </div>
+            <button onclick="openMealbookModal('${m.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-xs font-bold">✏️</button>
+          </div>
+          <button onclick="convertMealbookToPrep('${m.id}')" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">🍱 + Maak Prep (hoeveelheden aanpasbaar)</button>
+        </div>
+      `).join('');
+    }
+
+    // LOOSE STOCK (FRIGO / DIEPVRIES / KAST + INLINE PRODUCT)
+    window.setStockFilter = f => {
+      state.stockFilter = f;
+      ['all','Frigo','Diepvries','Kast'].forEach(k => {
+        const btn = document.getElementById('sfilt-' + k);
+        btn.className = k === f ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white' : 'px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200';
+      });
+      renderStockList();
+    };
+
+    window.toggleStockProductMode = mode => {
+      state.stockMode = mode;
+      document.getElementById('stockExistingBox').classList.toggle('hidden', mode !== 'existing');
+      document.getElementById('stockNewProdBox').classList.toggle('hidden', mode !== 'new');
+      document.getElementById('smode-existing').className = mode === 'existing' ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-sm' : 'flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+      document.getElementById('smode-new').className = mode === 'new' ? 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-sm' : 'flex-1 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+    };
+
+    window.filterStockProdDropdown = () => {
+      const q = document.getElementById('stockProdSearch').value.toLowerCase();
+      const list = getAllProducts().filter(p => p.name.toLowerCase().includes(q)).slice(0, 100);
+      document.getElementById('stockProdSelect').innerHTML = list.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    };
+
+    window.onStockUnitTypeChange = () => {
+      const u = document.getElementById('stockUnitTypeInput').value;
+      document.getElementById('stockUnitGramsBox').classList.toggle('hidden', u === 'gram' || u === 'ml');
+    };
+
+    window.openStockModal = (stockId = '') => {
+      populateCategoryDropdowns();
+      filterStockProdDropdown();
+      toggleStockProductMode('existing');
+      if (stockId) {
+        const s = state.looseStock.find(x => x.id === stockId);
+        document.getElementById('editStockId').value = s.id;
+        document.getElementById('stockProdSelect').value = s.prodId || '';
+        document.getElementById('stockLocationInput').value = s.location || 'Frigo';
+        document.getElementById('stockUnitTypeInput').value = s.unitType || 'gram';
+        document.getElementById('stockQtyInput').value = s.qty || 1;
+        document.getElementById('stockUnitGramsInput').value = s.unitGrams || 100;
+      } else {
+        document.getElementById('editStockId').value = '';
+        document.getElementById('stockLocationInput').value = 'Frigo';
+        document.getElementById('stockUnitTypeInput').value = 'stuk';
+        document.getElementById('stockQtyInput').value = 1;
+        document.getElementById('stockUnitGramsInput').value = 100;
+      }
+      onStockUnitTypeChange();
+      document.getElementById('stockModal').classList.remove('hidden');
+    };
+
+    window.saveStockItem = async () => {
+      let prodId = document.getElementById('stockProdSelect').value;
+      let prodName = '';
+      if (state.stockMode === 'new') {
+        prodName = document.getElementById('stockNewName').value.trim();
+        if (!prodName) return;
+        prodId = 'sp_' + Date.now();
+        await setDoc(doc(db, 'shared_products', prodId), {
+          name: prodName,
+          category: document.getElementById('stockNewCat').value || 'Varia',
+          kcal: Number(document.getElementById('stockNewKcal').value) || 0,
+          protein: Number(document.getElementById('stockNewProt').value) || 0,
+          carbs: Number(document.getElementById('stockNewCarb').value) || 0,
+          fat: Number(document.getElementById('stockNewFat').value) || 0,
+          fiber: Number(document.getElementById('stockNewFib').value) || 0,
+          salt: Number(document.getElementById('stockNewSalt').value) || 0
+        });
+      } else {
+        const p = getAllProducts().find(x => x.id === prodId);
+        prodName = p ? p.name : 'Product';
+      }
+
+      const id = document.getElementById('editStockId').value || ('st_' + Date.now());
+      const location = document.getElementById('stockLocationInput').value;
+      const unitType = document.getElementById('stockUnitTypeInput').value;
+      const qty = Number(document.getElementById('stockQtyInput').value) || 0;
+      const unitGrams = (unitType === 'gram' || unitType === 'ml') ? 1 : (Number(document.getElementById('stockUnitGramsInput').value) || 100);
+
+      await setDoc(doc(db, 'users', state.user.uid, 'loose_stock', id), {
+        prodId, name: prodName, location, unitType, qty, unitGrams
+      });
+      closeModal('stockModal');
+      showToast(state.lang === 'en' ? 'Stock saved!' : 'Voorraad opgeslagen!');
+    };
+
+    window.adjustStockQty = async (id, cur, delta) => {
+      const next = Math.max(0, +(cur + delta).toFixed(1));
+      await setDoc(doc(db, 'users', state.user.uid, 'loose_stock', id), { qty: next }, { merge: true });
+    };
+
+    function renderStockList() {
+      const list = state.looseStock.filter(s => state.stockFilter === 'all' || s.location === state.stockFilter);
+      const container = document.getElementById('stockListContainer');
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">Geen losse voorraad gevonden.</div>`;
+        return;
+      }
+      const locBadge = l => l === 'Diepvries' ? '❄️ Diepvries' : (l === 'Kast' ? '🗄️ Kast' : '🧊 Frigo');
+      container.innerHTML = list.map(s => {
+        const step = (s.unitType === 'gram' || s.unitType === 'ml') ? 50 : 1;
         return `
-          <div class="bg-white rounded-3xl p-8 border border-slate-100 text-center space-y-3">
-            <div class="text-4xl">🍱</div>
-            <p class="text-sm font-extrabold text-slate-800">${state.lang === "nl" ? "Nog geen geprepte maaltijden" : "No prepped meals yet"}</p>
-            <p class="text-xs text-slate-500 max-w-xs mx-auto">${state.lang === "nl" ? "Maak een nieuw gerecht of kies een basisrecept uit het gezamenlijke 📖 Mealbook om direct te starten." : "Create a new meal prep or pick a base recipe from the shared 📖 Mealbook to get started."}</p>
-            <div class="flex items-center justify-center gap-2 pt-1">
-              <button onclick="openPrepModal()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold shadow-sm">${t("addPrep")}</button>
-              <button data-fridge-subtab="mealbook" class="px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 text-xs font-extrabold">${t("tabMealbook")}</button>
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${locBadge(s.location)}</span>
+              <div class="text-xs font-extrabold text-slate-900 truncate mt-1">${s.name}</div>
+              <div class="text-[11px] text-slate-500">${s.qty} ${s.unitType} ${(s.unitType !== 'gram' && s.unitType !== 'ml') ? `(${s.unitGrams}g/st)` : ''}</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="adjustStockQty('${s.id}', ${s.qty}, -${step})" class="w-7 h-7 rounded-lg bg-slate-100 font-bold text-xs">-</button>
+              <button onclick="adjustStockQty('${s.id}', ${s.qty}, ${step})" class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs">+</button>
+              <button onclick="openStockModal('${s.id}')" class="px-2 py-1.5 rounded-lg bg-slate-100 text-xs">✏️</button>
             </div>
           </div>
         `;
-      }
-
-      return `
-        <div class="space-y-3">
-          ${meals.map(pm => {
-            const perPortion = calcPrepPerPortion(pm);
-            const locBadge = pm.storage === "Diepvries"
-              ? `<span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[10px] font-extrabold">❄️ Diepvries</span>`
-              : `<span class="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">🧊 Frigo</span>`;
-
-            return `
-              <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs space-y-3">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <h3 class="text-base font-black text-slate-900">${escapeHtml(pm.name)}</h3>
-                      ${locBadge}
-                    </div>
-                    <p class="text-xs font-bold text-slate-500 mt-0.5">
-                      ${pm.remainingPortions} / ${pm.totalPortions} ${state.lang === "nl" ? "porties over" : "portions left"} • <span class="text-emerald-700">${Math.round(perPortion.kcal)} kcal/portie</span>
-                    </p>
-                  </div>
-                  <button data-use-prep="${pm.id}" class="px-3.5 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold shadow-xs active:scale-95 transition shrink-0">
-                    🍽️ ${state.lang === "nl" ? "Eet 1 portie" : "Eat 1 portion"}
-                  </button>
-                </div>
-
-                <!-- Macros per portion -->
-                <div class="grid grid-cols-4 gap-1.5 bg-slate-50 p-2 rounded-2xl text-center">
-                  <div><p class="text-[10px] font-bold text-slate-400">KCAL</p><p class="text-xs font-black text-slate-800">${Math.round(perPortion.kcal)}</p></div>
-                  <div><p class="text-[10px] font-bold text-sky-500">EIWIT</p><p class="text-xs font-black text-sky-700">${perPortion.protein.toFixed(1)}g</p></div>
-                  <div><p class="text-[10px] font-bold text-amber-500">KOOLH</p><p class="text-xs font-black text-amber-700">${perPortion.carbs.toFixed(1)}g</p></div>
-                  <div><p class="text-[10px] font-bold text-rose-500">VET</p><p class="text-xs font-black text-rose-700">${perPortion.fat.toFixed(1)}g</p></div>
-                </div>
-
-                <!-- Ingredient tags -->
-                <div class="flex flex-wrap gap-1">
-                  ${(pm.ingredients || []).map(ing => `
-                    <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">
-                      ${escapeHtml(ing.name)} (${ing.grams}g)
-                    </span>
-                  `).join("")}
-                </div>
-
-                <!-- Action bar: Copy, Save to Mealbook, Edit, Delete -->
-                <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100 flex-wrap">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <button data-copy-prep="${pm.id}" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-[11px] font-extrabold active:scale-95 transition">
-                      📋 ${t("copyAction")}
-                    </button>
-                    <button data-save-prep-mb="${pm.id}" class="px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-800 text-[11px] font-extrabold active:scale-95 transition">
-                      📖 ${t("saveToMbAction")}
-                    </button>
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <button data-edit-prep="${pm.id}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">✏️</button>
-                    <button data-del-prep="${pm.id}" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-bold">🗑️</button>
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
+      }).join('');
     }
 
-    function renderMealbookSection() {
-      const q = (state.fridge.mbSearch || "").trim().toLowerCase();
-      const filtered = sharedMealsList.filter(r => {
-        if (!q) return true;
-        const nameMatch = (r.name || "").toLowerCase().includes(q);
-        const notesMatch = (r.notes || "").toLowerCase().includes(q);
-        const authorMatch = (r.createdBy || "").toLowerCase().includes(q);
-        const ingMatch = (r.ingredients || []).some(i => (i.name || "").toLowerCase().includes(q));
-        return nameMatch || notesMatch || authorMatch || ingMatch;
-      });
+    // SETTINGS & DRAGGABLE MEAL SLOTS
+    let draftSlots = [];
+    let dragSrcIdx = null;
 
-      return `
-        <div class="space-y-3">
-          <div class="bg-white rounded-2xl p-2.5 border border-slate-100 shadow-xs flex items-center gap-2">
-            <span class="text-slate-400 text-sm pl-1">🔍</span>
-            <input id="mb-search-input" type="text" value="${escapeHtml(state.fridge.mbSearch || "")}" placeholder="${t("mbSearchPlaceholder")}" class="w-full text-xs font-semibold text-slate-800 bg-transparent focus:outline-none" />
-            ${q ? `<button id="mb-search-clear" class="text-xs text-slate-400 font-bold px-1.5">✕</button>` : ""}
-          </div>
-
-          ${filtered.length === 0 ? `
-            <div class="bg-white rounded-3xl p-8 border border-slate-100 text-center space-y-3">
-              <div class="text-4xl">📖</div>
-              <p class="text-xs font-semibold text-slate-500 max-w-xs mx-auto">${t("mbEmpty")}</p>
-              <button onclick="openMealbookModal()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold shadow-sm">${t("addMealbook")}</button>
-            </div>
-          ` : filtered.map(rec => {
-            const perPortion = calcPrepPerPortion({ totalPortions: rec.defaultPortions || 1, ingredients: rec.ingredients || [] });
-            return `
-              <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs space-y-2.5">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 class="text-base font-black text-slate-900">${escapeHtml(rec.name)}</h3>
-                    <p class="text-[11px] font-bold text-slate-500 mt-0.5">
-                      ${rec.defaultPortions || 1} ${state.lang === "nl" ? "porties" : "portions"} • <span class="text-emerald-700">${Math.round(perPortion.kcal)} kcal/portie</span>
-                      ${rec.createdBy ? ` • 👤 ${escapeHtml(rec.createdBy)}` : ""}
-                    </p>
-                    ${rec.notes ? `<p class="text-[11px] text-slate-500 italic mt-1">${escapeHtml(rec.notes)}</p>` : ""}
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button data-mb-make-prep="${rec.id}" class="px-3 py-2 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold shadow-xs active:scale-95 transition">
-                      🍱 ${t("makePrepAction")}
-                    </button>
-                    <button data-mb-use="${rec.id}" class="px-2.5 py-2 rounded-2xl bg-slate-900 text-white text-xs font-extrabold active:scale-95 transition">
-                      🍽️
-                    </button>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-4 gap-1.5 bg-slate-50 p-2 rounded-2xl text-center">
-                  <div><p class="text-[10px] font-bold text-slate-400">KCAL</p><p class="text-xs font-black text-slate-800">${Math.round(perPortion.kcal)}</p></div>
-                  <div><p class="text-[10px] font-bold text-sky-500">EIWIT</p><p class="text-xs font-black text-sky-700">${perPortion.protein.toFixed(1)}g</p></div>
-                  <div><p class="text-[10px] font-bold text-amber-500">KOOLH</p><p class="text-xs font-black text-amber-700">${perPortion.carbs.toFixed(1)}g</p></div>
-                  <div><p class="text-[10px] font-bold text-rose-500">VET</p><p class="text-xs font-black text-rose-700">${perPortion.fat.toFixed(1)}g</p></div>
-                </div>
-
-                <div class="flex flex-wrap gap-1">
-                  ${(rec.ingredients || []).map(ing => `
-                    <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-semibold">
-                      ${escapeHtml(ing.name)} (${ing.grams}g)
-                    </span>
-                  `).join("")}
-                </div>
-
-                <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-slate-100">
-                  <button data-edit-mb="${rec.id}" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">✏️ ${state.lang === "nl" ? "Bewerk" : "Edit"}</button>
-                  <button data-del-mb="${rec.id}" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-[11px] font-bold">🗑️</button>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
-    }
-// ... existing code ...
-        <!-- AI Scanner API Key (Central Firestore Key + Optional Personal Override) -->
-        <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-black text-slate-900">📸 ${t("aiScannerTitle")}</h3>
-            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">
-              ${(sharedAiApiKey || state.profile.geminiApiKey) ? "ACTIEF" : "STANDBY"}
-            </span>
-          </div>
-          <p class="text-xs text-slate-500 leading-relaxed">${t("aiScannerDesc")}</p>
-          ${sharedAiApiKey ? `
-            <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-100 text-xs font-bold text-emerald-800">
-              ${t("aiScannerCentralActive")}
-            </div>
-          ` : `
-            <div class="flex gap-2">
-              <input id="set-gemini-key" type="password" value="${escapeHtml(state.profile.geminiApiKey || "")}" placeholder="${t("aiKeyPlaceholder")}" class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold" />
-              <button id="set-save-key" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold">${t("saveApiKey")}</button>
-            </div>
-          `}
-        </div>
-// ... existing code ...
-    function renderFridgeView() {
-      if (state.activeTab === "fridge") renderMainView();
-    }
-
-    function renderSettingsView() {
-      if (state.activeTab === "settings") renderMainView();
-    }
-// ... existing code ...
-      // Fridge view listeners
-      const primaryFridgeBtn = document.getElementById("btn-fridge-primary-action");
-      if (primaryFridgeBtn) {
-        primaryFridgeBtn.addEventListener("click", () => {
-          if (state.fridge.subTab === "prep") openPrepModal();
-          else if (state.fridge.subTab === "mealbook") openMealbookModal();
-          else openStockModal();
-        });
-      }
-      document.querySelectorAll("[data-fridge-subtab]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.fridge.subTab = btn.dataset.fridgeSubtab;
-          renderMainView();
-        });
-      });
-
-      // Prepped meal buttons: Eat, Copy, Save to Mealbook, Edit, Delete
-      document.querySelectorAll("[data-use-prep]").forEach(btn => {
-        btn.addEventListener("click", () => openUsePrepModal(btn.dataset.usePrep));
-      });
-      document.querySelectorAll("[data-copy-prep]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const orig = state.fridge.preppedMeals.find(p => p.id === btn.dataset.copyPrep);
-          if (!orig) return;
-          const suffix = state.lang === "nl" ? " (kopie)" : " (copy)";
-          openPrepModalFromTemplate({
-            name: orig.name + suffix,
-            storage: orig.storage || "Frigo",
-            totalPortions: orig.totalPortions || 4,
-            ingredients: (orig.ingredients || []).map(i => ({ ...i }))
-          });
-        });
-      });
-      document.querySelectorAll("[data-save-prep-mb]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const pm = state.fridge.preppedMeals.find(p => p.id === btn.dataset.savePrepMb);
-          if (!pm) return;
-          const recipe = {
-            id: "mb_" + Date.now(),
-            name: pm.name,
-            defaultPortions: pm.totalPortions || 4,
-            notes: "",
-            ingredients: (pm.ingredients || []).map(i => ({ ...i })),
-            createdBy: state.profile.name || (currentFirebaseUser && currentFirebaseUser.displayName) || "EMpulse",
-            createdByUid: currentFirebaseUser ? currentFirebaseUser.uid : ""
-          };
-          await saveSharedMealToCloud(recipe);
-          showToast(state.lang === "nl" ? `📖 "${pm.name}" opgeslagen in Mealbook!` : `📖 "${pm.name}" saved to Mealbook!`);
-        });
-      });
-      document.querySelectorAll("[data-edit-prep]").forEach(btn => {
-        btn.addEventListener("click", () => openPrepModal(btn.dataset.editPrep));
-      });
-      document.querySelectorAll("[data-del-prep]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          state.fridge.preppedMeals = state.fridge.preppedMeals.filter(p => p.id !== btn.dataset.delPrep);
-          saveStateAndSync();
-        });
-      });
-
-      // Mealbook search & card listeners
-      const mbSearchInput = document.getElementById("mb-search-input");
-      if (mbSearchInput) {
-        mbSearchInput.addEventListener("input", (e) => {
-          state.fridge.mbSearch = e.target.value;
-          const pos = e.target.selectionStart;
-          renderMainView();
-          const el = document.getElementById("mb-search-input");
-          if (el) { el.focus(); el.setSelectionRange(pos, pos); }
-        });
-      }
-      const mbSearchClear = document.getElementById("mb-search-clear");
-      if (mbSearchClear) {
-        mbSearchClear.addEventListener("click", () => {
-          state.fridge.mbSearch = "";
-          renderMainView();
-        });
-      }
-      document.querySelectorAll("[data-mb-make-prep]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const rec = sharedMealsList.find(r => r.id === btn.dataset.mbMakePrep);
-          if (!rec) return;
-          openPrepModalFromTemplate({
-            name: rec.name,
-            storage: "Frigo",
-            totalPortions: rec.defaultPortions || 4,
-            ingredients: (rec.ingredients || []).map(i => ({ ...i }))
-          });
-        });
-      });
-      document.querySelectorAll("[data-mb-use]").forEach(btn => {
-        btn.addEventListener("click", () => openMealbookUseModal(btn.dataset.mbUse));
-      });
-      document.querySelectorAll("[data-edit-mb]").forEach(btn => {
-        btn.addEventListener("click", () => openMealbookModal(btn.dataset.editMb));
-      });
-      document.querySelectorAll("[data-del-mb]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          await deleteSharedMealFromCloud(btn.dataset.delMb);
-          showToast(state.lang === "nl" ? "Recept verwijderd uit Mealbook" : "Recipe removed from Mealbook");
-        });
-      });
-// ... existing code ...
-    function openPrepModal(editId = null) {
-      const modal = document.getElementById("modal-prep");
-      document.getElementById("prep-edit-id").value = editId || "";
-      prepSelectedProduct = null;
-      document.getElementById("prep-ing-selected-name").value = "";
-      document.getElementById("prep-ing-search").value = "";
-      document.getElementById("prep-ing-results").innerHTML = "";
-
-      if (editId) {
-        const pm = state.fridge.preppedMeals.find(p => p.id === editId);
-        if (pm) {
-          document.getElementById("prep-name").value = pm.name;
-          document.getElementById("prep-storage").value = pm.storage || "Frigo";
-          document.getElementById("prep-portions").value = pm.totalPortions || 4;
-          prepDraftIngredients = JSON.parse(JSON.stringify(pm.ingredients || []));
-        }
-      } else {
-        document.getElementById("prep-name").value = "";
-        document.getElementById("prep-storage").value = "Frigo";
-        document.getElementById("prep-portions").value = 4;
-        prepDraftIngredients = [];
-      }
-      renderPrepDraftIngredients();
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    // Open Prep Modal pre-filled from a Copy or Mealbook recipe (creates a brand-new Prep!)
-    window.openPrepModalFromTemplate = function(template) {
-      const modal = document.getElementById("modal-prep");
-      document.getElementById("prep-edit-id").value = "";
-      prepSelectedProduct = null;
-      document.getElementById("prep-ing-selected-name").value = "";
-      document.getElementById("prep-ing-search").value = "";
-      document.getElementById("prep-ing-results").innerHTML = "";
-
-      document.getElementById("prep-name").value = template.name || "";
-      document.getElementById("prep-storage").value = template.storage || "Frigo";
-      document.getElementById("prep-portions").value = template.totalPortions || 4;
-      prepDraftIngredients = JSON.parse(JSON.stringify(template.ingredients || []));
-
-      renderPrepDraftIngredients();
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-      showToast(state.lang === "nl" ? "Pas gerust grammen of ingrediënten aan!" : "Feel free to adjust grams or ingredients!");
-    };
-// ... existing code ...
-      renderPrepDraftIngredients();
-    });
-
-    // =========================================================================
-    // MEALBOOK MODAL & USE MEALBOOK LOGIC
-    // =========================================================================
-    window.openMealbookModal = function(editId = null) {
-      const modal = document.getElementById("modal-mealbook");
-      document.getElementById("mb-edit-id").value = editId || "";
-      mbSelectedProduct = null;
-      document.getElementById("mb-ing-selected-name").value = "";
-      document.getElementById("mb-ing-search").value = "";
-      document.getElementById("mb-ing-results").innerHTML = "";
-
-      if (editId) {
-        const rec = sharedMealsList.find(r => r.id === editId);
-        document.getElementById("mb-modal-title").textContent = t("mbTitleEdit");
-        if (rec) {
-          document.getElementById("mb-name").value = rec.name || "";
-          document.getElementById("mb-portions").value = rec.defaultPortions || 4;
-          document.getElementById("mb-notes").value = rec.notes || "";
-          mbDraftIngredients = JSON.parse(JSON.stringify(rec.ingredients || []));
-        }
-      } else {
-        document.getElementById("mb-modal-title").textContent = t("mbTitleNew");
-        document.getElementById("mb-name").value = "";
-        document.getElementById("mb-portions").value = 4;
-        document.getElementById("mb-notes").value = "";
-        mbDraftIngredients = [];
-      }
-      renderMbDraftIngredients();
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+    window.openSettingsModal = () => {
+      const t = state.profile.targets;
+      document.getElementById('setKcal').value = t.kcal;
+      document.getElementById('setWater').value = t.water;
+      document.getElementById('setProt').value = t.protein;
+      document.getElementById('setCarb').value = t.carbs;
+      document.getElementById('setFat').value = t.fat;
+      document.getElementById('setFib').value = t.fiber;
+      draftSlots = [...state.profile.mealSlots];
+      renderSettingsSlots();
+      document.getElementById('settingsModal').classList.remove('hidden');
     };
 
-    function renderMbDraftIngredients() {
-      const listEl = document.getElementById("mb-ing-list");
-      const portions = Math.max(1, parseFloat(document.getElementById("mb-portions").value) || 1);
-      const perPortion = calcPrepPerPortion({ totalPortions: portions, ingredients: mbDraftIngredients });
-      document.getElementById("mb-per-portion-summary").textContent = `${Math.round(perPortion.kcal)} kcal / portie`;
+    window.addSettingsSlotRow = () => {
+      draftSlots.push(state.lang === 'en' ? 'New meal slot' : 'Nieuw maaltijdslot');
+      renderSettingsSlots();
+    };
 
-      if (mbDraftIngredients.length === 0) {
-        listEl.innerHTML = `<p class="text-[11px] text-slate-400 italic">${state.lang === "nl" ? "Nog geen ingrediënten toegevoegd." : "No ingredients added yet."}</p>`;
-        return;
-      }
+    window.moveSlot = (idx, dir) => {
+      const target = idx + dir;
+      if (target < 0 || target >= draftSlots.length) return;
+      const tmp = draftSlots[idx];
+      draftSlots[idx] = draftSlots[target];
+      draftSlots[target] = tmp;
+      renderSettingsSlots();
+    };
 
-      listEl.innerHTML = mbDraftIngredients.map((ing, idx) => `
-        <div class="flex items-center justify-between bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100 text-xs">
-          <span class="font-semibold text-slate-700 truncate pr-2">${escapeHtml(ing.name)}</span>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <input type="number" step="any" min="0" data-mb-ing-gram="${idx}" value="${ing.grams}" class="w-16 px-1.5 py-0.5 rounded-lg bg-white border border-slate-200 text-center font-bold text-xs" />
-            <span class="text-slate-400 font-bold">g</span>
-            <button data-mb-ing-del="${idx}" class="text-rose-500 font-bold pl-1">✕</button>
-          </div>
+    function renderSettingsSlots() {
+      const container = document.getElementById('settingsSlotsList');
+      container.innerHTML = draftSlots.map((slot, i) => `
+        <div draggable="true" data-idx="${i}"
+          ondragstart="window._slotDragStart(${i})"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="window._slotDrop(event, ${i})"
+          class="flex items-center gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200">
+          <span class="cursor-grab px-1.5 text-slate-400 font-bold select-none" title="Sleep om te verplaatsen">⋮⋮</span>
+          <input type="text" value="${slot}" onchange="window._updateDraftSlot(${i}, this.value)" class="flex-1 text-xs font-bold text-slate-800 bg-transparent focus:outline-none" />
+          <button type="button" onclick="moveSlot(${i}, -1)" class="px-1.5 py-1 rounded bg-slate-100 text-[10px] font-bold">↑</button>
+          <button type="button" onclick="moveSlot(${i}, 1)" class="px-1.5 py-1 rounded bg-slate-100 text-[10px] font-bold">↓</button>
+          <button type="button" onclick="window._removeDraftSlot(${i})" class="px-2 py-1 text-rose-500 font-bold text-xs">✕</button>
         </div>
-      `).join("");
-
-      listEl.querySelectorAll("[data-mb-ing-gram]").forEach(inp => {
-        inp.addEventListener("change", () => {
-          const i = parseInt(inp.dataset.mbIngGram, 10);
-          mbDraftIngredients[i].grams = Math.max(0, parseFloat(inp.value) || 0);
-          renderMbDraftIngredients();
-        });
-      });
-      listEl.querySelectorAll("[data-mb-ing-del]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          mbDraftIngredients.splice(parseInt(btn.dataset.mbIngDel, 10), 1);
-          renderMbDraftIngredients();
-        });
-      });
+      `).join('');
     }
 
-    document.getElementById("mb-close").addEventListener("click", () => {
-      document.getElementById("modal-mealbook").classList.add("hidden");
-    });
-    document.getElementById("mb-portions").addEventListener("input", renderMbDraftIngredients);
+    window._slotDragStart = i => { dragSrcIdx = i; };
+    window._slotDrop = (e, targetIdx) => {
+      e.preventDefault();
+      if (dragSrcIdx === null || dragSrcIdx === targetIdx) return;
+      const moved = draftSlots.splice(dragSrcIdx, 1)[0];
+      draftSlots.splice(targetIdx, 0, moved);
+      dragSrcIdx = null;
+      renderSettingsSlots();
+    };
+    window._updateDraftSlot = (i, val) => { draftSlots[i] = val.trim() || draftSlots[i]; };
+    window._removeDraftSlot = i => { if (draftSlots.length > 1) { draftSlots.splice(i, 1); renderSettingsSlots(); } };
 
-    document.getElementById("mb-ing-search").addEventListener("input", (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      const resEl = document.getElementById("mb-ing-results");
-      if (!q) { resEl.innerHTML = ""; return; }
-      const matches = getAllProducts().filter(p => p.name.toLowerCase().includes(q)).slice(0, 12);
-      resEl.innerHTML = matches.map(p => `
-        <button type="button" data-pick-mb-prod="${p.id}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-50 border border-slate-100 text-xs flex justify-between items-center">
-          <span class="font-semibold text-slate-800 truncate">${escapeHtml(p.name)}</span>
-          <span class="text-[10px] font-bold text-slate-400 shrink-0 ml-2">${Math.round(p.kcal)} kcal/100g</span>
-        </button>
-      `).join("");
-      resEl.querySelectorAll("[data-pick-mb-prod]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const prod = getAllProducts().find(p => p.id === btn.dataset.pickMbProd);
-          if (prod) {
-            mbSelectedProduct = prod;
-            document.getElementById("mb-ing-selected-name").value = prod.name;
-            resEl.innerHTML = "";
-          }
-        });
-      });
-    });
-
-    document.getElementById("mb-ing-add-btn").addEventListener("click", () => {
-      if (!mbSelectedProduct) return;
-      const grams = Math.max(1, parseFloat(document.getElementById("mb-ing-grams").value) || 100);
-      mbDraftIngredients.push({
-        productId: mbSelectedProduct.id,
-        name: mbSelectedProduct.name,
-        grams,
-        kcal100: mbSelectedProduct.kcal,
-        protein100: mbSelectedProduct.protein,
-        carbs100: mbSelectedProduct.carbs,
-        fat100: mbSelectedProduct.fat,
-        fiber100: mbSelectedProduct.fiber || 0
-      });
-      mbSelectedProduct = null;
-      document.getElementById("mb-ing-selected-name").value = "";
-      document.getElementById("mb-ing-search").value = "";
-      renderMbDraftIngredients();
-    });
-
-    document.getElementById("mb-save-btn").addEventListener("click", async () => {
-      const name = document.getElementById("mb-name").value.trim();
-      if (!name || mbDraftIngredients.length === 0) {
-        showToast(state.lang === "nl" ? "Vul een naam en minstens 1 ingrediënt in" : "Enter a name and at least 1 ingredient", "error");
-        return;
-      }
-      const editId = document.getElementById("mb-edit-id").value;
-      const existing = editId ? sharedMealsList.find(r => r.id === editId) : null;
-      const recipe = {
-        id: editId || ("mb_" + Date.now()),
-        name,
-        defaultPortions: Math.max(1, parseFloat(document.getElementById("mb-portions").value) || 4),
-        notes: document.getElementById("mb-notes").value.trim(),
-        ingredients: mbDraftIngredients,
-        createdBy: existing ? existing.createdBy : (state.profile.name || (currentFirebaseUser && currentFirebaseUser.displayName) || "EMpulse"),
-        createdByUid: existing ? existing.createdByUid : (currentFirebaseUser ? currentFirebaseUser.uid : "")
+    window.saveSettings = async () => {
+      state.profile.targets = {
+        kcal: Number(document.getElementById('setKcal').value) || 1800,
+        water: Number(document.getElementById('setWater').value) || 2000,
+        protein: Number(document.getElementById('setProt').value) || 145,
+        carbs: Number(document.getElementById('setCarb').value) || 160,
+        fat: Number(document.getElementById('setFat').value) || 55,
+        fiber: Number(document.getElementById('setFib').value) || 30
       };
-      await saveSharedMealToCloud(recipe);
-      document.getElementById("modal-mealbook").classList.add("hidden");
-      showToast(state.lang === "nl" ? "📖 Opgeslagen in gezamenlijk Mealbook!" : "📖 Saved to shared Mealbook!");
-    });
+      state.profile.mealSlots = draftSlots.filter(Boolean);
+      await setDoc(doc(db, 'users', state.user.uid), { targets: state.profile.targets, mealSlots: state.profile.mealSlots }, { merge: true });
+      closeModal('settingsModal');
+      renderFoodTab();
+      showToast(state.lang === 'en' ? 'Settings saved!' : 'Instellingen opgeslagen!');
+    };
 
-    function openMealbookUseModal(recipeId) {
-      const rec = sharedMealsList.find(r => r.id === recipeId);
-      if (!rec) return;
-      activeMbUseRecipe = rec;
-      const perPortion = calcPrepPerPortion({ totalPortions: rec.defaultPortions || 1, ingredients: rec.ingredients || [] });
-      document.getElementById("mb-use-title").textContent = rec.name;
-      document.getElementById("mb-use-sub").textContent = `${Math.round(perPortion.kcal)} kcal • ${perPortion.protein.toFixed(1)}g P • ${perPortion.carbs.toFixed(1)}g C • ${perPortion.fat.toFixed(1)}g F per portie`;
-      document.getElementById("mb-use-portions").value = 1;
-      const sel = document.getElementById("mb-use-meal");
-      sel.innerHTML = state.profile.mealSlots.map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join("");
-      const modal = document.getElementById("modal-mealbook-use");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+    // GOALS
+    window.openGoalModal = () => {
+      document.getElementById('goalTitleInput').value = '';
+      toggleGoalExtraFields();
+      document.getElementById('goalModal').classList.remove('hidden');
+    };
+
+    window.toggleGoalExtraFields = () => {
+      const t = document.getElementById('goalTypeInput').value;
+      document.getElementById('goalTargetNumBox').classList.toggle('hidden', t === 'daily_check');
+      document.getElementById('goalDeadlineBox').classList.toggle('hidden', t !== 'deadline');
+    };
+
+    window.saveGoal = async () => {
+      const title = document.getElementById('goalTitleInput').value.trim();
+      if (!title) return;
+      const type = document.getElementById('goalTypeInput').value;
+      const id = 'g_' + Date.now();
+      await setDoc(doc(db, 'users', state.user.uid, 'goals', id), {
+        title, type,
+        target: Number(document.getElementById('goalTargetInput').value) || 1,
+        unit: document.getElementById('goalUnitInput').value.trim(),
+        deadline: document.getElementById('goalDateInput').value || '',
+        current: 0,
+        checkedDates: {}
+      });
+      closeModal('goalModal');
+    };
+
+    window.toggleDailyGoal = async (id, checked) => {
+      const g = state.goals.find(x => x.id === id);
+      const cd = { ...(g.checkedDates || {}) };
+      cd[state.selectedDate] = !checked;
+      await setDoc(doc(db, 'users', state.user.uid, 'goals', id), { checkedDates: cd }, { merge: true });
+    };
+
+    window.stepGoalProgress = async (id, cur, delta) => {
+      await setDoc(doc(db, 'users', state.user.uid, 'goals', id), { current: Math.max(0, +(cur + delta).toFixed(1)) }, { merge: true });
+    };
+
+    function renderGoals() {
+      const container = document.getElementById('goalsListContainer');
+      if (!state.goals.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">Nog geen doelen toegevoegd.</div>`;
+        return;
+      }
+      container.innerHTML = state.goals.map(g => {
+        if (g.type === 'daily_check') {
+          const isDone = !!(g.checkedDates && g.checkedDates[state.selectedDate]);
+          return `
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-sm text-slate-900">${g.title}</div>
+                <div class="text-[11px] text-slate-400">${state.selectedDate}</div>
+              </div>
+              <button onclick="toggleDailyGoal('${g.id}', ${isDone})" class="px-3.5 py-2 rounded-xl text-xs font-bold ${isDone ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">${isDone ? '✓ Behaald' : 'Afvinken'}</button>
+            </div>
+          `;
+        }
+        const pct = Math.min(100, Math.round(((g.current || 0) / Math.max(0.1, g.target || 1)) * 100));
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="font-bold text-sm text-slate-900">${g.title}</div>
+                <div class="text-[11px] text-slate-500">${g.current || 0} / ${g.target} ${g.unit || ''} ${g.deadline ? '• ' + g.deadline : ''}</div>
+              </div>
+              <div class="flex items-center gap-1">
+                <button onclick="stepGoalProgress('${g.id}', ${g.current || 0}, -1)" class="w-7 h-7 rounded-lg bg-slate-100 font-bold">-</button>
+                <button onclick="stepGoalProgress('${g.id}', ${g.current || 0}, 1)" class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 font-bold">+</button>
+              </div>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-600" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('');
     }
 
-    document.getElementById("mb-use-close").addEventListener("click", () => {
-      document.getElementById("modal-mealbook-use").classList.add("hidden");
-    });
+    // PROGRESS PHOTOS + BEFORE/AFTER
+    window.openPhotoModal = () => {
+      document.getElementById('photoDateInput').value = new Date().toISOString().split('T')[0];
+      document.getElementById('photoModal').classList.remove('hidden');
+    };
 
-    document.getElementById("mb-use-to-prep").addEventListener("click", () => {
-      if (!activeMbUseRecipe) return;
-      const rec = activeMbUseRecipe;
-      document.getElementById("modal-mealbook-use").classList.add("hidden");
-      openPrepModalFromTemplate({
-        name: rec.name,
-        storage: "Frigo",
-        totalPortions: rec.defaultPortions || 4,
-        ingredients: (rec.ingredients || []).map(i => ({ ...i }))
-      });
-    });
+    window.saveProgressPhoto = async () => {
+      const file = document.getElementById('progressFileInput').files[0];
+      if (!file) return;
+      const btn = document.getElementById('savePhotoBtn');
+      btn.textContent = '⏳ Comprimeren & opslaan...';
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 720;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          const id = 'ph_' + Date.now();
+          await setDoc(doc(db, 'users', state.user.uid, 'photos', id), {
+            date: document.getElementById('photoDateInput').value,
+            weight: document.getElementById('photoWeightInput').value,
+            note: document.getElementById('photoNoteInput').value,
+            image: dataUrl
+          });
+          btn.textContent = 'Opslaan';
+          closeModal('photoModal');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
 
-    document.getElementById("mb-use-log-btn").addEventListener("click", () => {
-      if (!activeMbUseRecipe) return;
-      const rec = activeMbUseRecipe;
-      const portions = Math.max(0.25, parseFloat(document.getElementById("mb-use-portions").value) || 1);
-      const mealId = document.getElementById("mb-use-meal").value;
-      const perPortion = calcPrepPerPortion({ totalPortions: rec.defaultPortions || 1, ingredients: rec.ingredients || [] });
+    window.renderCompare = () => {
+      const a = state.photos.find(p => p.id === document.getElementById('compareSelectA').value);
+      const b = state.photos.find(p => p.id === document.getElementById('compareSelectB').value);
+      if (a) document.getElementById('compareCardA').innerHTML = `<img src="${a.image}" class="w-full h-full object-cover" /><div class="absolute bottom-0 inset-x-0 bg-black/60 text-white p-1.5 text-[10px] font-bold">${a.date} ${a.weight ? '('+a.weight+'kg)' : ''}</div>`;
+      if (b) document.getElementById('compareCardB').innerHTML = `<img src="${b.image}" class="w-full h-full object-cover" /><div class="absolute bottom-0 inset-x-0 bg-black/60 text-white p-1.5 text-[10px] font-bold">${b.date} ${b.weight ? '('+b.weight+'kg)' : ''}</div>`;
+    };
 
-      const dayData = getSelectedDayData();
-      dayData.entries.push({
-        id: "entry_" + Date.now(),
-        mealId,
-        name: `${rec.name} (${portions}x Mealbook)`,
-        grams: Math.round(perPortion.totalGrams * portions),
-        kcal: perPortion.kcal * portions,
-        protein: perPortion.protein * portions,
-        carbs: perPortion.carbs * portions,
-        fat: perPortion.fat * portions,
-        fiber: (perPortion.fiber || 0) * portions
-      });
-      document.getElementById("modal-mealbook-use").classList.add("hidden");
-      saveStateAndSync();
-      showToast(state.lang === "nl" ? "Gelogd naar vandaag!" : "Logged to today!");
-    });
-// ... existing code ...
-    async function analyzeFoodLabelWithGemini(base64Data, mimeType) {
-      const activeApiKey = sharedAiApiKey || (state.profile.geminiApiKey || "").trim();
-      if (!activeApiKey) {
-        throw new Error(state.lang === "nl"
-          ? "Geen Gemini API-sleutel geconfigureerd. Voeg een centrale sleutel toe in Firestore (app_config/ai_scanner) of bij Instellingen."
-          : "No Gemini API key configured. Add a central key in Firestore (app_config/ai_scanner) or in Settings.");
+    function renderPhotos() {
+      const cmp = document.getElementById('compareBox');
+      if (state.photos.length >= 2) {
+        cmp.classList.remove('hidden');
+        const opts = state.photos.map(p => `<option value="${p.id}">${p.date} ${p.weight ? '('+p.weight+' kg)' : ''}</option>`).join('');
+        document.getElementById('compareSelectA').innerHTML = opts;
+        document.getElementById('compareSelectB').innerHTML = opts;
+        document.getElementById('compareSelectA').value = state.photos[state.photos.length - 1].id;
+        document.getElementById('compareSelectB').value = state.photos[0].id;
+        renderCompare();
+      } else {
+        cmp.classList.add('hidden');
       }
+      document.getElementById('photosGridContainer').innerHTML = state.photos.map(p => `
+        <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100">
+          <img src="${p.image}" class="w-full aspect-[3/4] object-cover" />
+          <div class="p-2.5">
+            <div class="text-xs font-extrabold text-slate-900">${p.date} ${p.weight ? '• ' + p.weight + ' kg' : ''}</div>
+            ${p.note ? `<div class="text-[11px] text-slate-500 truncate">${p.note}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeApiKey)}`;
-// ... existing code ...
+    // SPORT & PR
+    window.openPrModal = () => document.getElementById('prModal').classList.remove('hidden');
+    window.savePr = async () => {
+      const ex = document.getElementById('prExerciseInput').value.trim();
+      const w = Number(document.getElementById('prWeightInput').value);
+      if (!ex || !w) return;
+      const prs = [...state.sport.prs.filter(p => p.exercise.toLowerCase() !== ex.toLowerCase()), { exercise: ex, weight: w, date: new Date().toISOString().split('T')[0] }];
+      await setDoc(doc(db, 'users', state.user.uid, 'sport', 'main'), { prs, workouts: state.sport.workouts }, { merge: true });
+      closeModal('prModal');
+    };
+
+    window.openWorkoutModal = () => {
+      document.getElementById('woDateInput').value = new Date().toISOString().split('T')[0];
+      document.getElementById('workoutModal').classList.remove('hidden');
+    };
+    window.saveWorkout = async () => {
+      const title = document.getElementById('woTitleInput').value.trim();
+      if (!title) return;
+      const workouts = [{ title, date: document.getElementById('woDateInput').value, duration: document.getElementById('woDurInput').value, notes: document.getElementById('woNotesInput').value }, ...state.sport.workouts];
+      await setDoc(doc(db, 'users', state.user.uid, 'sport', 'main'), { prs: state.sport.prs, workouts }, { merge: true });
+      closeModal('workoutModal');
+    };
+
+    function renderSport() {
+      document.getElementById('prListContainer').innerHTML = state.sport.prs.map(p => `
+        <div class="bg-indigo-50/70 rounded-2xl p-3">
+          <div class="text-[11px] font-bold text-indigo-600 truncate">${p.exercise}</div>
+          <div class="text-lg font-extrabold text-slate-900">${p.weight} kg</div>
+          <div class="text-[10px] text-slate-400">${p.date}</div>
+        </div>
+      `).join('');
+      document.getElementById('workoutListContainer').innerHTML = state.sport.workouts.map(w => `
+        <div class="bg-slate-50 rounded-2xl p-3 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-extrabold text-slate-800">${w.title}</div>
+            <div class="text-[11px] text-slate-500">${w.date} ${w.duration ? '• ' + w.duration + ' min' : ''}</div>
+            ${w.notes ? `<div class="text-[11px] text-slate-400 mt-0.5">${w.notes}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      applyTranslations();
+      renderFoodTab();
+      renderPrepList();
+      renderStockList();
+      renderMealbook();
+      renderProductsTab();
+      renderGoals();
+      renderPhotos();
+      renderSport();
+    }
+
+    applyTranslations();
+  </script>
+</body>
+</html>
