@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EMpulse v4.3 — Dashboard, Meal Prep, Cycle & Body Tracker</title>
+  <title>EMpulse v4.4 — Dashboard, Meal Prep, Cycle & Body Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,6 +13,10 @@
     body { background: #F1F5F9; color: #0F172A; overflow-x: hidden; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #F1F5F9; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
     .card-shadow { box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.04); }
     .drag-over-slot { border: 2px dashed #0D9488 !important; background-color: #F0FDFA !important; transform: scale(1.01); }
     .dragging-slot { opacity: 0.55; background-color: #CCFBF1 !important; }
@@ -25,7 +29,7 @@
   <!-- ==================== SPLASH SCREEN ==================== -->
   <div id="splashScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white flex flex-col items-center justify-center p-6">
     <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-3xl font-black shadow-xl mb-4">EM</div>
-    <h1 class="text-2xl font-extrabold tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 align-middle">v4.3</span></h1>
+    <h1 class="text-2xl font-extrabold tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 align-middle">v4.4</span></h1>
     <p id="splashStatus" class="text-sm text-teal-200 mt-2">Google sessie & Cloud database laden...</p>
   </div>
 
@@ -41,7 +45,7 @@
     <div class="max-w-md w-full mx-auto my-auto text-center space-y-6">
       <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 flex items-center justify-center text-3xl font-black shadow-2xl mx-auto">EM</div>
       <div>
-        <h1 class="text-3xl font-black tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 align-middle">v4.3</span></h1>
+        <h1 class="text-3xl font-black tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 align-middle">v4.4</span></h1>
         <p id="authSubtitle" class="text-teal-100/90 text-sm leading-relaxed mt-2"></p>
       </div>
 
@@ -70,7 +74,7 @@
       </div>
     </div>
 
-    <p class="text-center text-[11px] text-teal-300/60">EMpulse v4.3 • Firebase Google Auth & Cloud Firestore</p>
+    <p class="text-center text-[11px] text-teal-300/60">EMpulse v4.4 • Firebase Google Auth & Cloud Firestore</p>
   </div>
 
   <!-- ==================== TOAST BANNER ==================== -->
@@ -267,9 +271,10 @@
       <div id="productsDbList" class="space-y-2"></div>
     </div>
 
-    <!-- TAB 3: FRIDGE & MEAL PREP -->
+    <!-- TAB 3: FRIDGE, FREEZER, PANTRY & MEAL PREP -->
     <div id="tabFridge" class="hidden space-y-4">
-      <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
+      <!-- 1. Meal Prep Recepten -->
+      <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="lblMealPrepsTitle" class="text-base font-extrabold text-slate-900"></h2>
@@ -278,18 +283,52 @@
           <button onclick="openMealPrepBuilderModal(null, false)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow" id="btnNewMealPrep"></button>
         </div>
 
-        <div id="mealPrepsList" class="space-y-3"></div>
+        <div id="mealPrepsList" class="space-y-3 max-h-[340px] overflow-y-auto custom-scroll pr-1"></div>
       </section>
 
-      <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
+      <!-- 2. Koelkast (Afzonderlijk blok) -->
+      <section class="bg-white rounded-3xl p-5 card-shadow border border-teal-100 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 id="lblFridgeTitle" class="text-base font-extrabold text-slate-900"></h2>
-            <p id="lblFridgeSub" class="text-xs text-slate-500"></p>
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-base">🧊</span>
+            <div>
+              <h2 id="lblFridgeOnlyTitle" class="text-base font-extrabold text-slate-900"></h2>
+              <p id="lblFridgeOnlySub" class="text-xs text-slate-500"></p>
+            </div>
           </div>
-          <button onclick="openAddFridgeModal()" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold shadow" id="btnAddFridge"></button>
+          <button onclick="openAddFridgeModal('fridge')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow" id="btnAddFridgeItem"></button>
         </div>
-        <div id="fridgeList" class="space-y-2"></div>
+        <div id="fridgeOnlyList" class="space-y-2 max-h-[260px] overflow-y-auto custom-scroll pr-1"></div>
+      </section>
+
+      <!-- 3. Diepvries (Afzonderlijk blok) -->
+      <section class="bg-white rounded-3xl p-5 card-shadow border border-sky-100 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-base">❄️</span>
+            <div>
+              <h2 id="lblFreezerOnlyTitle" class="text-base font-extrabold text-slate-900"></h2>
+              <p id="lblFreezerOnlySub" class="text-xs text-slate-500"></p>
+            </div>
+          </div>
+          <button onclick="openAddFridgeModal('freezer')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow" id="btnAddFreezerItem"></button>
+        </div>
+        <div id="freezerOnlyList" class="space-y-2 max-h-[260px] overflow-y-auto custom-scroll pr-1"></div>
+      </section>
+
+      <!-- 4. Pantry (3e Stocklocatie - Afzonderlijk blok) -->
+      <section class="bg-white rounded-3xl p-5 card-shadow border border-amber-100 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-base">🗄️</span>
+            <div>
+              <h2 id="lblPantryOnlyTitle" class="text-base font-extrabold text-slate-900"></h2>
+              <p id="lblPantryOnlySub" class="text-xs text-slate-500"></p>
+            </div>
+          </div>
+          <button onclick="openAddFridgeModal('pantry')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow" id="btnAddPantryItem"></button>
+        </div>
+        <div id="pantryOnlyList" class="space-y-2 max-h-[260px] overflow-y-auto custom-scroll pr-1"></div>
       </section>
     </div>
 
@@ -304,7 +343,7 @@
           </div>
           <button onclick="openRoutineBuilderModal(null)" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow" id="btnNewRoutine"></button>
         </div>
-        <div id="workoutRoutinesList" class="space-y-2.5"></div>
+        <div id="workoutRoutinesList" class="space-y-2.5 max-h-[300px] overflow-y-auto custom-scroll pr-1"></div>
       </section>
 
       <!-- Requirement 3 & 4: Logged Workouts (with edit/delete + full sets display) -->
@@ -317,7 +356,7 @@
           <button onclick="openWorkoutModal(null)" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold shadow" id="btnLogWorkout"></button>
         </div>
         <div id="prSummaryBadges" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-        <div id="workoutsList" class="space-y-2.5"></div>
+        <div id="workoutsList" class="space-y-2.5 max-h-[380px] overflow-y-auto custom-scroll pr-1"></div>
       </section>
     </div>
 
@@ -513,14 +552,6 @@
           <div id="prepBuilderIngredientsList" class="space-y-2"></div>
         </div>
 
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-1.5">
-          <label id="lblPrepCalcMode" class="block text-xs font-extrabold text-slate-700"></label>
-          <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1 rounded-xl">
-            <button type="button" id="btnPrepModeTotal" onclick="setPrepCalcMode('total')" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-white text-amber-800 shadow-2xs"></button>
-            <button type="button" id="btnPrepModePer100g" onclick="setPrepCalcMode('per100g')" class="py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600"></button>
-          </div>
-        </div>
-
         <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1">
           <div id="lblPrepTotalMacrosTitle" class="text-xs font-extrabold text-amber-900"></div>
           <div id="prepBuilderMacroSummary" class="text-xs font-bold text-amber-800">0 kcal • P: 0g • C: 0g • F: 0g • Fib: 0g</div>
@@ -553,6 +584,7 @@
           <select id="storePrepLocationSelect" class="w-full px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold mt-1">
             <option value="fridge" id="optStoreFridge"></option>
             <option value="freezer" id="optStoreFreezer"></option>
+            <option value="pantry" id="optStorePantry"></option>
           </select>
         </div>
       </div>
@@ -828,6 +860,7 @@
           <select id="fridgeLocationSelect" class="w-full px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold mt-1">
             <option value="fridge" id="optLocFridge"></option>
             <option value="freezer" id="optLocFreezer"></option>
+            <option value="pantry" id="optLocPantry"></option>
           </select>
         </div>
       </div>
@@ -865,15 +898,6 @@
           <button type="button" onclick="addWorkoutSetRow()" id="btnAddWorkoutSet" class="px-2.5 py-1 rounded-lg bg-teal-100 text-teal-800 text-xs font-extrabold"></button>
         </div>
         <div id="workoutSetsRowsContainer" class="space-y-2"></div>
-      </div>
-
-      <div class="rounded-2xl bg-teal-50/60 p-3 border border-teal-200/80 space-y-2">
-        <p id="lblCardioDetailsTitle" class="text-xs font-extrabold text-teal-900"></p>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label id="lblWorkoutDuration" class="text-[10px] font-bold text-slate-700"></label><input type="number" step="1" min="0" id="workoutDurationInput" placeholder="30" class="w-full px-2 py-1.5 rounded-lg bg-white border border-teal-200 text-xs font-bold" /></div>
-          <div><label id="lblWorkoutSpeed" class="text-[10px] font-bold text-slate-700"></label><input type="number" step="0.1" min="0" id="workoutSpeedInput" placeholder="5.5" class="w-full px-2 py-1.5 rounded-lg bg-white border border-teal-200 text-xs font-bold" /></div>
-          <div><label id="lblWorkoutKcal" class="text-[10px] font-bold text-slate-700"></label><input type="number" step="1" min="0" id="workoutKcalInput" placeholder="280" class="w-full px-2 py-1.5 rounded-lg bg-white border border-teal-200 text-xs font-bold" /></div>
-        </div>
       </div>
 
       <div class="rounded-2xl bg-slate-50 p-3 border border-slate-200 space-y-2">
@@ -1142,7 +1166,7 @@
         widgetCycleTitle: "Menstruatiecyclus & Impact",
         widgetBodyTitle: "Gewicht & Lichaamsmaten",
         widgetGoalsTitle: "Doelstellingen Voortgang",
-        widgetFridgeTitle: "Meal Prep Voorraad (Frigo & Diepvries)",
+        widgetFridgeTitle: "Voorraad (Frigo, Diepvries & Pantry)",
         widgetSportTitle: "Laatste Trainingen & PR's",
         selectMealSlotLabel: "Eetmoment:",
         stepGoalSetting: "Dagelijks stappendoel",
@@ -1193,20 +1217,21 @@
         allCategories: "Alle categorieën",
         editBtn: "Bewerken",
         copyBtn: "Kopiëren",
-        storeBtn: "+ Frigo/Diepvries",
+        storeBtn: "+ Stock (Frigo/Diepvries/Pantry)",
         addFoodModalTitle: "Voeding of Meal Prep toevoegen",
         sourceProductsTab: "🥗 Producten",
         sourceMealPrepsTab: "🍱 Meal Preps",
         gramsLabel: "Hoeveelheid (gram):",
         portionsLabel: "Aantal porties:",
         deductFridge: "Aftrekken van voorraad",
-        deductFromLocationLabel: "Haal uit voorraad:",
+        deductFromLocationLabel: "Haal uit stocklocatie:",
         stockOptionFridge: "🧊 Koelkast ({0} beschikbaar)",
         stockOptionFreezer: "❄️ Diepvries ({0} beschikbaar)",
-        stockOptionNone: "Niet in frigo of diepvries",
+        stockOptionPantry: "🗄️ Pantry ({0} beschikbaar)",
+        stockOptionNone: "Niet in voorraad",
         confirmAddMeal: "Toevoegen aan maaltijd",
         mealPrepsTitle: "Meal Prep Recepten (Samengestelde Maaltijden)",
-        mealPrepsSub: "Combineer producten tot een meal prep, kies of je per 100g of voor het volledige gerecht berekent, en zet porties in de frigo of diepvries.",
+        mealPrepsSub: "Combineer producten tot een meal prep en zet porties in de koelkast, diepvries of pantry.",
         newMealPrepBtn: "+ Nieuwe Meal Prep",
         emptyMealPreps: "Nog geen samengestelde meal preps aangemaakt. Klik op '+ Nieuwe Meal Prep' om te starten.",
         createMealPrepTitle: "Nieuwe Meal Prep samenstellen",
@@ -1214,23 +1239,27 @@
         copyMealPrepTitle: "Meal Prep kopiëren & aanpassen",
         prepMealNameLabel: "Naam van de maaltijd (bijv. Kip Rijst Broccoli)",
         addIngredientToPrepLabel: "Zoek ingrediënt om toe te voegen:",
-        prepIngredientsHeading: "Ingrediënten in dit recept",
-        prepCalcModeLabel: "Berekening per portie:",
-        prepModeTotal: "Volledig gerecht = 1 portie",
-        prepModePer100g: "Per 100g berekenen",
-        prepTotalMacrosTitle: "Macro's per 1 portie:",
-        prepPer100gMacrosTitle: "Macro's per 100g (= 1 portie):",
-        storePrepModalTitle: "Porties in Frigo of Diepvries zetten",
-        storePortionCount: "Aantal porties (of 100g-eenheden)",
+        prepIngredientsHeading: "Ingrediënten in deze maaltijd (per 1 portie)",
+        prepTotalMacrosTitle: "Totale som macro's per portie:",
+        storePrepModalTitle: "Porties toevoegen aan voorraad",
+        storePortionCount: "Aantal porties",
         storeLocation: "Bewaarlocatie",
-        fridgeTitle: "Koelkast & Diepvries Voorraad",
-        fridgeSub: "Wordt automatisch verlaagd bij verbruik of gepland verbruik, en verhoogd als je een maaltijd schrapt.",
-        addFridgeBtn: "+ Los product",
-        emptyFridge: "Je koelkast- en diepvriesvoorraad is momenteel leeg.",
+        fridgeOnlyTitle: "Koelkast",
+        fridgeOnlySub: "Verse maaltijden & gekoelde producten",
+        freezerOnlyTitle: "Diepvries",
+        freezerOnlySub: "Ingevroren meal preps & diepvriesproducten",
+        pantryOnlyTitle: "Pantry",
+        pantryOnlySub: "Droge voeding, conserven & voorraadkast",
+        addStockItemBtn: "+ Toevoegen",
+        emptyFridgeOnly: "Geen items in de koelkast.",
+        emptyFreezerOnly: "Geen items in de diepvries.",
+        emptyPantryOnly: "Geen items in de pantry.",
+        emptyFridge: "Je voorraad (koelkast, diepvries & pantry) is momenteel leeg.",
         locFridge: "Koelkast",
         locFreezer: "Diepvries",
+        locPantry: "Pantry",
         portionsUnit: "porties",
-        addFridgeTitle: "Los ingrediënt toevoegen",
+        addFridgeTitle: "Los product toevoegen aan voorraad",
         fridgeGrams: "Hoeveelheid (g)",
         fridgeLocation: "Bewaarplaats",
         createProductTitle: "Nieuw product toevoegen",
@@ -1292,14 +1321,6 @@
         intRounds: "Rondes",
         intWork: "Werk (sec)",
         intRest: "Rust (sec)",
-        cardioDetailsTitle: "Duur, Snelheid & Calorieën (optioneel)",
-        workoutDurationLabel: "Duur (min)",
-        workoutSpeedLabel: "Snelheid (km/u)",
-        workoutKcalLabel: "Verbrande kcal",
-        fridgeAvailableOnlyHint: "Toont enkel voorraad die momenteel in je frigo of diepvries ligt.",
-        fridgeEmptyPickerHint: "Geen beschikbare voorraad gevonden in koelkast of diepvries.",
-        noProductsYetHint: "Nog geen producten in je database. Voeg je eerste product toe via '+ Nieuw product' of '📸 AI Scan'.",
-        deleteBtn: "Verwijderen",
         saveWorkout: "Opslaan",
         cycleTitle: "Menstruatiecyclus & Hormonale Impact",
         cycleSub: "Begrijp de invloed van je cyclusfase op kracht, hongergevoel, vochtretentie en de weegschaal.",
@@ -1419,7 +1440,7 @@
         widgetCycleTitle: "Menstrual Cycle & Impact",
         widgetBodyTitle: "Weight & Body Measurements",
         widgetGoalsTitle: "Goals Progress",
-        widgetFridgeTitle: "Meal Prep Stock (Fridge & Freezer)",
+        widgetFridgeTitle: "Stock (Fridge, Freezer & Pantry)",
         widgetSportTitle: "Recent Workouts & PRs",
         selectMealSlotLabel: "Meal slot:",
         stepGoalSetting: "Daily Step Goal",
@@ -1470,20 +1491,21 @@
         allCategories: "All categories",
         editBtn: "Edit",
         copyBtn: "Copy",
-        storeBtn: "+ Fridge/Freezer",
+        storeBtn: "+ Stock (Fridge/Freezer/Pantry)",
         addFoodModalTitle: "Add Food or Meal Prep",
         sourceProductsTab: "🥗 Products",
         sourceMealPrepsTab: "🍱 Meal Preps",
         gramsLabel: "Amount (grams):",
         portionsLabel: "Portions:",
         deductFridge: "Deduct from stock",
-        deductFromLocationLabel: "Take from:",
+        deductFromLocationLabel: "Take from location:",
         stockOptionFridge: "🧊 Fridge ({0} available)",
         stockOptionFreezer: "❄️ Freezer ({0} available)",
-        stockOptionNone: "Not in fridge or freezer",
+        stockOptionPantry: "🗄️ Pantry ({0} available)",
+        stockOptionNone: "Not in stock",
         confirmAddMeal: "Add to Meal",
         mealPrepsTitle: "Meal Prep Recipes (Combined Meals)",
-        mealPrepsSub: "Combine products into a meal prep, calculate per 100g or full recipe, and store portions in fridge or freezer.",
+        mealPrepsSub: "Combine products into a meal prep and store portions in your fridge, freezer, or pantry.",
         newMealPrepBtn: "+ New Meal Prep",
         emptyMealPreps: "No meal prep recipes created yet. Click '+ New Meal Prep' to build one.",
         createMealPrepTitle: "Build New Meal Prep",
@@ -1491,23 +1513,27 @@
         copyMealPrepTitle: "Copy & Adjust Meal Prep",
         prepMealNameLabel: "Meal name (e.g. Chicken Rice Broccoli)",
         addIngredientToPrepLabel: "Search ingredient to add:",
-        prepIngredientsHeading: "Ingredients in this recipe",
-        prepCalcModeLabel: "Calculation per portion:",
-        prepModeTotal: "Full recipe = 1 portion",
-        prepModePer100g: "Calculate per 100g",
-        prepTotalMacrosTitle: "Macros per 1 portion:",
-        prepPer100gMacrosTitle: "Macros per 100g (= 1 portion):",
-        storePrepModalTitle: "Store Portions in Fridge or Freezer",
-        storePortionCount: "Number of portions (or 100g units)",
+        prepIngredientsHeading: "Ingredients in this meal (per 1 portion)",
+        prepTotalMacrosTitle: "Total summed macros per portion:",
+        storePrepModalTitle: "Store Portions in Stock",
+        storePortionCount: "Number of portions",
         storeLocation: "Storage location",
-        fridgeTitle: "Fridge & Freezer Stock",
-        fridgeSub: "Automatically decreases on consumed or planned meals, and restores stock if removed.",
-        addFridgeBtn: "+ Single Item",
-        emptyFridge: "Your fridge & freezer stock is currently empty.",
+        fridgeOnlyTitle: "Fridge",
+        fridgeOnlySub: "Fresh meals & refrigerated items",
+        freezerOnlyTitle: "Freezer",
+        freezerOnlySub: "Frozen meal preps & freezer items",
+        pantryOnlyTitle: "Pantry",
+        pantryOnlySub: "Dry goods, canned items & cupboard stock",
+        addStockItemBtn: "+ Add Item",
+        emptyFridgeOnly: "No items in the fridge.",
+        emptyFreezerOnly: "No items in the freezer.",
+        emptyPantryOnly: "No items in the pantry.",
+        emptyFridge: "Your stock (fridge, freezer & pantry) is currently empty.",
         locFridge: "Fridge",
         locFreezer: "Freezer",
+        locPantry: "Pantry",
         portionsUnit: "portions",
-        addFridgeTitle: "Add Single Ingredient",
+        addFridgeTitle: "Add Single Item to Stock",
         fridgeGrams: "Amount (g)",
         fridgeLocation: "Storage Location",
         createProductTitle: "Add New Product",
@@ -1569,14 +1595,6 @@
         intRounds: "Rounds",
         intWork: "Work (sec)",
         intRest: "Rest (sec)",
-        cardioDetailsTitle: "Duration, Speed & Calories (optional)",
-        workoutDurationLabel: "Duration (min)",
-        workoutSpeedLabel: "Speed (km/h)",
-        workoutKcalLabel: "Calories burned",
-        fridgeAvailableOnlyHint: "Shows only items currently available in your fridge or freezer.",
-        fridgeEmptyPickerHint: "No available stock found in fridge or freezer.",
-        noProductsYetHint: "No products in your database yet. Add your first product via '+ New Product' or '📸 AI Scan'.",
-        deleteBtn: "Delete",
         saveWorkout: "Save",
         cycleTitle: "Menstrual Cycle & Hormonal Impact",
         cycleSub: "Understand how your cycle phase impacts strength, cravings, water retention, and scale weight.",
@@ -1704,8 +1722,305 @@
       return found ? (found[currentLang] || found.nl) : catKey;
     }
 
-    // ==================== 3. BASE EXERCISES CATALOG (PRODUCTS ARE 100% USER & CLOUD MANAGED) ====================
-    const ALL_DEFAULT_PRODUCTS = [];
+    // ==================== 3. ALL 286 EXCEL PRODUCTS (BASE SEED - NEVER OVERWRITES USER EDITS OR CUSTOM PRODUCTS) ====================
+    const EXCEL_PRODUCTS_286 = [
+      ["Iglo | Veggie Love | Worteltjes | Honing en Tijm 450 gr", "Groenten", 66.0, 0.6, 7.4, 3.2, 2.6, 0.66],
+      ["Alpro soya boter", "Boter", 349.0, 0.0, 1.5, 38.0, 0.0, 0.25],
+      ["Wit pistolet", "Brood", 270.0, 9.0, 54.0, 1.6, 2.0, 1.0],
+      ["Wit brood", "Brood", 265.0, 8.5, 51.0, 1.4, 2.3, 1.0],
+      ["Wit toast brood met boter (Delhaize) 25g", "Brood", 269.0, 8.3, 49.0, 3.8, 2.8, 1.1],
+      ["Volkoren brood", "Brood", 245.0, 9.5, 41.0, 1.8, 7.5, 1.0],
+      ["Provital protein meergranen brood", "Brood", 283.0, 21.0, 16.0, 13.0, 8.8, 0.88],
+      ["Mr Big mouth hamburger bun (81g)", "Brood", 273.0, 7.9, 51.0, 3.9, 2.5, 0.95],
+      ["Harry's hamburger bun (85g)", "Brood", 270.0, 9.0, 49.0, 3.3, 4.0, 1.1],
+      ["Harrys volkoren toast brood (21g)", "Brood", 272.0, 8.1, 45.0, 5.0, 7.1, 1.0],
+      ["Harrys volkoren toast brood (42g)", "Brood", 269.0, 8.7, 46.0, 4.1, 6.0, 1.2],
+      ["Volkoren toast brood (Delhaize) 25g", "Brood", 263.0, 9.5, 41.0, 5.2, 6.5, 1.1],
+      ["Provital toast brood", "Brood", 261.0, 20.5, 27.0, 7.0, 4.0, 1.1],
+      ["Honey rings Delhaize", "Cornflakes", 379.0, 10.0, 74.0, 3.1, 7.5, 0.67],
+      ["Choco fillies cacao en hazelnoten Delhaize", "Cornflakes", 435.0, 8.4, 67.0, 14.0, 5.1, 0.65],
+      ["Kippengehakt delhaize", "Vlees", 155.0, 19.0, 0.0, 8.6, 0.0, 1.0],
+      ["Golden grahams", "Cornflakes", 378.0, 6.9, 76.8, 3.3, 6.5, 0.97],
+      ["Wrap Delhaize (40g/st)", "Deegwaren", 293.0, 9.2, 52.0, 4.4, 3.6, 0.88],
+      ["Capellini/Linguine Delhaize", "Deegwaren", 360.0, 13.0, 73.0, 1.3, 2.7, 0.01],
+      ["Udon noodles Suzi wan (150g)", "Deegwaren", 139.0, 5.1, 28.0, 0.0, 1.8, 0.28],
+      ["Wrap Delhaize (62g/st)", "Deegwaren", 293.0, 9.2, 52.0, 4.4, 3.6, 0.88],
+      ["Parelcouscous", "Deegwaren", 359.0, 11.9, 72.7, 1.6, 3.2, 0.01],
+      ["Protein+ Spaghetti barilla", "Deegwaren", 354.0, 20.0, 63.0, 1.7, 3.1, 0.0],
+      ["Protein+ penne rigate (Barilla)", "Deegwaren", 354.0, 20.0, 63.0, 1.7, 3.1, 0.0],
+      ["Protein wrap provital (62,5g)", "Deegwaren", 295.0, 18.0, 34.0, 7.9, 7.0, 0.74],
+      ["Aardappel (ongekookt)", "Deegwaren", 85.0, 2.0, 19.0, 0.1, 1.8, 0.0],
+      ["Cookie crisp Nestlé", "Cornflakes", 393.0, 6.7, 78.0, 5.2, 6.0, 0.66],
+      ["Cruesli protein pistachio pumpkin seeds", "Granola", 417.0, 23.0, 32.0, 18.0, 21.0, 0.2],
+      ["Bosto steamed rice basmati (200g)", "Deegwaren", 164.0, 4.0, 31.0, 2.4, 1.0, 0.2],
+      ["High protein spaghetti De Cecco", "Deegwaren", 340.0, 30.0, 45.0, 2.4, 7.2, 0.03],
+      ["Aardappel (gekookt)", "Deegwaren", 87.0, 2.0, 20.0, 0.1, 1.8, 0.0],
+      ["Woknoedels Conimex", "Deegwaren", 410.0, 10.0, 65.0, 12.0, 1.2, 0.6],
+      ["Basmati Rijst ongekookt", "Deegwaren", 354.0, 8.5, 78.0, 0.9, 1.2, 0.0],
+      ["Risotto", "Deegwaren", 360.0, 7.0, 80.0, 1.4, 2.0, 0.0],
+      ["HiPro Caramel pudding (200g)", "Dessert", 73.0, 10.2, 6.1, 0.8, 0.0, 0.4],
+      ["Confituurtaart (80g=1/12de) (schatting)", "Dessert", 380.0, 5.0, 46.0, 19.0, 1.5, 0.5],
+      ["Appeltaart in bladerdeeg (schatting)", "Dessert", 230.0, 3.3, 32.2, 11.5, 3.1, 0.24],
+      ["Pudding poeder", "Dessert", 350.0, 0.0, 83.0, 0.0, 0.0, 0.0],
+      ["Manna Carbonara saus", "Saus", 85.0, 4.1, 4.1, 5.5, 11.0, 1.0],
+      ["Zoete mais (95)", "Groente", 59.0, 2.1, 8.2, 1.6, 1.5, 0.0],
+      ["Hard boiled eggs (100g)", "Ei", 135.0, 13.0, 1.7, 8.3, 0.5, 0.29],
+      ["Eiwit (35g)", "Ei", 49.0, 10.5, 0.5, 0.1, 0.0, 0.0],
+      ["Ei (50g per ei)", "Ei", 143.0, 13.0, 1.0, 9.5, 0.0, 0.3],
+      ["Pindakaas crunch Pips and nut", "Extra", 594.0, 26.0, 12.0, 49.0, 7.4, 0.67],
+      ["Agavesiroop", "Extra", 320.0, 0.0, 80.0, 0.0, 5.8, 0.01],
+      ["Matinettes wit", "Extra", 570.0, 6.0, 55.0, 36.1, 0.0, 0.21],
+      ["Fior confituur aardbeien", "Extra", 155.0, 0.0, 37.0, 0.0, 2.6, 0.07],
+      ["Fior confituur abrikozen", "Extra", 155.0, 0.0, 38.0, 0.0, 2.5, 0.07],
+      ["Uglies gekke frietjes belviva", "Frieten", 151.0, 2.4, 23.0, 4.9, 2.8, 0.5],
+      ["Peer", "Fruit", 57.0, 0.4, 15.0, 0.1, 3.1, 0.0],
+      ["Mandarijn", "Fruit", 53.0, 0.7, 10.0, 0.0, 1.5, 0.0],
+      ["Blauwe bes", "Fruit", 57.0, 0.7, 14.0, 0.3, 2.4, 0.0],
+      ["Watermeloen", "Fruit", 30.0, 0.6, 8.0, 0.2, 0.4, 0.0],
+      ["Pruim", "Fruit", 46.0, 0.7, 11.4, 0.1, 1.3, 0.0],
+      ["Mango", "Fruit", 60.0, 0.8, 15.0, 0.4, 1.6, 0.0],
+      ["Kiwi", "Fruit", 61.0, 1.1, 15.0, 0.5, 3.0, 0.0],
+      ["Kersen", "Fruit", 63.0, 1.1, 16.0, 0.2, 2.1, 0.0],
+      ["Honingmeloen", "Fruit", 36.0, 0.5, 9.1, 0.1, 0.8, 0.0],
+      ["Galia-meloen", "Fruit", 34.0, 0.8, 8.2, 0.2, 0.9, 0.0],
+      ["Framboos", "Fruit", 52.0, 1.2, 12.0, 0.7, 6.5, 0.0],
+      ["Druiven", "Fruit", 69.0, 0.7, 18.0, 0.2, 0.9, 0.0],
+      ["Cantaloupe", "Fruit", 34.0, 0.8, 8.2, 0.2, 0.9, 0.0],
+      ["Appel", "Fruit", 52.0, 0.3, 14.0, 0.2, 2.4, 0.0],
+      ["Ananas", "Fruit", 50.0, 0.5, 13.0, 0.1, 1.4, 0.0],
+      ["Aardbei", "Fruit", 33.0, 0.7, 8.0, 0.3, 2.0, 0.0],
+      ["Banaan", "Fruit", 90.0, 1.1, 20.0, 0.3, 2.6, 0.0],
+      ["Appelmoes mousseline Delhaize", "Fruit", 55.0, 0.0, 13.0, 0.0, 1.6, 0.0],
+      ["Amandelmeel", "Graanproduct", 650.0, 25.0, 8.0, 55.0, 12.0, 0.0],
+      ["Havermeel", "Graanproduct", 372.0, 14.0, 59.0, 7.0, 10.0, 0.02],
+      ["Havermout", "Graanproduct", 367.0, 13.0, 58.0, 6.9, 9.9, 0.0],
+      ["Kellogs reep rode vruchten (26,5g)", "Graanproduct", 385.0, 6.0, 68.0, 7.7, 9.9, 0.58],
+      ["Bloem", "Graanproduct", 346.0, 10.0, 75.0, 1.5, 2.5, 0.0],
+      ["Granola Proteine Delhaize", "Granola", 476.0, 24.0, 32.0, 25.0, 14.0, 0.05],
+      ["Granola bosvruchten Delhaize (stevia)", "Granola", 390.0, 11.0, 53.0, 11.0, 21.0, 0.23],
+      ["Granola appel Delhaize (stevia)", "Granola", 389.0, 10.0, 54.0, 11.0, 20.0, 0.23],
+      ["Quaker golden syrup 2m oats (57g)", "Granola", 374.0, 13.0, 64.0, 5.7, 6.3, 0.43],
+      ["Muesli met rozijnen", "Granola", 370.0, 11.0, 70.0, 6.0, 10.0, 0.05],
+      ["Granola Protein Peanut butter (Holie's)", "Granola", 467.0, 20.0, 27.0, 28.0, 15.0, 0.01],
+      ["Granola protein crunch hazelnuts, almonds, seeds", "Granola", 438.0, 21.0, 29.0, 23.0, 17.0, 0.0],
+      ["Granola Chocolade hazelnoten Delhaize", "Granola", 400.0, 10.0, 51.0, 14.0, 21.0, 0.21],
+      ["Bamboo crunchy granola dark chocolate", "Granola", 425.0, 20.0, 43.0, 17.0, 10.0, 0.4],
+      ["Bamboo crunchy granola caramelized almonds", "Granola", 411.0, 20.0, 42.0, 16.0, 8.7, 0.5],
+      ["Wokgroenten Delhaize", "Groente", 35.0, 2.1, 4.4, 0.0, 2.7, 0.0],
+      ["Spinazie", "Groente", 23.0, 2.9, 3.6, 0.4, 2.2, 0.1],
+      ["Pompoen", "Groente", 50.0, 0.9, 9.0, 0.1, 2.0, 0.0],
+      ["Prei", "Groente", 35.0, 1.6, 6.5, 0.4, 2.6, 0.0],
+      ["Ratatouille in blik Delhaize (375g)", "Groente", 46.0, 1.0, 4.9, 2.1, 1.8, 0.84],
+      ["Zoete aardappel", "Groente", 86.0, 1.6, 20.0, 0.1, 3.0, 0.1],
+      ["Wortel", "Groente", 41.0, 0.9, 10.0, 0.2, 2.8, 0.1],
+      ["Pijpajuin", "Groente", 30.0, 1.8, 7.3, 0.2, 2.6, 0.0],
+      ["Komkommer", "Groente", 16.0, 0.7, 3.6, 0.1, 0.5, 0.0],
+      ["Kerstomaten", "Groente", 18.0, 0.9, 3.9, 0.2, 1.2, 0.0],
+      ["Courgette", "Groente", 17.0, 1.2, 3.1, 0.3, 1.0, 0.0],
+      ["Paprika oranje", "Groente", 30.0, 1.0, 6.3, 0.2, 1.1, 0.0],
+      ["Paprika groen", "Groente", 20.0, 0.9, 4.6, 0.2, 1.7, 0.0],
+      ["Paprika geel", "Groente", 27.0, 1.0, 6.0, 0.2, 0.9, 0.0],
+      ["Paprika (rood)", "Groente", 31.0, 1.0, 6.0, 0.3, 2.1, 0.0],
+      ["Herta | Pizzadeeg | dun en rond 265 gr", "Deegwaren", 288.0, 8.7, 49.0, 5.3, 1.0, 1.5],
+      ["Soubry | Pasta | Quick | Macaroni | Kort 375 gr", "Pasta", 349.0, 14.0, 68.0, 1.5, 3.5, 0.05],
+      ["Rana ravioli ricotta spinazie", "Pasta", 251.0, 11.0, 25.0, 11.0, 4.1, 1.1],
+      ["Champignons", "Groente", 22.0, 3.1, 3.3, 0.3, 1.0, 0.0],
+      ["Knoflook", "Groente", 149.0, 6.4, 33.0, 0.5, 2.1, 0.0],
+      ["Broccoli", "Groente", 34.0, 2.8, 7.0, 0.4, 2.6, 0.0],
+      ["Augurk", "Groente", 20.0, 0.2, 3.0, 0.0, 2.5, 1.0],
+      ["Ui", "Groente", 40.0, 1.1, 9.3, 0.1, 1.7, 0.0],
+      ["Tomaat", "Groente", 18.0, 0.9, 3.9, 0.2, 1.2, 0.0],
+      ["Boerenkool", "Groente", 49.0, 4.3, 10.0, 0.9, 3.6, 0.1],
+      ["Bloemkool", "Groente", 25.0, 1.9, 5.0, 0.3, 2.0, 0.0],
+      ["Avocado", "Groente", 160.0, 2.0, 9.0, 15.0, 7.0, 0.0],
+      ["Aubergine", "Groente", 25.0, 1.0, 6.0, 0.2, 3.0, 0.0],
+      ["Asperges", "Groente", 20.0, 2.2, 3.9, 0.1, 2.1, 0.0],
+      ["Grana padano", "Kaas", 398.0, 33.0, 0.0, 29.0, 0.0, 1.5],
+      ["Kaas oud gouda Delhaize", "Kaas", 436.0, 28.0, 0.0, 36.0, 0.0, 2.5],
+      ["Kaas jong belegen", "Kaas", 356.0, 25.0, 0.0, 28.0, 0.0, 1.8],
+      ["Gratin mix kaas Delhaize", "Kaas", 346.0, 26.0, 2.0, 26.0, 0.0, 1.3],
+      ["Garlan kruidenkaas", "Kaas", 267.0, 4.8, 3.1, 26.0, 0.0, 1.4],
+      ["Emmental Delhaize", "Kaas", 377.0, 27.0, 2.0, 29.0, 0.0, 0.5],
+      ["Delhaize cheddar", "Kaas", 274.0, 14.9, 4.0, 22.0, 0.0, 3.5],
+      ["Flandrien gerijpte kaas", "Kaas", 398.0, 28.0, 0.0, 31.0, 0.0, 1.9],
+      ["Boni smeerkaas", "Kaas", 244.0, 11.0, 6.0, 20.0, 0.0, 1.7],
+      ["Babybel (20g)", "Kaas", 295.0, 22.0, 0.0, 23.0, 0.0, 1.7],
+      ["Rijstwafel met zeezout Delhaize (7,2g)", "Koek", 392.0, 9.9, 79.0, 3.2, 4.0, 0.25],
+      ["Lotus speculoos", "Koek", 484.0, 4.9, 72.6, 19.0, 1.3, 0.92],
+      ["Room light Delhaize 7%", "Melkproduct", 98.0, 3.0, 5.4, 7.2, 0.0, 0.1],
+      ["Magere melk Delhaize", "Melkproduct", 33.0, 3.2, 4.8, 0.1, 0.0, 0.11],
+      ["Alpro soja vanille melk", "Melkproduct", 47.0, 3.0, 5.8, 1.8, 0.6, 0.09],
+      ["Alpro plant protein vanilla milk 50g", "Melkproduct", 67.0, 5.0, 4.8, 2.8, 0.9, 0.12],
+      ["Chiazaad", "Noten en zaden", 486.0, 17.0, 42.0, 31.0, 34.0, 0.0],
+      ["Zonnebloempitten", "Noten en zaden", 584.0, 21.0, 20.0, 51.0, 8.6, 0.0],
+      ["Walnoten", "Noten en zaden", 654.0, 15.0, 14.0, 65.0, 7.0, 0.0],
+      ["Pinda’s (ongezouten)", "Noten en zaden", 567.0, 26.0, 16.0, 49.0, 8.5, 0.0],
+      ["Notenmix", "Noten en zaden", 520.0, 19.3, 27.0, 35.0, 8.5, 0.1],
+      ["Lijnzaad", "Noten en zaden", 534.0, 18.0, 29.0, 42.0, 27.0, 0.0],
+      ["Hazelnoten", "Noten en zaden", 628.0, 15.0, 17.0, 61.0, 10.0, 0.0],
+      ["Cashewnoten", "Noten en zaden", 553.0, 18.0, 30.0, 44.0, 3.3, 0.0],
+      ["Amandelen", "Noten en zaden", 579.0, 21.0, 22.0, 50.0, 12.0, 0.0],
+      ["Sesamolie Delhaize", "Olie", 828.0, 0.0, 0.0, 92.0, 0.0, 0.0],
+      ["Zonnebloemolie", "Olie", 884.0, 0.0, 0.0, 100.0, 0.0, 0.0],
+      ["Olijfolie", "Olie", 884.0, 0.0, 0.0, 100.0, 0.0, 0.0],
+      ["Kokosolie", "Olie", 862.0, 0.0, 0.0, 100.0, 0.0, 0.0],
+      ["Spirelli Soubry", "Pasta", 349.0, 14.0, 68.0, 1.5, 3.5, 0.03],
+      ["Orzo", "Pasta", 360.0, 12.0, 73.0, 1.5, 3.5, 0.01],
+      ["Linzen (gekookt)", "Peulvruchten", 116.0, 9.0, 20.0, 0.4, 8.0, 0.0],
+      ["Kikkererwten (gek.)", "Peulvruchten", 164.0, 9.0, 27.0, 2.6, 7.6, 0.1],
+      ["Doperwten", "Peulvruchten", 81.0, 5.4, 14.0, 0.4, 5.1, 0.0],
+      ["XXL whey isolate zero", "Proteinepoeder", 353.0, 90.2, 1.7, 1.1, 1.2, 1.24],
+      ["XXL Nutrition Whey Delicious Vanilla", "Proteinepoeder", 384.7, 80.1, 5.9, 5.7, 1.5, 0.4],
+      ["Nxt Level Whey Protein Strawberry", "Proteinepoeder", 388.0, 77.0, 7.1, 6.0, 0.0, 0.4],
+      ["High protein delicious pancakes XXL (50g/portie)", "Proteinepoeder", 377.0, 35.2, 41.9, 7.9, 5.2, 2.4],
+      ["XXL Nutrition Whey Delicious Snickerdoodle", "Proteinepoeder", 397.0, 79.0, 4.9, 6.7, 0.4, 0.8],
+      ["XXL Nutrition Whey Delicious Speculoos", "Proteinepoeder", 397.6, 74.9, 9.8, 6.2, 1.4, 0.3],
+      ["Protein iced coffee caramel", "Proteinepoeder", 374.0, 74.4, 9.6, 4.8, 2.9, 0.41],
+      ["Peanut butter powder", "Proteinepoeder", 386.0, 46.6, 16.2, 11.7, 14.7, 2.0],
+      ["HiPro caramel reep (45g)", "Proteinereep", 362.0, 34.0, 32.0, 15.0, 9.5, 0.38],
+      ["HiPro banana peanut reep (45g)", "Proteinereep", 360.0, 34.0, 31.0, 14.0, 9.5, 0.38],
+      ["XXL crunchy stracciatella (60g)", "Proteinereep", 385.0, 37.0, 27.0, 11.0, 13.0, 0.3],
+      ["XXL crunchy salted caramel bar (60g)", "Proteinereep", 370.0, 31.0, 32.0, 9.8, 15.0, 0.74],
+      ["XXL crunchy peanut butter crunch (60g)", "Proteinereep", 401.3, 35.9, 26.1, 13.6, 13.5, 0.29],
+      ["XXL crunchy cookies & cream (60g)", "Proteinereep", 362.0, 33.4, 37.8, 13.5, 3.6, 0.85],
+      ["XXL crunchy coconut (60g)", "Proteinereep", 369.0, 35.0, 30.0, 8.5, 15.0, 0.29],
+      ["XXL crunchy celebration cake (60g)", "Proteinereep", 367.0, 33.0, 32.0, 8.4, 14.0, 0.28],
+      ["Protein bar krokante witte chocolade lidl (45g)", "Proteinereep", 368.0, 50.0, 26.7, 10.6, 0.0, 1.0],
+      ["N'Joy Peanut butter caramel (55g)", "Proteinereep", 396.0, 36.0, 30.0, 18.0, 2.7, 0.44],
+      ["N'Joy cookies&cream (55g)", "Proteinereep", 375.0, 36.0, 34.0, 14.0, 3.1, 0.44],
+      ["M&S Salted caramel (55g)", "Proteinereep", 374.0, 38.1, 31.4, 13.9, 5.7, 0.78],
+      ["M&S Raspberry & Vanilla (55g)", "Proteinereep", 359.0, 36.7, 30.8, 13.2, 5.5, 0.23],
+      ["M&S Peanut butter (55g)", "Proteinereep", 387.0, 37.2, 28.2, 16.9, 3.4, 0.64],
+      ["M&S Cookies & cream (55g)", "Proteinereep", 365.0, 38.0, 30.3, 13.7, 5.2, 0.23],
+      ["Grenade white chocolate cookie (60g)", "Proteinereep", 358.0, 38.0, 30.0, 14.0, 3.9, 0.42],
+      ["Crunchy protein bar cookies & cream xxl (60g)", "Proteinereep", 362.0, 33.4, 37.8, 13.5, 3.6, 0.85],
+      ["Barebells Protein Bar hazelnut&nougat (55g)", "Proteinereep", 374.0, 36.0, 29.0, 16.0, 5.3, 0.2],
+      ["Barebells Protein Bar Cookies & Cream (55g)", "Proteinereep", 353.0, 37.0, 31.0, 12.0, 5.0, 0.32],
+      ["Barebells Protein Bar caramel cashew (55g)", "Proteinereep", 367.0, 36.0, 30.0, 15.0, 5.1, 0.28],
+      ["Barbells White chocolate almond protein bar (55g)", "Proteinereep", 364.0, 36.0, 29.0, 15.0, 7.0, 0.46],
+      ["Proteine Water blueberry Nxt level (300ml)", "Proteinewater", 21.0, 5.0, 0.0, 0.0, 0.0, 0.0],
+      ["Woksaus Kikkoman", "Saus", 180.0, 4.6, 36.0, 0.0, 0.0, 10.5],
+      ["Woksaus teriyaki zoet", "Saus", 220.0, 3.1, 50.0, 0.0, 0.0, 4.4],
+      ["Mosterd Amora", "Saus", 144.0, 7.6, 2.6, 10.0, 3.8, 4.9],
+      ["Rode tapenade", "Saus", 325.0, 3.6, 8.2, 30.0, 0.0, 1.0],
+      ["Pepersaus", "Saus", 259.0, 2.1, 3.8, 25.7, 0.0, 1.3],
+      ["Mayonaise light d&l", "Saus", 138.0, 0.9, 12.0, 9.7, 0.0, 1.9],
+      ["Maïzena express poeder", "Saus", 369.0, 0.6, 90.0, 0.1, 0.2, 0.01],
+      ["Bieslook vinaigrette", "Saus", 226.0, 0.4, 8.6, 21.0, 0.6, 2.5],
+      ["KitKat cereal", "Cornflakes", 420.0, 7.9, 69.0, 10.9, 6.5, 0.37],
+      ["Basilico Delhaize (500g)", "Saus", 61.0, 1.8, 6.0, 2.9, 1.6, 1.0],
+      ["American burger sauce Heinz", "Saus", 375.0, 1.0, 12.0, 36.0, 0.0, 2.1],
+      ["XXL High protein vanilla flavour drink 398 ml", "Shake", 66.0, 10.5, 5.5, 0.2, 0.0, 0.15],
+      ["XXL Fitdrink vanilla (330ml)", "Shake", 61.0, 10.0, 3.5, 0.8, 0.0, 0.1],
+      ["XXL Fitdrink strawberry (330ml)", "Shake", 61.0, 10.0, 3.5, 0.8, 0.0, 0.1],
+      ["Delhaize protein vanille drinkyoghurt (250ml)", "Shake", 57.0, 8.0, 5.7, 0.5, 0.5, 0.18],
+      ["Delhaize protein strawberry drinkyoghurt (250ml)", "Shake", 58.0, 7.8, 6.1, 0.5, 0.5, 0.2],
+      ["Delhaize protein mango drinkyoghurt (250ml)", "Shake", 54.0, 8.1, 4.8, 0.5, 0.5, 0.18],
+      ["Kinder bueno mini (5,5g)", "Snack", 572.0, 8.6, 49.5, 37.3, 0.0, 0.27],
+      ["Callebout chocolade pellets", "Snack", 550.0, 5.1, 45.0, 28.0, 0.0, 0.1],
+      ["Denappels Delhaize", "Snacks", 184.0, 2.2, 24.0, 7.0, 2.9, 1.0],
+      ["XXL protein chips paprika (50g)", "Snacks", 362.0, 40.0, 19.6, 10.2, 15.9, 3.2],
+      ["Bugles nacho cheese chips", "Snacks", 519.0, 5.8, 55.0, 31.0, 1.0, 1.5],
+      ["XXL protein chips naturel (50g)", "Snacks", 361.0, 40.0, 16.0, 10.2, 22.5, 4.0],
+      ["XXL protein chips cheesy onion (50g)", "Snacks", 359.0, 44.8, 14.5, 10.0, 16.0, 3.0],
+      ["Viandel 90 g", "Snacks", 225.0, 9.0, 12.0, 16.0, 0.9, 1.7],
+      ["Sweet chili tortilla chips Delhaize", "Snacks", 472.0, 6.6, 64.0, 20.0, 4.0, 1.2],
+      ["Popcorn microwave sweet", "Snacks", 439.0, 9.0, 58.0, 17.0, 9.0, 0.0],
+      ["Pizza margarita versfrigo Delhaize (420g)", "Snacks", 241.0, 9.2, 25.0, 11.0, 1.5, 0.8],
+      ["Naturel tortilla chips Delhaize", "Snacks", 472.0, 6.6, 64.0, 20.0, 4.0, 0.9],
+      ["Mini oven frikandel mora (20g)", "Snacks", 231.0, 14.0, 8.2, 16.0, 1.1, 1.9],
+      ["Kipfingers mora (12g)", "Snacks", 301.0, 13.0, 17.0, 20.0, 1.5, 1.5],
+      ["Kibbeling Delhaize (32)", "Snacks", 195.0, 7.7, 16.0, 11.0, 0.5, 1.4],
+      ["Golden oreo (11g/koekje)", "Snacks", 484.0, 5.2, 69.0, 20.0, 1.7, 0.78],
+      ["Frikandel 85 g", "Snacks", 185.0, 8.5, 6.5, 14.5, 0.4, 1.5],
+      ["Frietjes uit frituur gemiddelde", "Snacks", 312.0, 3.4, 41.0, 15.0, 3.8, 0.6],
+      ["Dr Oetker mini pizza formaggi (100g)", "Snacks", 250.0, 11.0, 33.0, 7.9, 1.6, 0.93],
+      ["Cheese dip mexico Delhaize", "Snacks", 133.0, 3.5, 7.0, 10.0, 0.0, 1.8],
+      ["Bicky cheese 2 kaas geen saus (100=1stuk)", "Snacks", 648.5, 25.75, 61.0, 33.5, 3.0, 3.38],
+      ["Bicky cheese 1 kaas geen saus (100=1stuk)", "Snacks", 580.0, 22.0, 60.0, 28.0, 3.0, 2.5],
+      ["Suiker", "Suiker", 400.0, 0.0, 100.0, 0.0, 0.0, 0.0],
+      ["Wilde roze zalm (blik - 120g uitgelekt)", "Vis", 105.0, 20.0, 0.0, 2.8, 0.5, 1.1],
+      ["Zeevruchtencocktail", "Vis", 80.0, 14.0, 1.3, 1.9, 0.0, 1.4],
+      ["Zalm (vers)", "Vis", 208.0, 20.0, 0.0, 13.0, 0.0, 0.1],
+      ["Tonijn (vers)", "Vis", 132.0, 28.0, 0.0, 1.0, 0.0, 0.1],
+      ["Tonijn natuur in blik (Delhaize) 150g", "Vis", 113.0, 26.0, 0.0, 1.2, 0.0, 0.87],
+      ["N'Joy Strawberry Cheesecake (55g)", "Proteinereep", 380.0, 37.0, 29.0, 16.0, 4.7, 0.49],
+      ["Scampi met look versfrigo Delhaize (185g)", "Vis", 116.0, 14.0, 1.2, 6.1, 0.5, 1.5],
+      ["Rivierkreeftjes boni", "Vis", 91.0, 20.0, 0.0, 1.2, 0.0, 1.8],
+      ["Kabeljauw", "Vis", 82.0, 18.0, 0.0, 0.7, 0.0, 0.1],
+      ["Cruesli nuts zero sugar added", "Granola", 434.0, 8.3, 42.0, 21.0, 24.0, 0.12],
+      ["Scampi Delhaize", "Vis", 71.0, 15.0, 0.4, 1.0, 0.0, 1.2],
+      ["Gemarineerde garnalen met knoflook-citroen delhaize", "Vis", 127.0, 15.6, 0.6, 7.0, 0.0, 1.62],
+      ["Garnalen in look (Delhaize)", "Vis", 78.0, 15.0, 2.4, 0.7, 1.2, 1.3],
+      ["Garnalen in diabolosaus", "Vis", 69.0, 8.1, 1.8, 3.1, 0.6, 1.5],
+      ["Garnalen", "Vis", 99.0, 24.0, 0.2, 1.0, 0.0, 0.4],
+      ["Gerookte zalm", "Vis", 193.0, 19.0, 0.5, 13.0, 0.5, 3.0],
+      ["Baconreepjes Delhaize", "Vlees", 131.0, 21.0, 1.0, 5.0, 0.0, 4.0],
+      ["Chicken tenders boni (40g)", "Vlees", 228.0, 16.0, 18.0, 10.0, 1.1, 1.4],
+      ["Wagyu burger (130g)", "Vlees", 163.0, 18.0, 2.1, 9.2, 0.6, 1.6],
+      ["Vegetarische gyros Delhaize", "Vlees", 163.0, 13.0, 5.5, 8.6, 5.6, 1.3],
+      ["Varkens-rundsburgerbereiding met plant. Eiwit (Delhaize)", "Vlees", 185.0, 17.0, 0.0, 13.0, 0.0, 1.4],
+      ["Rundergehakt – normaal (20% vet)", "Vlees", 250.0, 19.0, 0.0, 20.0, 0.0, 0.1],
+      ["Kalfsgehakt (10–12% vet)", "Vlees", 175.0, 20.0, 0.0, 11.0, 0.0, 0.1],
+      ["Ontvette gekookte ham", "Vlees", 104.0, 21.0, 0.6, 2.0, 0.0, 1.5],
+      ["Kippengehakt (10% vet)", "Vlees", 170.0, 20.0, 0.0, 9.0, 0.0, 0.1],
+      ["Kip rauw", "Vlees", 110.0, 23.0, 0.0, 1.8, 0.0, 0.09],
+      ["Half-om-half gehakt (rund + varken, ±20% vet)", "Vlees", 260.0, 18.0, 0.0, 21.0, 0.0, 0.1],
+      ["Prosciutto di parma ham", "Vlees", 245.0, 27.0, 0.5, 15.0, 0.0, 4.6],
+      ["Cruesli naturel zero sugar added", "Granola", 421.0, 7.5, 48.0, 17.0, 24.0, 0.12],
+      ["Groene pesto", "Extra", 365.0, 4.1, 4.8, 36.0, 2.6, 1.9],
+      ["Butternut", "Groente", 36.0, 1.1, 7.0, 0.0, 1.0, 0.0],
+      ["Delhaize cottage cheese", "Yoghurt", 92.0, 12.0, 2.8, 3.5, 0.0, 0.6],
+      ["Danone Skyr naturel high protein 0% vet", "Yoghurt", 51.0, 9.0, 3.4, 0.1, 0.0, 0.09],
+      ["Greek yoghurt 2% Delhaize", "Yoghurt", 57.0, 5.1, 4.7, 2.0, 0.0, 0.1],
+      ["Skyr Danone Fraise (145g)", "Yoghurt", 69.0, 7.7, 9.3, 0.1, 0.0, 0.08],
+      ["Melkunie 20g protein blueberry quark (200g)", "Yoghurt", 71.0, 10.0, 6.4, 0.2, 0.0, 0.11],
+      ["Skyr Vanille Arla", "Yoghurt", 73.0, 8.6, 8.6, 0.0, 0.0, 0.12],
+      ["Skyr Danone Perzik (145g)", "Yoghurt", 71.0, 7.9, 9.5, 0.1, 0.0, 0.08],
+      ["Melkunie 20g protein crème brûlée (200g)", "Yoghurt", 73.0, 10.0, 7.7, 1.5, 0.0, 0.16],
+      ["Skyr Aardbei Arla", "Yoghurt", 68.0, 8.5, 7.5, 0.0, 0.0, 0.12],
+      ["Nestle Lindahls Protein+ Stracciatella (160g)", "Yoghurt", 63.0, 10.1, 4.1, 0.6, 0.1, 0.12],
+      ["Nestle Lindahls Protein+ Framboise (160g)", "Yoghurt", 59.0, 10.0, 4.1, 0.2, 0.0, 0.12],
+      ["Melkunie 20g protein strawberry quark (200g)", "Yoghurt", 71.0, 10.0, 5.6, 0.6, 0.0, 0.11],
+      ["M&S Vanilla yoghurt & granola 24p (185g)", "Yoghurt", 125.0, 13.1, 9.4, 3.7, 0.7, 0.05],
+      ["M&S Strawberry yoghurt & granola 24p (185g)", "Yoghurt", 120.0, 13.2, 9.7, 3.0, 0.9, 0.05],
+      ["Lindahls protein cottage cheese", "Yoghurt", 71.0, 14.0, 2.5, 0.5, 0.0, 0.65],
+      ["Isey skyr stracciatella mousse (125g)", "Yoghurt", 74.0, 8.4, 3.4, 2.9, 0.0, 0.13],
+      ["Isey skyr lemon cheesecake (170g)", "Yoghurt", 59.0, 9.5, 4.8, 0.2, 0.0, 0.2],
+      ["Isey skyr lactose free vanille", "Yoghurt", 55.0, 9.7, 3.6, 0.2, 0.0, 0.13],
+      ["Isey skyr lactose free fraise chocolat", "Yoghurt", 85.0, 8.5, 4.3, 3.7, 0.0, 0.09],
+      ["Isey skyr crème brûlée (170g)", "Yoghurt", 77.0, 9.5, 4.0, 2.4, 0.0, 0.14],
+      ["Isey skyr cherry dark chocolate (125g)", "Yoghurt", 84.0, 8.5, 5.0, 3.2, 0.0, 0.14],
+      ["Isey skyr baked apples (170g)", "Yoghurt", 54.0, 8.9, 4.1, 0.2, 0.0, 0.15],
+      ["HiPro25g protein banaan pouch (200g)", "Yoghurt", 70.0, 12.4, 4.0, 0.4, 0.0, 0.12],
+      ["High protein vanilla platte kaas boni (200g)", "Yoghurt", 79.0, 10.0, 9.6, 0.0, 0.0, 0.1],
+      ["HiPRO Vanilla (160g)", "Yoghurt", 53.0, 9.4, 3.6, 0.1, 0.0, 0.09],
+      ["HiPRO Strawberry (160g)", "Yoghurt", 54.0, 9.4, 3.9, 0.1, 0.0, 0.09],
+      ["HiPRO Blueberry (160g)", "Yoghurt", 53.0, 9.3, 3.6, 0.1, 0.0, 0.09],
+      ["HiPRO Stracciatella (160g)", "Yoghurt", 57.0, 9.4, 3.6, 0.5, 0.0, 0.09],
+      ["HiPro banaan pindakaas (160g)", "Yoghurt", 56.0, 9.4, 4.4, 0.1, 0.0, 0.09],
+      ["HiPro 25g protein rode vruchten pouch (200g)", "Yoghurt", 66.0, 12.4, 3.6, 0.4, 0.0, 0.12],
+      ["GetPRO Vanille (160g)", "Yoghurt", 53.0, 9.4, 3.6, 0.1, 0.0, 0.1],
+      ["Fuel toffee flavour yoghurt (173g)", "Yoghurt", 153.0, 12.3, 16.4, 3.9, 1.5, 0.16],
+      ["Delhaize Protein Perzik & passievrucht (200g)", "Yoghurt", 60.0, 10.0, 4.1, 0.5, 0.0, 0.2],
+      ["Delhaize Protein Framboos (200g)", "Yoghurt", 58.0, 9.5, 4.3, 0.5, 0.0, 0.2],
+      ["Dairly cottage cheese", "Yoghurt", 90.0, 12.0, 1.6, 4.0, 0.0, 0.78],
+      ["Greek style natuur Delhaize 0%", "Yoghurt", 42.0, 5.2, 4.9, 0.1, 0.0, 0.1],
+      ["Arla Strawberry 0% fat (200g)", "Yoghurt", 72.0, 10.0, 6.6, 0.2, 0.0, 0.12]
+    ];
+
+    const ALL_DEFAULT_PRODUCTS = EXCEL_PRODUCTS_286.map((item, idx) => ({
+      id: `excel_${idx + 1}`,
+      name: item[0],
+      category: item[1],
+      kcal: item[2],
+      protein: item[3],
+      carbs: item[4],
+      fat: item[5],
+      fiber: item[6],
+      salt: item[7],
+      isCustom: false
+    }));
 
     const EXERCISES_48 = [
       "Bench Press (Barbell)", "Incline Bench Press (Dumbbell)", "Chest Fly (Machine/Cable)", "Push-ups", "Dips",
@@ -2132,9 +2447,6 @@
         lblPrepMealName: t.prepMealNameLabel,
         lblAddIngredientToPrep: t.addIngredientToPrepLabel,
         lblPrepIngredientsHeading: t.prepIngredientsHeading,
-        lblPrepCalcMode: t.prepCalcModeLabel,
-        btnPrepModeTotal: t.prepModeTotal,
-        btnPrepModePer100g: t.prepModePer100g,
         lblPrepTotalMacrosTitle: t.prepTotalMacrosTitle,
         btnCancelPrepBuilder: t.cancel,
         btnSavePrepBuilder: t.save,
@@ -2143,6 +2455,7 @@
         lblStoreLocation: t.storeLocation,
         optStoreFridge: t.locFridge,
         optStoreFreezer: t.locFreezer,
+        optStorePantry: t.locPantry,
         btnConfirmStorePrep: t.save,
         lblProdName: t.prodNameLabel,
         lblProdCategory: t.prodCatLabel,
@@ -2190,14 +2503,21 @@
         btnImportBackup: t.importBackup,
         btnSettingsCancel: t.cancel,
         btnSettingsSave: t.save,
-        lblFridgeTitle: t.fridgeTitle,
-        lblFridgeSub: t.fridgeSub,
-        btnAddFridge: t.addFridgeBtn,
+        lblFridgeOnlyTitle: t.fridgeOnlyTitle,
+        lblFridgeOnlySub: t.fridgeOnlySub,
+        btnAddFridgeItem: t.addStockItemBtn,
+        lblFreezerOnlyTitle: t.freezerOnlyTitle,
+        lblFreezerOnlySub: t.freezerOnlySub,
+        btnAddFreezerItem: t.addStockItemBtn,
+        lblPantryOnlyTitle: t.pantryOnlyTitle,
+        lblPantryOnlySub: t.pantryOnlySub,
+        btnAddPantryItem: t.addStockItemBtn,
         addFridgeTitle: t.addFridgeTitle,
         lblFridgeGrams: t.fridgeGrams,
         lblFridgeLocation: t.fridgeLocation,
         optLocFridge: t.locFridge,
         optLocFreezer: t.locFreezer,
+        optLocPantry: t.locPantry,
         btnSaveFridge: t.save,
         lblWorkoutRoutinesTitle: t.workoutRoutinesTitle,
         lblWorkoutRoutinesSub: t.workoutRoutinesSub,
@@ -2211,10 +2531,6 @@
         lblSportSub: t.sportSub,
         btnLogWorkout: t.logWorkoutBtn,
         lblExerciseSelect: t.exerciseSelect,
-        lblCardioDetailsTitle: t.cardioDetailsTitle,
-        lblWorkoutDuration: t.workoutDurationLabel,
-        lblWorkoutSpeed: t.workoutSpeedLabel,
-        lblWorkoutKcal: t.workoutKcalLabel,
         lblIntervalBuilder: t.intervalBuilder,
         lblIntRounds: t.intRounds,
         lblIntWork: t.intWork,
@@ -2725,31 +3041,20 @@
         },
 
         fridge: () => {
-          const allStock = userData.fridge.filter(i => (i.kind === "mealprep" ? Number(i.portions || 0) > 0 : Number(i.grams || 0) > 0));
+          const prepStock = userData.fridge.filter(i => i.kind === "mealprep");
           return `
-            <section onclick="switchTab('fridge')" class="bg-white rounded-3xl p-4 card-shadow border border-slate-100 space-y-2.5 cursor-pointer hover:border-teal-200 transition">
-              <div class="flex items-center justify-between gap-2">
+            <section onclick="switchTab('fridge')" class="bg-white rounded-3xl p-4 card-shadow border border-slate-100 space-y-2 cursor-pointer">
+              <div class="flex items-center justify-between">
                 <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">🍱 ${t.widgetFridgeTitle}</span>
-                <button
-                  type="button"
-                  onclick="event.stopPropagation(); openAddFoodModal(null, 'fridge');"
-                  class="px-2.5 py-1 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold shadow-2xs shrink-0"
-                >+ ${t.navDiary}</button>
+                <span class="text-xs font-bold text-teal-600">${prepStock.reduce((s, x) => s + Number(x.portions || 0), 0)} ${t.portionsUnit}</span>
               </div>
-              ${allStock.length === 0
+              ${prepStock.length === 0
                 ? `<p class="text-xs text-slate-500">${t.emptyFridge}</p>`
-                : `<div class="flex flex-wrap gap-1.5">${allStock.map(item => {
-                    const isPrep = item.kind === "mealprep";
-                    const qtyBadge = isPrep ? `${item.portions}x` : `${item.grams}g`;
-                    const chipStyle = isPrep
-                      ? "bg-amber-50 border-amber-200 text-amber-900"
-                      : "bg-sky-50 border-sky-200 text-sky-900";
-                    return `
-                      <span class="px-2.5 py-1 rounded-xl border text-[11px] font-bold ${chipStyle}">
-                        ${item.location === "freezer" ? "❄️" : "🧊"} ${isPrep ? "🍱 " : ""}${item.name}: <strong>${qtyBadge}</strong>
-                      </span>
-                    `;
-                  }).join("")}</div>`
+                : `<div class="flex flex-wrap gap-1.5">${prepStock.map(p => `
+                    <span class="px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
+                      ${p.location === "freezer" ? "❄️" : "🧊"} ${p.name}: <strong>${p.portions}x</strong>
+                    </span>
+                  `).join("")}</div>`
               }
             </section>
           `;
@@ -2769,14 +3074,7 @@
                 >${t.logWorkoutBtn}</button>
               </div>
               ${hasWorkouts
-                ? `<div class="space-y-1">${lastW.map(wk => {
-                    const extra = [];
-                    if (wk.durationMin) extra.push(`${wk.durationMin}m`);
-                    if (wk.speedKmh) extra.push(`${wk.speedKmh}km/u`);
-                    if (wk.kcalBurned) extra.push(`${wk.kcalBurned} kcal`);
-                    const extraTxt = extra.length ? ` • ${extra.join(" / ")}` : "";
-                    return `<div class="text-xs text-slate-700 font-semibold">• ${wk.date}: <strong>${wk.exercise}</strong> (${formatWorkoutSetsSummary(wk)}${extraTxt})</div>`;
-                  }).join("")}</div>`
+                ? `<div class="space-y-1">${lastW.map(wk => `<div class="text-xs text-slate-700 font-semibold">• ${wk.date}: <strong>${wk.exercise}</strong> (${formatWorkoutSetsSummary(wk)})</div>`).join("")}</div>`
                 : `<p class="text-xs text-slate-400 italic">${currentLang === "nl" ? "Nog geen trainingen of PR's gelogd. Klik hierboven om een oefening of workout toe te voegen." : "No workouts or PRs logged yet. Click above to add an exercise or workout."}</p>`
               }
             </section>
@@ -2792,6 +3090,18 @@
       });
 
       container.innerHTML = blocks.join("");
+    }
+
+    function getLocationIcon(loc) {
+      if (loc === "freezer") return "❄️";
+      if (loc === "pantry") return "🗄️";
+      return "🧊";
+    }
+    function getLocationLabel(loc) {
+      const t = I18N[currentLang];
+      if (loc === "freezer") return t.locFreezer;
+      if (loc === "pantry") return t.locPantry;
+      return t.locFridge;
     }
 
     // ==================== 10. DIARY & MACROS ====================
@@ -2843,7 +3153,7 @@
                 ? `${item.portions || 1} ${t.portionsUnit}`
                 : `${item.grams}g`;
               const locBadge = item.deductedFromStock
-                ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-bold">${item.deductedLocation === "freezer" ? "❄️" : "🧊"}</span>`
+                ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-bold">${getLocationIcon(item.deductedLocation)}</span>`
                 : "";
               return `
                 <div class="flex items-center justify-between py-2 border-t border-slate-100 text-xs gap-2">
@@ -2977,7 +3287,7 @@
       return Math.min(slots.length - 1, Math.floor(ratio * slots.length));
     }
 
-    window.openAddFoodModal = function (slotIdx, initialMode = null) {
+    window.openAddFoodModal = function (slotIdx) {
       const resolvedIdx = (slotIdx === null || slotIdx === undefined) ? suggestMealSlotIndexByTime() : Number(slotIdx);
       activeMealSlotIndex = Math.max(0, Math.min(userData.mealSlots.length - 1, resolvedIdx));
       selectedFoodForMeal = null;
@@ -2987,13 +3297,10 @@
         `<option value="${i}" ${i === activeMealSlotIndex ? "selected" : ""}>${name}</option>`
       ).join("");
 
-      const hasAvailableStock = userData.fridge.some(f => (f.kind === "mealprep" ? Number(f.portions || 0) > 0 : Number(f.grams || 0) > 0));
-      const modeToOpen = initialMode || (hasAvailableStock ? "mealpreps" : "products");
-
       document.getElementById("selectedFoodBox").classList.add("hidden");
       document.getElementById("mealFoodSearch").value = "";
       populateCategoryDropdowns();
-      setAddFoodSource(modeToOpen);
+      setAddFoodSource("products");
       document.getElementById("addFoodModal").classList.remove("hidden");
     };
 
@@ -3001,10 +3308,6 @@
       addFoodSourceMode = mode;
       selectedFoodForMeal = null;
       document.getElementById("selectedFoodBox").classList.add("hidden");
-
-      const t = I18N[currentLang];
-      document.getElementById("btnSourceMealPreps").textContent = currentLang === "nl" ? "🧊 Frigo & Diepvries" : "🧊 Fridge & Freezer";
-      document.getElementById("btnSourceProducts").textContent = t.sourceProductsTab;
 
       document.getElementById("btnSourceProducts").className = mode === "products"
         ? "py-2 rounded-xl text-xs font-extrabold bg-white text-teal-700 shadow-2xs"
@@ -3022,80 +3325,40 @@
       const listEl = document.getElementById("mealFoodPickerList");
 
       if (addFoodSourceMode === "mealpreps") {
-        // Show ONLY items that actually have available stock (> 0 portions or > 0 grams) in fridge or freezer!
-        const availablePrepItems = [];
-        userData.mealPreps.forEach(mp => {
+        if (userData.mealPreps.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center">${t.emptyMealPreps}</p>`;
+          return;
+        }
+        listEl.innerHTML = userData.mealPreps.map(mp => {
           const fridgeQty = userData.fridge
             .filter(f => f.kind === "mealprep" && f.mealPrepId === mp.id && f.location === "fridge")
             .reduce((s, x) => s + Number(x.portions || 0), 0);
           const freezerQty = userData.fridge
             .filter(f => f.kind === "mealprep" && f.mealPrepId === mp.id && f.location === "freezer")
             .reduce((s, x) => s + Number(x.portions || 0), 0);
-          if (fridgeQty > 0 || freezerQty > 0) {
-            availablePrepItems.push({ mp, fridgeQty, freezerQty });
-          }
-        });
-
-        const availableRawItems = [];
-        const rawGrouped = new Map();
-        userData.fridge.forEach(f => {
-          if (f.kind !== "mealprep" && f.productId && Number(f.grams || 0) > 0) {
-            const p = productsMap.get(f.productId);
-            if (!p) return;
-            if (!rawGrouped.has(p.id)) rawGrouped.set(p.id, { prod: p, fridgeG: 0, freezerG: 0 });
-            const entry = rawGrouped.get(p.id);
-            if (f.location === "freezer") entry.freezerG += Number(f.grams || 0);
-            else entry.fridgeG += Number(f.grams || 0);
-          }
-        });
-        rawGrouped.forEach(v => availableRawItems.push(v));
-
-        if (availablePrepItems.length === 0 && availableRawItems.length === 0) {
-          listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center">${t.fridgeEmptyPickerHint}</p>`;
-          return;
-        }
-
-        const prepCards = availablePrepItems.map(({ mp, fridgeQty, freezerQty }) => {
-          const unitInfo = mp.calcMode === "per100g" ? (currentLang === "nl" ? "per 100g" : "per 100g") : (currentLang === "nl" ? "per portie" : "per portion");
+          const pantryQty = userData.fridge
+            .filter(f => f.kind === "mealprep" && f.mealPrepId === mp.id && f.location === "pantry")
+            .reduce((s, x) => s + Number(x.portions || 0), 0);
           return `
             <button onclick="selectMealPrepForDiary('${mp.id}')" class="w-full text-left p-3 rounded-2xl border border-amber-200/80 hover:border-amber-400 bg-amber-50/50 transition flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="font-extrabold text-xs text-slate-900 truncate">🍱 ${mp.name} <span class="text-[10px] font-bold text-amber-700">(${unitInfo})</span></div>
+                <div class="font-extrabold text-xs text-slate-900 truncate">🍱 ${mp.name}</div>
                 <div class="text-[11px] text-slate-600">${Math.round(mp.kcal)} kcal • P ${mp.protein.toFixed(1)}g • C ${mp.carbs.toFixed(1)}g • F ${mp.fat.toFixed(1)}g</div>
               </div>
-              <div class="flex flex-col items-end gap-0.5 shrink-0">
-                ${fridgeQty > 0 ? `<span class="px-2 py-0.5 rounded bg-white border border-amber-200 text-[10px] font-extrabold text-teal-800">🧊 ${fridgeQty}x</span>` : ""}
-                ${freezerQty > 0 ? `<span class="px-2 py-0.5 rounded bg-white border border-sky-200 text-[10px] font-extrabold text-sky-800">❄️ ${freezerQty}x</span>` : ""}
+              <div class="flex flex-wrap justify-end gap-1 shrink-0 max-w-[130px]">
+                <span class="px-1.5 py-0.5 rounded bg-white border border-teal-200 text-[10px] font-extrabold text-teal-800">🧊 ${fridgeQty}</span>
+                <span class="px-1.5 py-0.5 rounded bg-white border border-sky-200 text-[10px] font-extrabold text-sky-800">❄️ ${freezerQty}</span>
+                <span class="px-1.5 py-0.5 rounded bg-white border border-amber-300 text-[10px] font-extrabold text-amber-900">🗄️ ${pantryQty}</span>
               </div>
             </button>
           `;
         }).join("");
-
-        const rawCards = availableRawItems.map(({ prod, fridgeG, freezerG }) => `
-          <button onclick="selectProductForMeal('${prod.id}')" class="w-full text-left p-3 rounded-2xl border border-sky-200/80 hover:border-sky-400 bg-sky-50/40 transition flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="font-extrabold text-xs text-slate-900 truncate">${prod.name}</div>
-              <div class="text-[11px] text-slate-600">${prod.kcal} kcal / 100g • P ${prod.protein}g • C ${prod.carbs}g • F ${prod.fat}g</div>
-            </div>
-            <div class="flex flex-col items-end gap-0.5 shrink-0">
-              ${fridgeG > 0 ? `<span class="px-2 py-0.5 rounded bg-white border border-teal-200 text-[10px] font-extrabold text-teal-800">🧊 ${fridgeG}g</span>` : ""}
-              ${freezerG > 0 ? `<span class="px-2 py-0.5 rounded bg-white border border-sky-200 text-[10px] font-extrabold text-sky-800">❄️ ${freezerG}g</span>` : ""}
-            </div>
-          </button>
-        `).join("");
-
-        listEl.innerHTML = `<p class="text-[11px] text-slate-500 font-semibold px-1">${t.fridgeAvailableOnlyHint}</p>` + prepCards + rawCards;
         return;
       }
 
       const q = (document.getElementById("mealFoodSearch").value || "").toLowerCase().trim();
       const cat = document.getElementById("mealFoodCatFilter").value;
-      const allProds = Array.from(productsMap.values());
-      if (allProds.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center">${t.noProductsYetHint}</p>`;
-        return;
-      }
-      const list = allProds.filter(p => {
+      const list = Array.from(productsMap.values()).filter(p => {
         const matchQ = !q || p.name.toLowerCase().includes(q);
         const matchC = !cat || p.category === cat;
         return matchQ && matchC;
@@ -3119,6 +3382,7 @@
 
       let fridgeAvail = 0;
       let freezerAvail = 0;
+      let pantryAvail = 0;
 
       if (isPrep) {
         fridgeAvail = userData.fridge
@@ -3127,6 +3391,9 @@
         freezerAvail = userData.fridge
           .filter(f => f.kind === "mealprep" && f.mealPrepId === itemId && f.location === "freezer")
           .reduce((s, x) => s + Number(x.portions || 0), 0);
+        pantryAvail = userData.fridge
+          .filter(f => f.kind === "mealprep" && f.mealPrepId === itemId && f.location === "pantry")
+          .reduce((s, x) => s + Number(x.portions || 0), 0);
       } else {
         fridgeAvail = userData.fridge
           .filter(f => f.kind !== "mealprep" && f.productId === itemId && f.location === "fridge")
@@ -3134,20 +3401,27 @@
         freezerAvail = userData.fridge
           .filter(f => f.kind !== "mealprep" && f.productId === itemId && f.location === "freezer")
           .reduce((s, x) => s + Number(x.grams || 0), 0);
+        pantryAvail = userData.fridge
+          .filter(f => f.kind !== "mealprep" && f.productId === itemId && f.location === "pantry")
+          .reduce((s, x) => s + Number(x.grams || 0), 0);
       }
 
       const unitStr = isPrep ? `${t.portionsUnit}` : "g";
       sel.innerHTML = `
         <option value="fridge">${t.stockOptionFridge.replace("{0}", fridgeAvail + " " + unitStr)}</option>
         <option value="freezer">${t.stockOptionFreezer.replace("{0}", freezerAvail + " " + unitStr)}</option>
+        <option value="pantry">${t.stockOptionPantry.replace("{0}", pantryAvail + " " + unitStr)}</option>
       `;
 
-      // Automatically pre-select whichever location actually has stock (default fridge if both have stock)
+      // Automatically pre-select whichever location actually has stock
       if (fridgeAvail > 0) {
         sel.value = "fridge";
         checkEl.checked = true;
       } else if (freezerAvail > 0) {
         sel.value = "freezer";
+        checkEl.checked = true;
+      } else if (pantryAvail > 0) {
+        sel.value = "pantry";
         checkEl.checked = true;
       } else {
         sel.value = "fridge";
@@ -3283,40 +3557,25 @@
     };
 
     // ==================== 12. MEAL PREP BUILDER, EDIT, COPY & STOCK ====================
-    let tempPrepCalcMode = "total"; // "total" | "per100g"
-
-    function calculateMealPrepTotals(ingredients, calcMode = "total") {
-      let totalGrams = 0, rawKcal = 0, rawProt = 0, rawCarbs = 0, rawFat = 0, rawFiber = 0;
+    function calculateMealPrepTotals(ingredients) {
+      let totalGrams = 0, kcal = 0, protein = 0, carbs = 0, fat = 0, fiber = 0;
       ingredients.forEach(ing => {
         totalGrams += Number(ing.grams || 0);
-        rawKcal += Number(ing.kcal || 0);
-        rawProt += Number(ing.protein || 0);
-        rawCarbs += Number(ing.carbs || 0);
-        rawFat += Number(ing.fat || 0);
-        rawFiber += Number(ing.fiber || 0);
+        kcal += Number(ing.kcal || 0);
+        protein += Number(ing.protein || 0);
+        carbs += Number(ing.carbs || 0);
+        fat += Number(ing.fat || 0);
+        fiber += Number(ing.fiber || 0);
       });
-      const factor = (calcMode === "per100g" && totalGrams > 0) ? (100 / totalGrams) : 1;
       return {
-        calcMode,
         totalGrams: Math.round(totalGrams),
-        kcal: Number((rawKcal * factor).toFixed(1)),
-        protein: Number((rawProt * factor).toFixed(1)),
-        carbs: Number((rawCarbs * factor).toFixed(1)),
-        fat: Number((rawFat * factor).toFixed(1)),
-        fiber: Number((rawFiber * factor).toFixed(1))
+        kcal: Number(kcal.toFixed(1)),
+        protein: Number(protein.toFixed(1)),
+        carbs: Number(carbs.toFixed(1)),
+        fat: Number(fat.toFixed(1)),
+        fiber: Number(fiber.toFixed(1))
       };
     }
-
-    window.setPrepCalcMode = function (mode) {
-      tempPrepCalcMode = mode === "per100g" ? "per100g" : "total";
-      document.getElementById("btnPrepModeTotal").className = tempPrepCalcMode === "total"
-        ? "py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-white text-amber-800 shadow-2xs"
-        : "py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600";
-      document.getElementById("btnPrepModePer100g").className = tempPrepCalcMode === "per100g"
-        ? "py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-white text-amber-800 shadow-2xs"
-        : "py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600";
-      renderPrepBuilderIngredients();
-    };
 
     window.openMealPrepBuilderModal = function (prepId = null, isCopy = false) {
       const t = I18N[currentLang];
@@ -3329,13 +3588,11 @@
         document.getElementById("mealPrepBuilderTitle").textContent = isCopy ? t.copyMealPrepTitle : t.editMealPrepTitle;
         document.getElementById("prepMealNameInput").value = isCopy ? `${existing.name} (Copy)` : existing.name;
         tempPrepIngredients = existing.ingredients.map(i => ({ ...i }));
-        setPrepCalcMode(existing.calcMode || "total");
       } else {
         document.getElementById("editPrepId").value = "";
         document.getElementById("mealPrepBuilderTitle").textContent = t.createMealPrepTitle;
         document.getElementById("prepMealNameInput").value = "";
         tempPrepIngredients = [];
-        setPrepCalcMode("total");
       }
 
       renderPrepIngSearchResults();
@@ -3427,10 +3684,8 @@
         </div>
       `).join("");
 
-      const totals = calculateMealPrepTotals(tempPrepIngredients, tempPrepCalcMode);
-      const t = I18N[currentLang];
+      const totals = calculateMealPrepTotals(tempPrepIngredients);
       document.getElementById("lblPrepTotalWeight").textContent = `${totals.totalGrams}g`;
-      document.getElementById("lblPrepTotalMacrosTitle").textContent = tempPrepCalcMode === "per100g" ? t.prepPer100gMacrosTitle : t.prepTotalMacrosTitle;
       document.getElementById("prepBuilderMacroSummary").textContent =
         `${Math.round(totals.kcal)} kcal • P: ${totals.protein}g • C: ${totals.carbs}g • F: ${totals.fat}g • Fib: ${totals.fiber}g`;
     }
@@ -3440,7 +3695,7 @@
       if (!name || tempPrepIngredients.length === 0) return;
 
       const editId = document.getElementById("editPrepId").value;
-      const totals = calculateMealPrepTotals(tempPrepIngredients, tempPrepCalcMode);
+      const totals = calculateMealPrepTotals(tempPrepIngredients);
       const record = {
         id: editId || `prep_${Date.now()}`,
         name,
@@ -3519,7 +3774,7 @@
             <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 space-y-2">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="font-extrabold text-sm text-slate-900">🍱 ${mp.name} <span class="text-xs font-semibold text-slate-500">(${mp.totalGrams}g${mp.calcMode === "per100g" ? " • per 100g" : ""})</span></div>
+                  <div class="font-extrabold text-sm text-slate-900">🍱 ${mp.name} <span class="text-xs font-semibold text-slate-500">(${mp.totalGrams}g)</span></div>
                   <div class="text-xs font-extrabold text-amber-900 mt-0.5">${Math.round(mp.kcal)} kcal • P: ${mp.protein}g • C: ${mp.carbs}g • F: ${mp.fat}g • Fib: ${mp.fiber || 0}g</div>
                   <p class="text-[11px] text-slate-600 mt-1 line-clamp-2">${ingSummary}</p>
                 </div>
@@ -3535,37 +3790,50 @@
         }).join("");
       }
 
-      const listEl = document.getElementById("fridgeList");
-      if (userData.fridge.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-4 text-center">${t.emptyFridge}</p>`;
-        return;
-      }
+      const renderLocationBlock = (locKey, containerId, emptyMsg) => {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        const indexedItems = userData.fridge
+          .map((item, idx) => ({ item, idx }))
+          .filter(({ item }) => (item.location || "fridge") === locKey);
 
-      listEl.innerHTML = userData.fridge.map((item, idx) => {
-        const isPrep = item.kind === "mealprep";
-        const stockText = isPrep
-          ? `${item.portions} ${t.portionsUnit}`
-          : `${item.grams}g`;
-        return `
-          <div class="flex items-center justify-between p-3 rounded-2xl ${isPrep ? "bg-amber-50/50 border-amber-200" : "bg-slate-50 border-slate-100"} border text-xs gap-2">
-            <div>
-              <div class="font-bold text-slate-900">${isPrep ? "🍱 " : ""}${item.name}</div>
-              <div class="text-[11px] text-slate-500">${item.location === "freezer" ? "❄️ " + t.locFreezer : "🧊 " + t.locFridge} • <strong>${stockText}</strong></div>
+        if (indexedItems.length === 0) {
+          box.innerHTML = `<p class="text-xs text-slate-400 italic py-3 text-center">${emptyMsg}</p>`;
+          return;
+        }
+
+        box.innerHTML = indexedItems.map(({ item, idx }) => {
+          const isPrep = item.kind === "mealprep";
+          const stockText = isPrep
+            ? `${item.portions} ${t.portionsUnit}`
+            : `${item.grams}g`;
+          return `
+            <div class="flex items-center justify-between p-3 rounded-2xl ${isPrep ? "bg-amber-50/50 border-amber-200" : "bg-slate-50 border-slate-100"} border text-xs gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-slate-900 truncate">${isPrep ? "🍱 " : ""}${item.name}</div>
+                <div class="text-[11px] text-slate-500">${getLocationIcon(locKey)} ${getLocationLabel(locKey)} • <strong>${stockText}</strong></div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="adjustFridgeItem(${idx}, ${isPrep ? -1 : -50})" class="px-2 py-1 rounded-lg bg-white border font-bold">${isPrep ? "-1" : "-50g"}</button>
+                <button onclick="adjustFridgeItem(${idx}, ${isPrep ? 1 : 50})" class="px-2 py-1 rounded-lg bg-white border font-bold">${isPrep ? "+1" : "+50g"}</button>
+                <button onclick="deleteFridgeItem(${idx})" class="text-rose-500 font-bold px-2">✕</button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button onclick="adjustFridgeItem(${idx}, ${isPrep ? -1 : -50})" class="px-2 py-1 rounded-lg bg-white border font-bold">${isPrep ? "-1" : "-50g"}</button>
-              <button onclick="adjustFridgeItem(${idx}, ${isPrep ? 1 : 50})" class="px-2 py-1 rounded-lg bg-white border font-bold">${isPrep ? "+1" : "+50g"}</button>
-              <button onclick="deleteFridgeItem(${idx})" class="text-rose-500 font-bold px-2">✕</button>
-            </div>
-          </div>
-        `;
-      }).join("");
+          `;
+        }).join("");
+      };
+
+      renderLocationBlock("fridge", "fridgeOnlyList", t.emptyFridgeOnly);
+      renderLocationBlock("freezer", "freezerOnlyList", t.emptyFreezerOnly);
+      renderLocationBlock("pantry", "pantryOnlyList", t.emptyPantryOnly);
     }
 
-    window.openAddFridgeModal = function () {
+    window.openAddFridgeModal = function (defaultLoc = "fridge") {
       const sel = document.getElementById("fridgeProductSelect");
       const sorted = Array.from(productsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
       sel.innerHTML = sorted.map(p => `<option value="${p.id}">${p.name}</option>`).join("");
+      const locSel = document.getElementById("fridgeLocationSelect");
+      if (locSel) locSel.value = defaultLoc || "fridge";
       document.getElementById("addFridgeModal").classList.remove("hidden");
     };
 
@@ -3647,10 +3915,6 @@
       });
 
       const listEl = document.getElementById("productsDbList");
-      if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-100">${t.noProductsYetHint}</div>`;
-        return;
-      }
       listEl.innerHTML = filtered.slice(0, 120).map(p => `
         <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 flex items-center justify-between gap-3">
           <div class="min-w-0">
@@ -4352,9 +4616,6 @@ Return ONLY valid JSON with these exact keys:
           const cnt = Math.max(1, Number(w.sets || 1));
           tempWorkoutSets = Array.from({ length: cnt }, () => ({ reps: Number(w.reps || 10), weight: Number(w.weight || 0) }));
         }
-        document.getElementById("workoutDurationInput").value = w.durationMin || "";
-        document.getElementById("workoutSpeedInput").value = w.speedKmh || "";
-        document.getElementById("workoutKcalInput").value = w.kcalBurned || "";
         document.getElementById("intRounds").value = w.interval?.rounds || 0;
         document.getElementById("intWorkSec").value = w.interval?.work || 30;
         document.getElementById("intRestSec").value = w.interval?.rest || 30;
@@ -4362,9 +4623,6 @@ Return ONLY valid JSON with these exact keys:
         document.getElementById("workoutModalTitle").textContent = t.workoutModalTitle;
         document.getElementById("editWorkoutId").value = "";
         tempWorkoutSets = [{ reps: 10, weight: 20 }];
-        document.getElementById("workoutDurationInput").value = "";
-        document.getElementById("workoutSpeedInput").value = "";
-        document.getElementById("workoutKcalInput").value = "";
         document.getElementById("intRounds").value = 0;
         document.getElementById("intWorkSec").value = 30;
         document.getElementById("intRestSec").value = 30;
@@ -4384,10 +4642,6 @@ Return ONLY valid JSON with these exact keys:
       const sets = setsDetail.length;
       const maxWeight = setsDetail.reduce((m, s) => Math.max(m, s.weight), 0);
       const avgReps = setsDetail.length ? Math.round(setsDetail.reduce((sum, s) => sum + s.reps, 0) / setsDetail.length) : 0;
-
-      const durationMin = document.getElementById("workoutDurationInput").value ? Number(document.getElementById("workoutDurationInput").value) : null;
-      const speedKmh = document.getElementById("workoutSpeedInput").value ? Number(document.getElementById("workoutSpeedInput").value) : null;
-      const kcalBurned = document.getElementById("workoutKcalInput").value ? Number(document.getElementById("workoutKcalInput").value) : null;
 
       const rounds = Number(document.getElementById("intRounds").value || 0);
       const work = Number(document.getElementById("intWorkSec").value || 30);
@@ -4409,9 +4663,6 @@ Return ONLY valid JSON with these exact keys:
             reps: avgReps,
             weight: maxWeight,
             setsDetail,
-            durationMin,
-            speedKmh,
-            kcalBurned,
             interval: rounds > 0 ? { rounds, work, rest } : null,
             isPr
           };
@@ -4425,9 +4676,6 @@ Return ONLY valid JSON with these exact keys:
           reps: avgReps,
           weight: maxWeight,
           setsDetail,
-          durationMin,
-          speedKmh,
-          kcalBurned,
           interval: rounds > 0 ? { rounds, work, rest } : null,
           isPr
         });
@@ -4671,13 +4919,6 @@ Return ONLY valid JSON with these exact keys:
                 ${w.isPr ? `<span class="px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[10px] font-black">PR!</span>` : ""}
               </div>
               ${setsDetailChips}
-              ${(w.durationMin || w.speedKmh || w.kcalBurned) ? `
-                <div class="flex flex-wrap gap-1.5 mt-1.5 text-[11px] font-bold text-teal-800">
-                  ${w.durationMin ? `<span class="px-2 py-0.5 rounded-lg bg-teal-50 border border-teal-200">⏱️ ${w.durationMin} min</span>` : ""}
-                  ${w.speedKmh ? `<span class="px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200">⚡ ${w.speedKmh} km/u</span>` : ""}
-                  ${w.kcalBurned ? `<span class="px-2 py-0.5 rounded-lg bg-orange-50 border border-orange-200">🔥 ${w.kcalBurned} kcal</span>` : ""}
-                </div>
-              ` : ""}
               ${w.interval ? `<div class="text-[11px] text-teal-700 font-bold mt-1">⏱️ Interval: ${w.interval.rounds}x (${w.interval.work}s / ${w.interval.rest}s)</div>` : ""}
             </div>
             <div class="flex flex-col items-end gap-1.5 shrink-0">
