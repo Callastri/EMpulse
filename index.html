@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EMpulse v4.4 — Dashboard, Meal Prep, Cycle & Body Tracker</title>
+  <title>EMpulse v5.0 — Dashboard, Meal Prep, Sport & Body Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -334,7 +334,7 @@
 
     <!-- TAB 4: SPORT & PR TRACKER -->
     <div id="tabSport" class="hidden space-y-4">
-      <!-- Requirement 2: Full Workout Templates (e.g. Leg Day 1) -->
+      <!-- Full Workout Templates (e.g. Leg Day 1) -->
       <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -346,7 +346,7 @@
         <div id="workoutRoutinesList" class="space-y-2.5 max-h-[300px] overflow-y-auto custom-scroll pr-1"></div>
       </section>
 
-      <!-- Requirement 3 & 4: Logged Workouts (with edit/delete + full sets display) -->
+      <!-- Logged Workouts (with edit/delete + full sets display + cardio duration) -->
       <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -357,6 +357,23 @@
         </div>
         <div id="prSummaryBadges" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
         <div id="workoutsList" class="space-y-2.5 max-h-[380px] overflow-y-auto custom-scroll pr-1"></div>
+      </section>
+
+      <!-- Searchable & Editable Exercise Database (Category + Type) -->
+      <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="lblExerciseDbTitle" class="text-base font-extrabold text-slate-900"></h2>
+            <p id="lblExerciseDbSub" class="text-xs text-slate-500"></p>
+          </div>
+          <button onclick="openExerciseEditorModal(null)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow" id="btnAddDbExercise"></button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input type="text" id="exerciseDbSearchInput" oninput="renderExerciseDatabaseList()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <select id="exerciseDbCategoryFilter" onchange="renderExerciseDatabaseList()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold"></select>
+          <select id="exerciseDbTypeFilter" onchange="renderExerciseDatabaseList()" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold"></select>
+        </div>
+        <div id="exerciseDatabaseList" class="space-y-1.5 max-h-[340px] overflow-y-auto custom-scroll pr-1"></div>
       </section>
     </div>
 
@@ -522,7 +539,7 @@
     </div>
   </div>
 
-  <!-- 2. MEAL PREP RECIPE BUILDER MODAL -->
+  <!-- 2. MEAL PREP RECIPE BUILDER MODAL (Batch Ingredients + Portion Split + Direct Stock) -->
   <div id="mealPrepBuilderModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -552,9 +569,32 @@
           <div id="prepBuilderIngredientsList" class="space-y-2"></div>
         </div>
 
-        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1">
-          <div id="lblPrepTotalMacrosTitle" class="text-xs font-extrabold text-amber-900"></div>
-          <div id="prepBuilderMacroSummary" class="text-xs font-bold text-amber-800">0 kcal • P: 0g • C: 0g • F: 0g • Fib: 0g</div>
+        <!-- Portion Divider & Direct Fridge/Freezer Stock Split -->
+        <div class="rounded-2xl bg-teal-50/70 border border-teal-200 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label id="lblPrepPortionsCount" class="text-xs font-extrabold text-teal-950"></label>
+            <input type="number" id="prepPortionsCountInput" value="1" min="1" max="50" oninput="onPrepPortionsChanged()" class="w-20 px-2.5 py-1.5 rounded-xl bg-white border border-teal-300 text-sm font-black text-center text-teal-900" />
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <div>
+              <label id="lblPrepFridgePortions" class="block text-[11px] font-bold text-slate-700 mb-1"></label>
+              <input type="number" id="prepFridgePortionsInput" value="0" min="0" max="50" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-center" />
+            </div>
+            <div>
+              <label id="lblPrepFreezerPortions" class="block text-[11px] font-bold text-slate-700 mb-1"></label>
+              <input type="number" id="prepFreezerPortionsInput" value="0" min="0" max="50" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-extrabold text-center" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-Portion & Batch Macro Summary -->
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span id="lblPrepTotalMacrosTitle" class="text-xs font-extrabold text-amber-900"></span>
+            <span id="lblPrepPerPortionWeight" class="text-[11px] font-extrabold text-amber-800">0g / portie</span>
+          </div>
+          <div id="prepBuilderMacroSummary" class="text-xs font-extrabold text-amber-950">0 kcal • P: 0g • C: 0g • F: 0g • Fib: 0g</div>
+          <div id="prepBuilderBatchSummary" class="text-[11px] font-semibold text-amber-700"></div>
         </div>
       </div>
 
@@ -868,7 +908,7 @@
     </div>
   </div>
 
-  <!-- 8. WORKOUT & PR MODAL (Req 3 & 4: Create AND Edit Workout Exercise + Full Per-Set Reps/Kg) -->
+  <!-- 8. WORKOUT LOGGING MODAL (Searchable Exercise Picker + Cardio Duration vs Strength Sets) -->
   <div id="workoutModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -881,18 +921,27 @@
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <label id="lblExerciseSelect" class="block text-xs font-bold text-slate-700"></label>
-          <button type="button" onclick="toggleNewExerciseInput()" id="btnToggleNewExercise" class="text-xs font-extrabold text-teal-700 hover:underline"></button>
+          <button type="button" onclick="openExerciseEditorModal(null, true)" id="btnToggleNewExercise" class="text-xs font-extrabold text-teal-700 hover:underline"></button>
         </div>
-        <select id="exerciseSelect" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold"></select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <input type="text" id="workoutExSearchInput" oninput="filterWorkoutExerciseSelect()" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <select id="workoutExCategoryFilter" onchange="filterWorkoutExerciseSelect()" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"></select>
+        </div>
+        <select id="exerciseSelect" onchange="onWorkoutExerciseSelected()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold"></select>
+        <div id="selectedExerciseMetaBadge" class="text-[11px] font-bold text-slate-500"></div>
+      </div>
 
-        <div id="newExerciseWrap" class="hidden flex items-center gap-2 pt-1">
-          <input type="text" id="newExerciseNameInput" class="flex-1 px-3 py-2 rounded-xl bg-teal-50 border border-teal-200 text-xs font-bold focus:outline-none" />
-          <button type="button" onclick="saveNewCustomExercise()" id="btnAddCustomExercise" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-extrabold shrink-0"></button>
+      <!-- Cardio Duration Builder (shown when Type === 'Cardio') -->
+      <div id="cardioDurationBuilder" class="hidden rounded-2xl bg-sky-50 p-3.5 border border-sky-200 space-y-2">
+        <label id="lblCardioDuration" class="block text-xs font-extrabold text-sky-950 uppercase"></label>
+        <div class="flex items-center gap-2">
+          <input type="number" step="1" min="1" id="cardioMinutesInput" value="30" class="w-28 px-3 py-2 rounded-xl bg-white border border-sky-300 text-base font-black text-center text-sky-950" />
+          <span id="lblCardioMinutesUnit" class="text-xs font-extrabold text-sky-800">min</span>
         </div>
       </div>
 
-      <!-- Per-Set Builder -->
-      <div class="rounded-2xl bg-slate-50 p-3 border border-slate-200 space-y-2">
+      <!-- Strength Per-Set Builder (shown for non-Cardio exercises) -->
+      <div id="strengthSetsBuilder" class="rounded-2xl bg-slate-50 p-3 border border-slate-200 space-y-2">
         <div class="flex items-center justify-between">
           <span id="lblSetsHeading" class="text-xs font-extrabold text-slate-800 uppercase"></span>
           <button type="button" onclick="addWorkoutSetRow()" id="btnAddWorkoutSet" class="px-2.5 py-1 rounded-lg bg-teal-100 text-teal-800 text-xs font-extrabold"></button>
@@ -900,7 +949,7 @@
         <div id="workoutSetsRowsContainer" class="space-y-2"></div>
       </div>
 
-      <div class="rounded-2xl bg-slate-50 p-3 border border-slate-200 space-y-2">
+      <div id="intervalBuilderWrap" class="rounded-2xl bg-slate-50 p-3 border border-slate-200 space-y-2">
         <p id="lblIntervalBuilder" class="text-xs font-extrabold text-slate-700"></p>
         <div class="grid grid-cols-3 gap-2">
           <div><label id="lblIntRounds" class="text-[10px] font-bold"></label><input type="number" id="intRounds" value="0" class="w-full px-2 py-1.5 rounded-lg bg-white border text-xs font-bold" /></div>
@@ -913,7 +962,7 @@
     </div>
   </div>
 
-  <!-- 8B. FULL WORKOUT ROUTINE BUILDER MODAL (Req 2: Named Workout e.g. 'Leg Day 1' with multiple exercises) -->
+  <!-- 8B. FULL WORKOUT ROUTINE BUILDER MODAL (Named Workout e.g. 'Leg Day 1' with searchable exercise picker & cardio support) -->
   <div id="routineBuilderModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -930,6 +979,10 @@
 
       <div class="rounded-2xl bg-indigo-50/70 p-3 border border-indigo-200/80 space-y-2">
         <label id="lblAddExToRoutine" class="block text-xs font-extrabold text-indigo-900"></label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <input type="text" id="routineExSearchInput" oninput="filterRoutineExerciseSelect()" class="px-2.5 py-1.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold" />
+          <select id="routineExCategoryFilter" onchange="filterRoutineExerciseSelect()" class="px-2.5 py-1.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold"></select>
+        </div>
         <div class="flex items-center gap-2">
           <select id="routineExerciseSelect" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold"></select>
           <button type="button" onclick="addExerciseToRoutine()" id="btnAddExToRoutine" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shrink-0"></button>
@@ -942,6 +995,49 @@
         <button onclick="closeModal('routineBuilderModal')" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm" id="btnCancelRoutine"></button>
         <button onclick="saveWorkoutRoutine()" class="flex-1 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow" id="btnSaveRoutine"></button>
       </div>
+    </div>
+  </div>
+
+  <!-- 8C. EXERCISE EDITOR MODAL (Add or Edit Exercise with Category & Type + Duplicate Check) -->
+  <div id="exerciseEditorModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="exerciseEditorModalTitle" class="font-extrabold text-slate-900 text-base"></h3>
+        <button onclick="closeModal('exerciseEditorModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <input type="hidden" id="editExerciseOriginalName" />
+      <input type="hidden" id="returnToWorkoutAfterExSave" value="0" />
+      <div>
+        <label id="lblEditExerciseName" class="block text-xs font-bold text-slate-700 mb-1"></label>
+        <input type="text" id="editExerciseNameInput" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label id="lblEditExerciseCategory" class="block text-xs font-bold text-slate-700 mb-1"></label>
+          <select id="editExerciseCategorySelect" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 text-xs font-bold"></select>
+        </div>
+        <div>
+          <label id="lblEditExerciseType" class="block text-xs font-bold text-slate-700 mb-1"></label>
+          <select id="editExerciseTypeSelect" class="w-full px-3 py-2.5 rounded-2xl bg-slate-100 text-xs font-bold"></select>
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeModal('exerciseEditorModal')" class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm" id="btnCancelExerciseEdit"></button>
+        <button onclick="saveExerciseDefinition()" class="flex-1 py-3 rounded-2xl bg-teal-600 text-white font-bold text-sm shadow" id="btnSaveExerciseEdit"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8D. QUICK LOG WORKOUT ROUTINE MODAL FROM DASHBOARD -->
+  <div id="quickLogRoutineModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="quickLogRoutineModalTitle" class="font-extrabold text-slate-900 text-base"></h3>
+        <button onclick="closeModal('quickLogRoutineModal')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <p id="quickLogRoutineSub" class="text-xs text-slate-500"></p>
+      <div id="quickLogRoutinesList" class="space-y-2"></div>
+      <button onclick="closeModal('quickLogRoutineModal'); openRoutineBuilderModal(null);" id="btnCreateNewRoutineFromDash" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow"></button>
     </div>
   </div>
 
@@ -1403,7 +1499,34 @@
         toastNewPr: "🏆 Nieuw Persoonlijk Record!",
         newSlotDefault: "Nieuw eetmoment",
         popupBlockedRedirect: "Pop-up geblokkeerd — je wordt doorgestuurd naar Google Login...",
-        authErrorDomain: "Controleer in Firebase Console → Authentication → Settings → Authorized domains of 'edithcallens.github.io' is toegevoegd."
+        authErrorDomain: "Controleer in Firebase Console → Authentication → Settings → Authorized domains of 'edithcallens.github.io' is toegevoegd.",
+        prepPortionsLabel: "Aantal porties",
+        prepPortionSplitTitle: "Verdeling per portie & directe voorraad",
+        prepPerPortionMacroTitle: "Macro's per 1 portie",
+        prepTotalBatchMacroTitle: "Totale bereiding",
+        prepStoreFridgePortions: "Porties naar koelkast",
+        prepStoreFreezerPortions: "Porties naar diepvries",
+        prepPortionWeightLabel: "Gewicht per portie",
+        exerciseSearchPlaceholder: "Zoek oefening op naam...",
+        exerciseCategoryAll: "Alle categorieën",
+        exerciseTypeAll: "Alle types",
+        exerciseDatabaseTitle: "Oefeningendatabase",
+        exerciseDatabaseSub: "Zoek, filter, voeg toe of bewerk oefeningen inclusief categorie en type.",
+        editExerciseModalTitle: "Oefening bewerken / toevoegen",
+        exerciseNameLabel: "Naam oefening",
+        exerciseCategoryLabel: "Categorie",
+        exerciseTypeLabel: "Type",
+        toastDuplicateExercise: "⚠️ Deze oefening bestaat al in de lijst!",
+        toastExerciseUpdated: "Oefening opgeslagen!",
+        cardioDurationLabel: "Duur (minuten)",
+        cardioMinutesUnit: "min",
+        logWorkoutFromDashBtn: "+ Workout loggen",
+        logExerciseFromDashBtn: "+ Oefening loggen",
+        quickLogRoutineModalTitle: "Workout loggen voor geselecteerde dag",
+        quickLogRoutineSub: "Kies een bestaand workout-schema om direct te loggen of maak een nieuwe workout aan.",
+        createNewRoutineDashBtn: "+ Nieuwe workout aanmaken",
+        emptyDashWorkoutsToday: "Nog geen trainingen of oefeningen gelogd op deze datum."
+
       },
       en: {
         authSubtitle: "Sign in with your personal Google Account to sync your dashboard, meals, meal preps, cycle, body measurements, and fitness goals securely in the cloud.",
@@ -2022,18 +2145,86 @@
       isCustom: false
     }));
 
-    const EXERCISES_48 = [
-      "Bench Press (Barbell)", "Incline Bench Press (Dumbbell)", "Chest Fly (Machine/Cable)", "Push-ups", "Dips",
-      "Squat (Barbell)", "Leg Press", "Romanian Deadlift (RDL)", "Deadlift (Conventional)", "Bulgarian Split Squat",
-      "Leg Extension", "Lying Leg Curl", "Seated Leg Curl", "Hip Thrust (Barbell)", "Calf Raises (Standing)",
-      "Lat Pulldown", "Pull-ups", "Seated Cable Row", "Barbell Row", "Single-Arm Dumbbell Row",
-      "Face Pulls", "Overhead Press (Barbell)", "Dumbbell Shoulder Press", "Lateral Raises", "Rear Delt Fly",
-      "Bicep Curl (Dumbbell)", "Hammer Curl", "Barbell Curl", "Tricep Pushdown (Cable)", "Overhead Tricep Extension",
-      "Skullcrushers", "Plank (sec/min)", "Hanging Leg Raises", "Cable Crunch", "Russian Twists",
-      "Ab Wheel Rollout", "Incline Treadmill Walk (12-3-30)", "Running (Outdoor/Treadmill)", "Cycling (Outdoor/Spinning)",
-      "Rowing Ergometer", "StairMaster", "Elliptical Cross-Trainer", "HIIT Sprints", "Kettlebell Swings",
-      "Farmer's Walk", "Battle Ropes", "Burpees", "Jump Rope"
+    const EXERCISES_71_CATALOG = [
+      ["Ab Wheel Rollout", "Core", "Bodyweight"],
+      ["Band-Assisted Pull-Ups", "Back", "Compound"],
+      ["Barbell Bench Press", "Chest", "Compound"],
+      ["Barbell Bicep Curls", "Biceps", "Isolation"],
+      ["Barbell Row", "Back", "Compound"],
+      ["Battle Ropes", "Cardio", "Cardio"],
+      ["Bear Walk (Bear Crawl)", "Core / Functional", "Bodyweight"],
+      ["Bicep Curl Machine", "Biceps", "Isolation"],
+      ["Bulgarian Split Squat", "Legs & Glutes", "Compound"],
+      ["Burpees", "Bodyweight", "Bodyweight"],
+      ["Cable Crunch", "Core", "Isolation"],
+      ["Calf Raises", "Legs & Glutes", "Isolation"],
+      ["Chest Fly", "Chest", "Isolation"],
+      ["Chin-Ups", "Back", "Compound"],
+      ["Close-Grip Lat Pulldown", "Back", "Compound"],
+      ["Cycling", "Cardio", "Cardio"],
+      ["Dancing", "Cardio", "Cardio"],
+      ["Dead Bugs", "Core", "Bodyweight"],
+      ["Deadlift", "Legs & Glutes", "Compound"],
+      ["Dumbbell Bench Press", "Chest", "Compound"],
+      ["Dumbbell Bicep Curls", "Biceps", "Isolation"],
+      ["Dumbbell Shoulder Press", "Shoulders", "Compound"],
+      ["Elliptical Cross-Trainer", "Cardio", "Cardio"],
+      ["EZ-Bar Upright Row", "Shoulders", "Compound"],
+      ["Face Pulls", "Shoulders & Rear Delts", "Isolation"],
+      ["Farmer's Carry", "Core / Functional", "Functional"],
+      ["Gorilla Rows", "Back", "Compound"],
+      ["Hammer Curl", "Biceps", "Isolation"],
+      ["Hanging Leg Raises", "Core", "Bodyweight"],
+      ["HIIT Sprints", "Cardio", "Cardio"],
+      ["Hip Abduction", "Legs & Glutes", "Isolation"],
+      ["Hip Adduction", "Legs & Glutes", "Isolation"],
+      ["Hip Thrust", "Legs & Glutes", "Compound"],
+      ["Incline Dumbbell Bench Press", "Chest", "Compound"],
+      ["Incline Treadmill Walk (12-3-30)", "Cardio", "Cardio"],
+      ["Jump Rope", "Cardio", "Cardio"],
+      ["Kettlebell Swings", "Core / Functional", "Functional"],
+      ["Lat Pulldown", "Back", "Compound"],
+      ["Lat Pullover", "Back", "Isolation"],
+      ["Lateral Raises", "Shoulders", "Isolation"],
+      ["Leg Extension", "Legs & Glutes", "Isolation"],
+      ["Leg Press", "Legs & Glutes", "Compound"],
+      ["Lying Leg Curl", "Legs & Glutes", "Isolation"],
+      ["Machine Shoulder Press", "Shoulders", "Compound"],
+      ["Overhead Press (Barbell)", "Shoulders", "Compound"],
+      ["Overhead Tricep Extension", "Triceps", "Isolation"],
+      ["Plank", "Core", "Bodyweight"],
+      ["Pull-ups", "Back", "Compound"],
+      ["Push-Ups", "Bodyweight", "Bodyweight"],
+      ["Rear Delt Fly", "Shoulders & Rear Delts", "Isolation"],
+      ["Romanian Deadlift (RDL)", "Legs & Glutes", "Compound"],
+      ["Rowing", "Cardio", "Cardio"],
+      ["Running", "Cardio", "Cardio"],
+      ["Russian Twists", "Core", "Bodyweight"],
+      ["Seated Cable Row", "Back", "Compound"],
+      ["Seated Leg Curl", "Legs & Glutes", "Isolation"],
+      ["Single-Arm Cable Plank Row", "Core", "Functional"],
+      ["Single-Arm Cable Pushdown", "Triceps", "Isolation"],
+      ["Single-Arm Dumbbell Row", "Back", "Compound"],
+      ["Sit-Ups", "Core", "Bodyweight"],
+      ["Skullcrushers", "Triceps", "Isolation"],
+      ["Squat (Barbell)", "Legs & Glutes", "Compound"],
+      ["Stairclimber", "Cardio", "Cardio"],
+      ["Standing Cable Rotation / Rotational Cable Push", "Core", "Functional"],
+      ["Suitcase Carry", "Core / Functional", "Functional"],
+      ["Supine Bench Press", "Chest", "Compound"],
+      ["Tricep Dips", "Triceps", "Compound"],
+      ["Tricep Rope Pushdown", "Triceps", "Isolation"],
+      ["Triceps Bar Pushdown", "Triceps", "Isolation"],
+      ["Walking", "Cardio", "Cardio"],
+      ["Zercher Bench Squat", "Legs & Glutes", "Compound"]
     ];
+
+    const EXERCISE_CATEGORIES = [
+      "Legs & Glutes", "Back", "Chest", "Shoulders", "Shoulders & Rear Delts",
+      "Biceps", "Triceps", "Core", "Core / Functional", "Bodyweight", "Cardio"
+    ];
+
+    const EXERCISE_TYPES = ["Compound", "Isolation", "Bodyweight", "Functional", "Cardio"];
 
     // ==================== 4. APP STATE ====================
     let currentLang = localStorage.getItem("empulse_lang") || "nl";
@@ -2087,6 +2278,7 @@
       waterGoal: 2500,
       stepGoal: 10000,
       customExercises: [],
+      exerciseCatalogOverrides: {},
       customProducts: {}, // Personal backup map of added/edited products so updates NEVER lose them!
       workoutRoutines: [], // [{ id, name, exercises: [{ exercise, setsDetail: [{reps, weight}] }] }]
       mealSlots: ["Breakfast 1", "Morning snack", "Lunch", "Afternoon snack", "Dinner", "Evening snack", "Breakfast 2"],
@@ -2342,6 +2534,7 @@
       merged.dashboardWidgetOrder = completeOrder;
       if (!merged.stepGoal || Number(merged.stepGoal) <= 0) merged.stepGoal = 10000;
       if (!Array.isArray(merged.customExercises)) merged.customExercises = [];
+      if (!merged.exerciseCatalogOverrides || typeof merged.exerciseCatalogOverrides !== "object") merged.exerciseCatalogOverrides = {};
       if (!merged.customProducts || typeof merged.customProducts !== "object") merged.customProducts = {};
       return merged;
     }
@@ -2487,9 +2680,24 @@
         lblStepGoalSetting: t.stepGoalSetting,
         lblSelectMealSlotModal: t.selectMealSlotLabel,
         btnToggleNewExercise: t.toggleNewExerciseBtn,
-        btnAddCustomExercise: t.addExerciseBtn,
         lblSetsHeading: t.setsHeadingLabel,
         btnAddWorkoutSet: t.addSetBtn,
+        lblPrepPortionsCount: t.prepPortionsLabel,
+        lblPrepFridgePortions: t.prepStoreFridgePortions,
+        lblPrepFreezerPortions: t.prepStoreFreezerPortions,
+        lblExerciseDbTitle: t.exerciseDatabaseTitle,
+        lblExerciseDbSub: t.exerciseDatabaseSub,
+        btnAddDbExercise: t.toggleNewExerciseBtn,
+        lblEditExerciseName: t.exerciseNameLabel,
+        lblEditExerciseCategory: t.exerciseCategoryLabel,
+        lblEditExerciseType: t.exerciseTypeLabel,
+        btnCancelExerciseEdit: t.cancel,
+        btnSaveExerciseEdit: t.save,
+        lblCardioDuration: t.cardioDurationLabel,
+        lblCardioMinutesUnit: t.cardioMinutesUnit,
+        quickLogRoutineModalTitle: t.quickLogRoutineModalTitle,
+        quickLogRoutineSub: t.quickLogRoutineSub,
+        btnCreateNewRoutineFromDash: t.createNewRoutineDashBtn,
         optGoalTypeCounter: t.goalTypeCounter,
         lblGoalCounterTarget: t.goalCounterTargetLabel,
         lblGoalCounterUnit: t.goalCounterUnitLabel,
@@ -2610,6 +2818,12 @@
       if (dbSearch) dbSearch.placeholder = t.searchPlaceholder;
       const mealSearch = document.getElementById("mealFoodSearch");
       if (mealSearch) mealSearch.placeholder = t.searchPlaceholder;
+      const exDbSearch = document.getElementById("exerciseDbSearchInput");
+      if (exDbSearch) exDbSearch.placeholder = t.exerciseSearchPlaceholder;
+      const wExSearch = document.getElementById("workoutExSearchInput");
+      if (wExSearch) wExSearch.placeholder = t.exerciseSearchPlaceholder;
+      const rExSearch = document.getElementById("routineExSearchInput");
+      if (rExSearch) rExSearch.placeholder = t.exerciseSearchPlaceholder;
       const prepIngSearch = document.getElementById("prepIngSearch");
       if (prepIngSearch) prepIngSearch.placeholder = t.searchPlaceholder;
       const goalInput = document.getElementById("goalTitleInput");
@@ -3061,21 +3275,33 @@
         },
 
         sport: () => {
-          const lastW = userData.workouts.slice(-2).reverse();
-          const hasWorkouts = lastW.length > 0;
+          const dayWorkouts = userData.workouts.filter(wk => wk.date === selectedDate);
+          const hasWorkouts = dayWorkouts.length > 0;
           return `
             <section onclick="switchTab('sport')" class="bg-white rounded-3xl p-4 card-shadow border border-slate-100 space-y-2.5 cursor-pointer hover:border-teal-200 transition">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">🏋️ ${t.widgetSportTitle}</span>
-                <button
-                  type="button"
-                  onclick="event.stopPropagation(); openWorkoutModal(null);"
-                  class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-2xs shrink-0"
-                >${t.logWorkoutBtn}</button>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">🏋️ ${t.widgetSportTitle} <span class="text-[11px] font-bold text-slate-400">(${selectedDate})</span></span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); openQuickLogRoutineModal();"
+                    class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-2xs"
+                  >${t.logWorkoutFromDashBtn}</button>
+                  <button
+                    type="button"
+                    onclick="event.stopPropagation(); openWorkoutModal(null);"
+                    class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-2xs"
+                  >${t.logExerciseFromDashBtn}</button>
+                </div>
               </div>
               ${hasWorkouts
-                ? `<div class="space-y-1">${lastW.map(wk => `<div class="text-xs text-slate-700 font-semibold">• ${wk.date}: <strong>${wk.exercise}</strong> (${formatWorkoutSetsSummary(wk)})</div>`).join("")}</div>`
-                : `<p class="text-xs text-slate-400 italic">${currentLang === "nl" ? "Nog geen trainingen of PR's gelogd. Klik hierboven om een oefening of workout toe te voegen." : "No workouts or PRs logged yet. Click above to add an exercise or workout."}</p>`
+                ? `<div class="space-y-1.5">${dayWorkouts.map(wk => `
+                    <div class="text-xs text-slate-700 font-semibold flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-100">
+                      <span class="truncate">• <strong>${wk.exercise}</strong>${wk.routineName ? ` <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold">${wk.routineName}</span>` : ""}: ${formatWorkoutSetsSummary(wk)}</span>
+                      ${wk.isPr ? `<span class="px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[10px] font-black shrink-0">PR!</span>` : ""}
+                    </div>
+                  `).join("")}</div>`
+                : `<p class="text-xs text-slate-400 italic">${t.emptyDashWorkoutsToday}</p>`
               }
             </section>
           `;
@@ -3556,7 +3782,7 @@
       renderAllViews();
     };
 
-    // ==================== 12. MEAL PREP BUILDER, EDIT, COPY & STOCK ====================
+    // ==================== 12. MEAL PREP BUILDER (BATCH -> PER PORTION SPLIT & DIRECT STOCK) ====================
     function calculateMealPrepTotals(ingredients) {
       let totalGrams = 0, kcal = 0, protein = 0, carbs = 0, fat = 0, fiber = 0;
       ingredients.forEach(ing => {
@@ -3587,17 +3813,36 @@
         document.getElementById("editPrepId").value = isCopy ? "" : existing.id;
         document.getElementById("mealPrepBuilderTitle").textContent = isCopy ? t.copyMealPrepTitle : t.editMealPrepTitle;
         document.getElementById("prepMealNameInput").value = isCopy ? `${existing.name} (Copy)` : existing.name;
-        tempPrepIngredients = existing.ingredients.map(i => ({ ...i }));
+        const storedPortions = Math.max(1, Number(existing.batchPortions || 1));
+        document.getElementById("prepPortionsCountInput").value = storedPortions;
+        document.getElementById("prepFridgePortionsInput").value = 0;
+        document.getElementById("prepFreezerPortionsInput").value = 0;
+        tempPrepIngredients = existing.ingredients.map(i => ({
+          ...i,
+          grams: Math.round(Number(i.grams || 0) * storedPortions),
+          kcal: Number((Number(i.kcal || 0) * storedPortions).toFixed(1)),
+          protein: Number((Number(i.protein || 0) * storedPortions).toFixed(1)),
+          carbs: Number((Number(i.carbs || 0) * storedPortions).toFixed(1)),
+          fat: Number((Number(i.fat || 0) * storedPortions).toFixed(1)),
+          fiber: Number((Number(i.fiber || 0) * storedPortions).toFixed(1))
+        }));
       } else {
         document.getElementById("editPrepId").value = "";
         document.getElementById("mealPrepBuilderTitle").textContent = t.createMealPrepTitle;
         document.getElementById("prepMealNameInput").value = "";
+        document.getElementById("prepPortionsCountInput").value = 1;
+        document.getElementById("prepFridgePortionsInput").value = 0;
+        document.getElementById("prepFreezerPortionsInput").value = 0;
         tempPrepIngredients = [];
       }
 
       renderPrepIngSearchResults();
       renderPrepBuilderIngredients();
       document.getElementById("mealPrepBuilderModal").classList.remove("hidden");
+    };
+
+    window.onPrepPortionsChanged = function () {
+      renderPrepBuilderIngredients();
     };
 
     window.renderPrepIngSearchResults = function () {
@@ -3669,25 +3914,62 @@
     };
 
     function renderPrepBuilderIngredients() {
+      const t = I18N[currentLang];
+      const portions = Math.max(1, Number(document.getElementById("prepPortionsCountInput")?.value || 1));
       const listEl = document.getElementById("prepBuilderIngredientsList");
-      listEl.innerHTML = tempPrepIngredients.map((ing, idx) => `
-        <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
-          <div class="min-w-0 flex-1">
-            <div class="font-bold text-slate-800 truncate">${ing.name}</div>
-            <div class="text-[11px] text-slate-500">${Math.round(ing.kcal)} kcal • P ${ing.protein}g • C ${ing.carbs}g • F ${ing.fat}g</div>
+      listEl.innerHTML = tempPrepIngredients.map((ing, idx) => {
+        const perPortionGrams = Math.round(Number(ing.grams || 0) / portions);
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-slate-800 truncate">${ing.name}</div>
+              <div class="text-[11px] text-slate-500">${Math.round(ing.kcal)} kcal • P ${ing.protein}g • C ${ing.carbs}g • F ${ing.fat}g${portions > 1 ? ` <span class="text-teal-700 font-bold">(→ ${perPortionGrams}g / portie)</span>` : ""}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input type="number" value="${ing.grams}" min="1" onchange="updatePrepIngredientGrams(${idx}, this.value)" class="w-16 px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-extrabold text-center" />
+              <span class="text-[11px] font-bold text-slate-500">g</span>
+              <button onclick="removePrepIngredient(${idx})" class="text-rose-500 font-bold px-1">✕</button>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <input type="number" value="${ing.grams}" min="1" onchange="updatePrepIngredientGrams(${idx}, this.value)" class="w-16 px-2 py-1 rounded-lg bg-white border border-slate-300 text-xs font-extrabold text-center" />
-            <span class="text-[11px] font-bold text-slate-500">g</span>
-            <button onclick="removePrepIngredient(${idx})" class="text-rose-500 font-bold px-1">✕</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
 
-      const totals = calculateMealPrepTotals(tempPrepIngredients);
-      document.getElementById("lblPrepTotalWeight").textContent = `${totals.totalGrams}g`;
+      const batchTotals = calculateMealPrepTotals(tempPrepIngredients);
+      const perPortion = {
+        totalGrams: Math.round(batchTotals.totalGrams / portions),
+        kcal: Number((batchTotals.kcal / portions).toFixed(1)),
+        protein: Number((batchTotals.protein / portions).toFixed(1)),
+        carbs: Number((batchTotals.carbs / portions).toFixed(1)),
+        fat: Number((batchTotals.fat / portions).toFixed(1)),
+        fiber: Number((batchTotals.fiber / portions).toFixed(1))
+      };
+
+      document.getElementById("lblPrepTotalWeight").textContent = `${batchTotals.totalGrams}g (${t.prepTotalBatchMacroTitle})`;
+      document.getElementById("lblPrepTotalMacrosTitle").textContent = t.prepPerPortionMacroTitle;
+      document.getElementById("lblPrepPerPortionWeight").textContent = `${perPortion.totalGrams}g / ${t.portionsUnit.replace(/s$/, "")}`;
       document.getElementById("prepBuilderMacroSummary").textContent =
-        `${Math.round(totals.kcal)} kcal • P: ${totals.protein}g • C: ${totals.carbs}g • F: ${totals.fat}g • Fib: ${totals.fiber}g`;
+        `${Math.round(perPortion.kcal)} kcal • P: ${perPortion.protein}g • C: ${perPortion.carbs}g • F: ${perPortion.fat}g • Fib: ${perPortion.fiber}g`;
+      document.getElementById("prepBuilderBatchSummary").textContent =
+        portions > 1
+          ? `${t.prepTotalBatchMacroTitle} (${portions}x): ${Math.round(batchTotals.kcal)} kcal • P: ${batchTotals.protein}g • C: ${batchTotals.carbs}g • F: ${batchTotals.fat}g • Fib: ${batchTotals.fiber}g`
+          : "";
+    }
+
+    function addMealPrepPortionsToLocation(mp, portions, location) {
+      if (portions <= 0) return;
+      const existing = userData.fridge.find(f => f.kind === "mealprep" && f.mealPrepId === mp.id && f.location === location);
+      if (existing) {
+        existing.portions = Number(existing.portions || 0) + portions;
+      } else {
+        userData.fridge.push({
+          id: `${Date.now()}_${location}`,
+          kind: "mealprep",
+          mealPrepId: mp.id,
+          name: mp.name,
+          portions,
+          location
+        });
+      }
     }
 
     window.saveMealPrepRecipe = async function () {
@@ -3695,12 +3977,28 @@
       if (!name || tempPrepIngredients.length === 0) return;
 
       const editId = document.getElementById("editPrepId").value;
-      const totals = calculateMealPrepTotals(tempPrepIngredients);
+      const portions = Math.max(1, Number(document.getElementById("prepPortionsCountInput").value || 1));
+      const fridgePortions = Math.max(0, Number(document.getElementById("prepFridgePortionsInput").value || 0));
+      const freezerPortions = Math.max(0, Number(document.getElementById("prepFreezerPortionsInput").value || 0));
+
+      const perPortionIngredients = tempPrepIngredients.map(i => ({
+        productId: i.productId,
+        name: i.name,
+        grams: Number((Number(i.grams || 0) / portions).toFixed(1)),
+        kcal: Number((Number(i.kcal || 0) / portions).toFixed(1)),
+        protein: Number((Number(i.protein || 0) / portions).toFixed(1)),
+        carbs: Number((Number(i.carbs || 0) / portions).toFixed(1)),
+        fat: Number((Number(i.fat || 0) / portions).toFixed(1)),
+        fiber: Number((Number(i.fiber || 0) / portions).toFixed(1))
+      }));
+
+      const perPortionTotals = calculateMealPrepTotals(perPortionIngredients);
       const record = {
         id: editId || `prep_${Date.now()}`,
         name,
-        ingredients: tempPrepIngredients.map(i => ({ ...i })),
-        ...totals
+        batchPortions: portions,
+        ingredients: perPortionIngredients,
+        ...perPortionTotals
       };
 
       if (editId) {
@@ -3711,11 +4009,17 @@
         userData.mealPreps.push(record);
       }
 
+      addMealPrepPortionsToLocation(record, fridgePortions, "fridge");
+      addMealPrepPortionsToLocation(record, freezerPortions, "freezer");
+
       await saveUserData(false);
       closeModal("mealPrepBuilderModal");
       renderFridgeTab();
       renderDashboardTab();
-      showToast(I18N[currentLang].toastMealPrepSaved, "bg-amber-600");
+      showToast(
+        (fridgePortions + freezerPortions > 0) ? I18N[currentLang].toastMealPrepStored : I18N[currentLang].toastMealPrepSaved,
+        "bg-amber-600"
+      );
     };
 
     window.deleteMealPrepRecipe = async function (prepId) {
@@ -3740,19 +4044,7 @@
       const portions = Math.max(1, Number(document.getElementById("storePortionCountInput").value || 1));
       const location = document.getElementById("storePrepLocationSelect").value;
 
-      const existing = userData.fridge.find(f => f.kind === "mealprep" && f.mealPrepId === mp.id && f.location === location);
-      if (existing) {
-        existing.portions = Number(existing.portions || 0) + portions;
-      } else {
-        userData.fridge.push({
-          id: Date.now().toString(),
-          kind: "mealprep",
-          mealPrepId: mp.id,
-          name: mp.name,
-          portions,
-          location
-        });
-      }
+      addMealPrepPortionsToLocation(mp, portions, location);
 
       await saveUserData(false);
       closeModal("storePrepModal");
@@ -4497,45 +4789,222 @@ Return ONLY valid JSON with these exact keys:
       await saveUserData(false);
     };
 
-    // ==================== 17. SPORT, FULL WORKOUT ROUTINES & PR TRACKER (Reqs 2, 3, 4) ====================
-    function getAllSortedExercises() {
-      const merged = new Set([...EXERCISES_48, ...(userData.customExercises || [])]);
-      return Array.from(merged).sort((a, b) => a.localeCompare(b, currentLang === "nl" ? "nl" : "en", { sensitivity: "base" }));
-    }
-
-    function populateExerciseSelect(selectId = "exerciseSelect") {
-      const t = I18N[currentLang];
-      const sorted = getAllSortedExercises();
-      const lbl = document.getElementById("lblExerciseSelect");
-      if (lbl && selectId === "exerciseSelect") lbl.textContent = `${t.exerciseSelect} (${sorted.length})`;
-      const sel = document.getElementById(selectId);
-      if (sel) sel.innerHTML = sorted.map(ex => `<option value="${ex.replace(/"/g, "&quot;")}">${ex}</option>`).join("");
-    }
-
-    window.toggleNewExerciseInput = function () {
-      const wrap = document.getElementById("newExerciseWrap");
-      wrap.classList.toggle("hidden");
-      if (!wrap.classList.contains("hidden")) {
-        document.getElementById("newExerciseNameInput").focus();
+    // ==================== 17. SPORT, 71-EXERCISE DATABASE, ROUTINES & CARDIO TRACKER ====================
+    function getAllExerciseObjects() {
+      const map = new Map();
+      EXERCISES_71_CATALOG.forEach(([name, category, type]) => {
+        map.set(name.toLowerCase(), { name, category, type, isDefault: true });
+      });
+      if (Array.isArray(userData.customExercises)) {
+        userData.customExercises.forEach(rawName => {
+          const key = String(rawName || "").trim().toLowerCase();
+          if (key && !map.has(key)) {
+            map.set(key, { name: String(rawName).trim(), category: "Core / Functional", type: "Compound", isDefault: false });
+          }
+        });
       }
+      if (userData.exerciseCatalogOverrides && typeof userData.exerciseCatalogOverrides === "object") {
+        Object.entries(userData.exerciseCatalogOverrides).forEach(([origKey, def]) => {
+          if (!def || !def.name) return;
+          if (origKey && origKey.toLowerCase() !== def.name.toLowerCase()) {
+            map.delete(origKey.toLowerCase());
+          }
+          map.set(def.name.toLowerCase(), {
+            name: def.name,
+            category: def.category || "Core / Functional",
+            type: def.type || "Compound",
+            isDefault: false
+          });
+        });
+      }
+      return Array.from(map.values()).sort((a, b) =>
+        a.name.localeCompare(b.name, currentLang === "nl" ? "nl" : "en", { sensitivity: "base" })
+      );
+    }
+
+    function getAllSortedExercises() {
+      return getAllExerciseObjects().map(e => e.name);
+    }
+
+    function getExerciseMeta(exName) {
+      if (!exName) return { name: "", category: "Core / Functional", type: "Compound" };
+      const found = getAllExerciseObjects().find(e => e.name.toLowerCase() === exName.toLowerCase());
+      return found || { name: exName, category: "Core / Functional", type: "Compound" };
+    }
+
+    function populateExerciseFilterDropdowns() {
+      const t = I18N[currentLang];
+      const catOpts = `<option value="">${t.exerciseCategoryAll}</option>` +
+        EXERCISE_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+      const typeOpts = `<option value="">${t.exerciseTypeAll}</option>` +
+        EXERCISE_TYPES.map(tp => `<option value="${tp}">${tp}</option>`).join("");
+
+      ["exerciseDbCategoryFilter", "workoutExCategoryFilter", "routineExCategoryFilter"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.value;
+          el.innerHTML = catOpts;
+          if (prev) el.value = prev;
+        }
+      });
+      const dbTypeEl = document.getElementById("exerciseDbTypeFilter");
+      if (dbTypeEl) {
+        const prev = dbTypeEl.value;
+        dbTypeEl.innerHTML = typeOpts;
+        if (prev) dbTypeEl.value = prev;
+      }
+
+      const editCatEl = document.getElementById("editExerciseCategorySelect");
+      if (editCatEl) editCatEl.innerHTML = EXERCISE_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+      const editTypeEl = document.getElementById("editExerciseTypeSelect");
+      if (editTypeEl) editTypeEl.innerHTML = EXERCISE_TYPES.map(tp => `<option value="${tp}">${tp}</option>`).join("");
+    }
+
+    function populateExerciseSelect(selectId = "exerciseSelect", searchQuery = "", categoryFilter = "") {
+      const t = I18N[currentLang];
+      const allObjs = getAllExerciseObjects();
+      const q = (searchQuery || "").toLowerCase().trim();
+      const filtered = allObjs.filter(ex => {
+        const matchQ = !q || ex.name.toLowerCase().includes(q) || ex.category.toLowerCase().includes(q);
+        const matchCat = !categoryFilter || ex.category === categoryFilter;
+        return matchQ && matchCat;
+      });
+
+      const lbl = document.getElementById("lblExerciseSelect");
+      if (lbl && selectId === "exerciseSelect") lbl.textContent = `${t.exerciseSelect} (${filtered.length}/${allObjs.length})`;
+      const sel = document.getElementById(selectId);
+      if (sel) {
+        const currentVal = sel.value;
+        sel.innerHTML = filtered.map(ex => `<option value="${ex.name.replace(/"/g, "&quot;")}">${ex.name} (${ex.category})</option>`).join("");
+        if (currentVal && filtered.some(ex => ex.name === currentVal)) {
+          sel.value = currentVal;
+        }
+      }
+      if (selectId === "exerciseSelect") onWorkoutExerciseSelected();
+    }
+
+    window.filterWorkoutExerciseSelect = function () {
+      const q = document.getElementById("workoutExSearchInput")?.value || "";
+      const cat = document.getElementById("workoutExCategoryFilter")?.value || "";
+      populateExerciseSelect("exerciseSelect", q, cat);
     };
 
-    window.saveNewCustomExercise = async function () {
-      const inp = document.getElementById("newExerciseNameInput");
-      const rawName = (inp.value || "").trim();
-      if (!rawName) return;
-      if (!Array.isArray(userData.customExercises)) userData.customExercises = [];
-      const exists = getAllSortedExercises().some(e => e.toLowerCase() === rawName.toLowerCase());
-      if (!exists) {
-        userData.customExercises.push(rawName);
-        await saveUserData(false);
+    window.filterRoutineExerciseSelect = function () {
+      const q = document.getElementById("routineExSearchInput")?.value || "";
+      const cat = document.getElementById("routineExCategoryFilter")?.value || "";
+      populateExerciseSelect("routineExerciseSelect", q, cat);
+    };
+
+    window.onWorkoutExerciseSelected = function () {
+      const exName = document.getElementById("exerciseSelect")?.value || "";
+      const meta = getExerciseMeta(exName);
+      const badge = document.getElementById("selectedExerciseMetaBadge");
+      if (badge) {
+        badge.innerHTML = exName
+          ? `🏷️ <span class="text-slate-700">${meta.category}</span> • <span class="px-2 py-0.5 rounded-full ${meta.type === "Cardio" ? "bg-sky-100 text-sky-800" : "bg-teal-100 text-teal-800"}">${meta.type}</span>`
+          : "";
       }
-      populateExerciseSelect("exerciseSelect");
-      const matched = getAllSortedExercises().find(e => e.toLowerCase() === rawName.toLowerCase()) || rawName;
-      document.getElementById("exerciseSelect").value = matched;
-      inp.value = "";
-      document.getElementById("newExerciseWrap").classList.add("hidden");
-      showToast(I18N[currentLang].toastExerciseAdded, "bg-teal-600");
+
+      const isCardio = meta.type === "Cardio";
+      document.getElementById("cardioDurationBuilder")?.classList.toggle("hidden", !isCardio);
+      document.getElementById("strengthSetsBuilder")?.classList.toggle("hidden", isCardio);
+      document.getElementById("intervalBuilderWrap")?.classList.toggle("hidden", isCardio);
+    };
+
+    window.openExerciseEditorModal = function (exerciseName = null, returnToWorkout = false) {
+      const t = I18N[currentLang];
+      populateExerciseFilterDropdowns();
+      document.getElementById("exerciseEditorModalTitle").textContent = t.editExerciseModalTitle;
+      document.getElementById("returnToWorkoutAfterExSave").value = returnToWorkout ? "1" : "0";
+
+      if (exerciseName) {
+        const meta = getExerciseMeta(exerciseName);
+        document.getElementById("editExerciseOriginalName").value = meta.name;
+        document.getElementById("editExerciseNameInput").value = meta.name;
+        document.getElementById("editExerciseCategorySelect").value = EXERCISE_CATEGORIES.includes(meta.category) ? meta.category : "Core / Functional";
+        document.getElementById("editExerciseTypeSelect").value = EXERCISE_TYPES.includes(meta.type) ? meta.type : "Compound";
+      } else {
+        document.getElementById("editExerciseOriginalName").value = "";
+        document.getElementById("editExerciseNameInput").value = "";
+        document.getElementById("editExerciseCategorySelect").value = "Legs & Glutes";
+        document.getElementById("editExerciseTypeSelect").value = "Compound";
+      }
+      document.getElementById("exerciseEditorModal").classList.remove("hidden");
+    };
+
+    window.saveExerciseDefinition = async function () {
+      const t = I18N[currentLang];
+      const origName = (document.getElementById("editExerciseOriginalName").value || "").trim();
+      const newName = (document.getElementById("editExerciseNameInput").value || "").trim();
+      const category = document.getElementById("editExerciseCategorySelect").value || "Core / Functional";
+      const type = document.getElementById("editExerciseTypeSelect").value || "Compound";
+      if (!newName) return;
+
+      const allObjs = getAllExerciseObjects();
+      const duplicate = allObjs.some(
+        ex => ex.name.toLowerCase() === newName.toLowerCase() && ex.name.toLowerCase() !== origName.toLowerCase()
+      );
+      if (duplicate) {
+        showToast(t.toastDuplicateExercise, "bg-rose-600");
+        return;
+      }
+
+      if (!userData.exerciseCatalogOverrides || typeof userData.exerciseCatalogOverrides !== "object") {
+        userData.exerciseCatalogOverrides = {};
+      }
+      if (origName && origName.toLowerCase() !== newName.toLowerCase()) {
+        delete userData.exerciseCatalogOverrides[origName.toLowerCase()];
+        userData.workouts.forEach(w => { if (w.exercise === origName) w.exercise = newName; });
+        userData.workoutRoutines.forEach(r => r.exercises.forEach(ex => { if (ex.exercise === origName) ex.exercise = newName; }));
+      }
+
+      userData.exerciseCatalogOverrides[newName.toLowerCase()] = { name: newName, category, type };
+      await saveUserData(false);
+      closeModal("exerciseEditorModal");
+
+      populateExerciseFilterDropdowns();
+      filterWorkoutExerciseSelect();
+      filterRoutineExerciseSelect();
+      renderExerciseDatabaseList();
+      renderSportTab();
+
+      if (document.getElementById("returnToWorkoutAfterExSave").value === "1") {
+        document.getElementById("workoutExSearchInput").value = "";
+        document.getElementById("workoutExCategoryFilter").value = "";
+        populateExerciseSelect("exerciseSelect", "", "");
+        document.getElementById("exerciseSelect").value = newName;
+        onWorkoutExerciseSelected();
+      }
+      showToast(t.toastExerciseUpdated, "bg-teal-600");
+    };
+
+    window.renderExerciseDatabaseList = function () {
+      const t = I18N[currentLang];
+      const box = document.getElementById("exerciseDatabaseList");
+      if (!box) return;
+      const q = (document.getElementById("exerciseDbSearchInput")?.value || "").toLowerCase().trim();
+      const catFilter = document.getElementById("exerciseDbCategoryFilter")?.value || "";
+      const typeFilter = document.getElementById("exerciseDbTypeFilter")?.value || "";
+
+      const filtered = getAllExerciseObjects().filter(ex => {
+        const matchQ = !q || ex.name.toLowerCase().includes(q) || ex.category.toLowerCase().includes(q) || ex.type.toLowerCase().includes(q);
+        const matchCat = !catFilter || ex.category === catFilter;
+        const matchType = !typeFilter || ex.type === typeFilter;
+        return matchQ && matchCat && matchType;
+      });
+
+      box.innerHTML = filtered.map(ex => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+          <div class="min-w-0 flex-1">
+            <div class="font-extrabold text-slate-900 truncate">${ex.name}</div>
+            <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-bold">${ex.category}</span>
+              <span class="px-2 py-0.5 rounded-full ${ex.type === "Cardio" ? "bg-sky-100 text-sky-800" : "bg-teal-100 text-teal-800"} text-[10px] font-bold">${ex.type}</span>
+            </div>
+          </div>
+          <button type="button" onclick="openExerciseEditorModal('${ex.name.replace(/'/g, "\'")}', false)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-teal-300 text-slate-700 font-bold text-[11px] shrink-0">✏️ ${t.editBtn}</button>
+        </div>
+      `).join("");
     };
 
     function renderWorkoutSetRows() {
@@ -4582,20 +5051,24 @@ Return ONLY valid JSON with these exact keys:
       tempWorkoutSets[idx][field] = Number(val || 0);
     };
 
-    // Req 3: Rich formatting of every single set (e.g., "Set 1: 10×50kg • Set 2: 8×55kg")
     function formatWorkoutSetsSummary(w) {
+      const meta = getExerciseMeta(w.exercise);
+      if (w.isCardio || meta.type === "Cardio") {
+        const mins = Number(w.durationMinutes || w.reps || 30);
+        return `⏱️ ${mins} ${I18N[currentLang].cardioMinutesUnit}`;
+      }
       if (Array.isArray(w.setsDetail) && w.setsDetail.length > 0) {
         return w.setsDetail.map((s, i) => `S${i + 1}: ${s.reps}×${s.weight}kg`).join(" • ");
       }
       return `${w.sets || 1} × ${w.reps || 0} @ ${w.weight || 0}kg`;
     }
 
-    // Req 3 & 4: Open Workout Modal for either NEW exercise OR EDITING an existing logged exercise
     window.openWorkoutModal = function (workoutId = null) {
       const t = I18N[currentLang];
-      populateExerciseSelect("exerciseSelect");
-      document.getElementById("newExerciseWrap").classList.add("hidden");
-      document.getElementById("newExerciseNameInput").value = "";
+      populateExerciseFilterDropdowns();
+      document.getElementById("workoutExSearchInput").value = "";
+      document.getElementById("workoutExCategoryFilter").value = "";
+      populateExerciseSelect("exerciseSelect", "", "");
 
       if (workoutId) {
         const w = userData.workouts.find(item => String(item.id) === String(workoutId));
@@ -4603,13 +5076,14 @@ Return ONLY valid JSON with these exact keys:
         document.getElementById("workoutModalTitle").textContent = t.editWorkoutModalTitle;
         document.getElementById("editWorkoutId").value = String(w.id);
 
-        // Ensure custom exercise is selectable even if not yet in list
         if (w.exercise && !getAllSortedExercises().includes(w.exercise)) {
           userData.customExercises.push(w.exercise);
-          populateExerciseSelect("exerciseSelect");
+          populateExerciseSelect("exerciseSelect", "", "");
         }
         document.getElementById("exerciseSelect").value = w.exercise;
+        onWorkoutExerciseSelected();
 
+        document.getElementById("cardioMinutesInput").value = Number(w.durationMinutes || w.reps || 30);
         if (Array.isArray(w.setsDetail) && w.setsDetail.length > 0) {
           tempWorkoutSets = w.setsDetail.map(s => ({ reps: Number(s.reps || 0), weight: Number(s.weight || 0) }));
         } else {
@@ -4622,10 +5096,12 @@ Return ONLY valid JSON with these exact keys:
       } else {
         document.getElementById("workoutModalTitle").textContent = t.workoutModalTitle;
         document.getElementById("editWorkoutId").value = "";
+        document.getElementById("cardioMinutesInput").value = 30;
         tempWorkoutSets = [{ reps: 10, weight: 20 }];
         document.getElementById("intRounds").value = 0;
         document.getElementById("intWorkSec").value = 30;
         document.getElementById("intRestSec").value = 30;
+        onWorkoutExerciseSelected();
       }
 
       renderWorkoutSetRows();
@@ -4635,23 +5111,37 @@ Return ONLY valid JSON with these exact keys:
     window.saveWorkoutLog = async function () {
       const editId = document.getElementById("editWorkoutId").value;
       const exercise = document.getElementById("exerciseSelect").value;
-      const setsDetail = tempWorkoutSets.map(s => ({
-        reps: Number(s.reps || 0),
-        weight: Number(s.weight || 0)
-      }));
-      const sets = setsDetail.length;
-      const maxWeight = setsDetail.reduce((m, s) => Math.max(m, s.weight), 0);
-      const avgReps = setsDetail.length ? Math.round(setsDetail.reduce((sum, s) => sum + s.reps, 0) / setsDetail.length) : 0;
+      const meta = getExerciseMeta(exercise);
+      const isCardio = meta.type === "Cardio";
 
-      const rounds = Number(document.getElementById("intRounds").value || 0);
+      let setsDetail = [];
+      let sets = 1;
+      let maxWeight = 0;
+      let avgReps = 0;
+      let durationMinutes = 0;
+
+      if (isCardio) {
+        durationMinutes = Math.max(1, Number(document.getElementById("cardioMinutesInput").value || 30));
+        avgReps = durationMinutes;
+        setsDetail = [{ reps: durationMinutes, weight: 0 }];
+      } else {
+        setsDetail = tempWorkoutSets.map(s => ({
+          reps: Number(s.reps || 0),
+          weight: Number(s.weight || 0)
+        }));
+        sets = setsDetail.length;
+        maxWeight = setsDetail.reduce((m, s) => Math.max(m, s.weight), 0);
+        avgReps = setsDetail.length ? Math.round(setsDetail.reduce((sum, s) => sum + s.reps, 0) / setsDetail.length) : 0;
+      }
+
+      const rounds = isCardio ? 0 : Number(document.getElementById("intRounds").value || 0);
       const work = Number(document.getElementById("intWorkSec").value || 30);
       const rest = Number(document.getElementById("intRestSec").value || 30);
 
-      // Compute previous best weight excluding the item currently being edited
-      const prevMax = userData.workouts
+      const prevMax = isCardio ? 0 : userData.workouts
         .filter(w => w.exercise === exercise && String(w.id) !== String(editId))
         .reduce((m, w) => Math.max(m, Number(w.weight || 0)), 0);
-      const isPr = maxWeight > 0 && maxWeight > prevMax;
+      const isPr = !isCardio && maxWeight > 0 && maxWeight > prevMax;
 
       if (editId) {
         const idx = userData.workouts.findIndex(w => String(w.id) === String(editId));
@@ -4659,6 +5149,8 @@ Return ONLY valid JSON with these exact keys:
           userData.workouts[idx] = {
             ...userData.workouts[idx],
             exercise,
+            isCardio,
+            durationMinutes,
             sets,
             reps: avgReps,
             weight: maxWeight,
@@ -4672,6 +5164,8 @@ Return ONLY valid JSON with these exact keys:
           id: Date.now().toString(),
           date: selectedDate,
           exercise,
+          isCardio,
+          durationMinutes,
           sets,
           reps: avgReps,
           weight: maxWeight,
@@ -4689,7 +5183,6 @@ Return ONLY valid JSON with these exact keys:
       else showToast(I18N[currentLang].toastSaved, "bg-emerald-600");
     };
 
-    // Req 4: Delete logged exercise
     window.deleteWorkoutLog = async function (workoutId) {
       userData.workouts = userData.workouts.filter(w => String(w.id) !== String(workoutId));
       await saveUserData(false);
@@ -4697,10 +5190,39 @@ Return ONLY valid JSON with these exact keys:
       renderDashboardTab();
     };
 
-    // Req 2: Full Named Workout Routines (e.g. "Leg Day 1")
+    window.openQuickLogRoutineModal = function () {
+      const t = I18N[currentLang];
+      const box = document.getElementById("quickLogRoutinesList");
+      if (!userData.workoutRoutines || userData.workoutRoutines.length === 0) {
+        box.innerHTML = `<p class="text-xs text-slate-400 italic py-3 text-center">${t.emptyRoutines}</p>`;
+      } else {
+        box.innerHTML = userData.workoutRoutines.map(r => {
+          const exSummary = r.exercises.map(ex => {
+            const meta = getExerciseMeta(ex.exercise);
+            return meta.type === "Cardio"
+              ? `${ex.exercise} (${ex.durationMinutes || ex.setsDetail?.[0]?.reps || 30} min)`
+              : `${ex.exercise} (${ex.setsDetail.length} sets)`;
+          }).join(" • ");
+          return `
+            <div class="rounded-2xl bg-indigo-50/80 border border-indigo-200 p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="font-extrabold text-xs text-indigo-950">📋 ${r.name}</div>
+                <p class="text-[11px] text-slate-600 truncate mt-0.5">${exSummary}</p>
+              </div>
+              <button type="button" onclick="logFullWorkoutRoutine('${r.id}'); closeModal('quickLogRoutineModal');" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0">${t.logFullRoutineBtn}</button>
+            </div>
+          `;
+        }).join("");
+      }
+      document.getElementById("quickLogRoutineModal").classList.remove("hidden");
+    };
+
     window.openRoutineBuilderModal = function (routineId = null) {
       const t = I18N[currentLang];
-      populateExerciseSelect("routineExerciseSelect");
+      populateExerciseFilterDropdowns();
+      document.getElementById("routineExSearchInput").value = "";
+      document.getElementById("routineExCategoryFilter").value = "";
+      populateExerciseSelect("routineExerciseSelect", "", "");
 
       if (routineId) {
         const routine = userData.workoutRoutines.find(r => r.id === routineId);
@@ -4710,6 +5232,7 @@ Return ONLY valid JSON with these exact keys:
         document.getElementById("routineNameInput").value = routine.name;
         tempRoutineExercises = routine.exercises.map(ex => ({
           exercise: ex.exercise,
+          durationMinutes: Number(ex.durationMinutes || ex.setsDetail?.[0]?.reps || 30),
           setsDetail: (ex.setsDetail || [{ reps: 10, weight: 20 }]).map(s => ({ ...s }))
         }));
       } else {
@@ -4726,13 +5249,17 @@ Return ONLY valid JSON with these exact keys:
     window.addExerciseToRoutine = function () {
       const exName = document.getElementById("routineExerciseSelect").value;
       if (!exName) return;
+      const meta = getExerciseMeta(exName);
       tempRoutineExercises.push({
         exercise: exName,
-        setsDetail: [
-          { reps: 10, weight: 20 },
-          { reps: 10, weight: 20 },
-          { reps: 10, weight: 20 }
-        ]
+        durationMinutes: 30,
+        setsDetail: meta.type === "Cardio"
+          ? [{ reps: 30, weight: 0 }]
+          : [
+              { reps: 10, weight: 20 },
+              { reps: 10, weight: 20 },
+              { reps: 10, weight: 20 }
+            ]
       });
       renderRoutineBuilderExercises();
     };
@@ -4762,32 +5289,50 @@ Return ONLY valid JSON with these exact keys:
       tempRoutineExercises[exIdx].setsDetail[setIdx][field] = Number(val || 0);
     };
 
+    window.updateRoutineCardioMinutes = function (exIdx, val) {
+      if (!tempRoutineExercises[exIdx]) return;
+      const mins = Math.max(1, Number(val || 30));
+      tempRoutineExercises[exIdx].durationMinutes = mins;
+      tempRoutineExercises[exIdx].setsDetail = [{ reps: mins, weight: 0 }];
+    };
+
     function renderRoutineBuilderExercises() {
       const t = I18N[currentLang];
       const box = document.getElementById("routineExercisesList");
-      box.innerHTML = tempRoutineExercises.map((exObj, exIdx) => `
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-xs text-slate-900">${exIdx + 1}. ${exObj.exercise}</span>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="addSetToRoutineExercise(${exIdx})" class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">${t.addSetBtn}</button>
-              <button type="button" onclick="removeExerciseFromRoutine(${exIdx})" class="text-rose-500 font-extrabold text-xs px-1">✕</button>
-            </div>
-          </div>
-          <div class="space-y-1.5">
-            ${exObj.setsDetail.map((s, sIdx) => `
-              <div class="grid grid-cols-12 gap-1.5 items-center bg-white p-1.5 rounded-xl border border-slate-200 text-xs">
-                <span class="col-span-3 text-[11px] font-bold text-slate-600 pl-1">${t.setRowLabel.replace("{0}", sIdx + 1)}</span>
-                <input type="number" value="${s.reps}" onchange="updateRoutineSetVal(${exIdx}, ${sIdx}, 'reps', this.value)" class="col-span-4 px-2 py-1 rounded bg-slate-50 border text-center font-extrabold" placeholder="Reps" />
-                <input type="number" step="0.5" value="${s.weight}" onchange="updateRoutineSetVal(${exIdx}, ${sIdx}, 'weight', this.value)" class="col-span-4 px-2 py-1 rounded bg-slate-50 border text-center font-extrabold" placeholder="Kg" />
-                <div class="col-span-1 text-right">
-                  ${exObj.setsDetail.length > 1 ? `<button type="button" onclick="removeSetFromRoutineExercise(${exIdx}, ${sIdx})" class="text-rose-500 font-bold">✕</button>` : ""}
-                </div>
+      box.innerHTML = tempRoutineExercises.map((exObj, exIdx) => {
+        const meta = getExerciseMeta(exObj.exercise);
+        const isCardio = meta.type === "Cardio";
+        return `
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-xs text-slate-900">${exIdx + 1}. ${exObj.exercise} <span class="text-[10px] font-bold text-slate-500">(${meta.category})</span></span>
+              <div class="flex items-center gap-1.5">
+                ${!isCardio ? `<button type="button" onclick="addSetToRoutineExercise(${exIdx})" class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">${t.addSetBtn}</button>` : ""}
+                <button type="button" onclick="removeExerciseFromRoutine(${exIdx})" class="text-rose-500 font-extrabold text-xs px-1">✕</button>
               </div>
-            `).join("")}
+            </div>
+            ${isCardio
+              ? `<div class="flex items-center gap-2 bg-sky-50 p-2 rounded-xl border border-sky-200 text-xs">
+                  <span class="font-bold text-sky-900">${t.cardioDurationLabel}:</span>
+                  <input type="number" min="1" value="${exObj.durationMinutes || exObj.setsDetail?.[0]?.reps || 30}" onchange="updateRoutineCardioMinutes(${exIdx}, this.value)" class="w-20 px-2 py-1 rounded bg-white border border-sky-300 text-center font-black" />
+                  <span class="font-bold text-sky-800">${t.cardioMinutesUnit}</span>
+                </div>`
+              : `<div class="space-y-1.5">
+                  ${exObj.setsDetail.map((s, sIdx) => `
+                    <div class="grid grid-cols-12 gap-1.5 items-center bg-white p-1.5 rounded-xl border border-slate-200 text-xs">
+                      <span class="col-span-3 text-[11px] font-bold text-slate-600 pl-1">${t.setRowLabel.replace("{0}", sIdx + 1)}</span>
+                      <input type="number" value="${s.reps}" onchange="updateRoutineSetVal(${exIdx}, ${sIdx}, 'reps', this.value)" class="col-span-4 px-2 py-1 rounded bg-slate-50 border text-center font-extrabold" placeholder="Reps" />
+                      <input type="number" step="0.5" value="${s.weight}" onchange="updateRoutineSetVal(${exIdx}, ${sIdx}, 'weight', this.value)" class="col-span-4 px-2 py-1 rounded bg-slate-50 border text-center font-extrabold" placeholder="Kg" />
+                      <div class="col-span-1 text-right">
+                        ${exObj.setsDetail.length > 1 ? `<button type="button" onclick="removeSetFromRoutineExercise(${exIdx}, ${sIdx})" class="text-rose-500 font-bold">✕</button>` : ""}
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>`
+            }
           </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     window.saveWorkoutRoutine = async function () {
@@ -4798,10 +5343,18 @@ Return ONLY valid JSON with these exact keys:
       const routineObj = {
         id: editId || `routine_${Date.now()}`,
         name,
-        exercises: tempRoutineExercises.map(ex => ({
-          exercise: ex.exercise,
-          setsDetail: ex.setsDetail.map(s => ({ reps: Number(s.reps || 0), weight: Number(s.weight || 0) }))
-        }))
+        exercises: tempRoutineExercises.map(ex => {
+          const meta = getExerciseMeta(ex.exercise);
+          const isCardio = meta.type === "Cardio";
+          return {
+            exercise: ex.exercise,
+            isCardio,
+            durationMinutes: isCardio ? Number(ex.durationMinutes || ex.setsDetail?.[0]?.reps || 30) : 0,
+            setsDetail: isCardio
+              ? [{ reps: Number(ex.durationMinutes || ex.setsDetail?.[0]?.reps || 30), weight: 0 }]
+              : ex.setsDetail.map(s => ({ reps: Number(s.reps || 0), weight: Number(s.weight || 0) }))
+          };
+        })
       };
 
       if (editId) {
@@ -4830,13 +5383,17 @@ Return ONLY valid JSON with these exact keys:
 
       let anyPr = false;
       routine.exercises.forEach((exObj, idx) => {
+        const meta = getExerciseMeta(exObj.exercise);
+        const isCardio = exObj.isCardio || meta.type === "Cardio";
         const setsDetail = (exObj.setsDetail || []).map(s => ({ reps: Number(s.reps || 0), weight: Number(s.weight || 0) }));
-        const maxWeight = setsDetail.reduce((m, s) => Math.max(m, s.weight), 0);
-        const avgReps = setsDetail.length ? Math.round(setsDetail.reduce((sum, s) => sum + s.reps, 0) / setsDetail.length) : 0;
-        const prevMax = userData.workouts
+        const maxWeight = isCardio ? 0 : setsDetail.reduce((m, s) => Math.max(m, s.weight), 0);
+        const avgReps = isCardio
+          ? Number(exObj.durationMinutes || setsDetail[0]?.reps || 30)
+          : (setsDetail.length ? Math.round(setsDetail.reduce((sum, s) => sum + s.reps, 0) / setsDetail.length) : 0);
+        const prevMax = isCardio ? 0 : userData.workouts
           .filter(w => w.exercise === exObj.exercise)
           .reduce((m, w) => Math.max(m, Number(w.weight || 0)), 0);
-        const isPr = maxWeight > 0 && maxWeight > prevMax;
+        const isPr = !isCardio && maxWeight > 0 && maxWeight > prevMax;
         if (isPr) anyPr = true;
 
         userData.workouts.push({
@@ -4844,7 +5401,9 @@ Return ONLY valid JSON with these exact keys:
           date: selectedDate,
           routineName: routine.name,
           exercise: exObj.exercise,
-          sets: setsDetail.length,
+          isCardio,
+          durationMinutes: isCardio ? avgReps : 0,
+          sets: isCardio ? 1 : setsDetail.length,
           reps: avgReps,
           weight: maxWeight,
           setsDetail,
@@ -4862,14 +5421,21 @@ Return ONLY valid JSON with these exact keys:
 
     function renderSportTab() {
       const t = I18N[currentLang];
+      populateExerciseFilterDropdowns();
+      renderExerciseDatabaseList();
 
-      // 1. Render Full Workout Routines (Req 2)
+      // 1. Render Full Workout Routines
       const routinesEl = document.getElementById("workoutRoutinesList");
       if (!userData.workoutRoutines || userData.workoutRoutines.length === 0) {
         routinesEl.innerHTML = `<p class="text-xs text-slate-400 italic py-2 text-center">${t.emptyRoutines}</p>`;
       } else {
         routinesEl.innerHTML = userData.workoutRoutines.map(r => {
-          const exSummary = r.exercises.map(ex => `${ex.exercise} (${ex.setsDetail.length} sets)`).join(" • ");
+          const exSummary = r.exercises.map(ex => {
+            const meta = getExerciseMeta(ex.exercise);
+            return (ex.isCardio || meta.type === "Cardio")
+              ? `${ex.exercise} (${ex.durationMinutes || ex.setsDetail?.[0]?.reps || 30} min)`
+              : `${ex.exercise} (${ex.setsDetail.length} sets)`;
+          }).join(" • ");
           return `
             <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 space-y-2">
               <div class="flex items-start justify-between gap-2">
@@ -4891,7 +5457,7 @@ Return ONLY valid JSON with these exact keys:
       // 2. Render PR Badges
       const prMap = {};
       userData.workouts.forEach(w => {
-        if (w.weight > 0) prMap[w.exercise] = Math.max(prMap[w.exercise] || 0, Number(w.weight));
+        if (!w.isCardio && w.weight > 0) prMap[w.exercise] = Math.max(prMap[w.exercise] || 0, Number(w.weight));
       });
       document.getElementById("prSummaryBadges").innerHTML = Object.entries(prMap).map(([ex, maxW]) => `
         <div class="shrink-0 px-3 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-extrabold text-amber-900">
@@ -4899,27 +5465,32 @@ Return ONLY valid JSON with these exact keys:
         </div>
       `).join("");
 
-      // 3. Render Logged Exercises with Full Per-Set Details + Edit & Delete buttons (Reqs 3 & 4)
+      // 3. Render Logged Exercises with Full Per-Set Details or Cardio Minutes + Edit & Delete buttons
       const listEl = document.getElementById("workoutsList");
       listEl.innerHTML = [...userData.workouts].reverse().map(w => {
-        const setsDetailChips = Array.isArray(w.setsDetail) && w.setsDetail.length > 0
-          ? `<div class="flex flex-wrap gap-1 mt-1.5">${w.setsDetail.map((s, i) => `
-              <span class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700">
-                Set ${i + 1}: <strong>${s.reps}</strong> × <strong>${s.weight} kg</strong>
-              </span>
-            `).join("")}</div>`
-          : `<div class="text-slate-600 font-semibold mt-0.5">${w.sets} sets × ${w.reps} @ ${w.weight}kg</div>`;
+        const meta = getExerciseMeta(w.exercise);
+        const isCardio = w.isCardio || meta.type === "Cardio";
+        const detailHtml = isCardio
+          ? `<div class="mt-1.5"><span class="px-2.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-extrabold text-sky-900">⏱️ ${Number(w.durationMinutes || w.reps || 30)} ${t.cardioMinutesUnit}</span></div>`
+          : (Array.isArray(w.setsDetail) && w.setsDetail.length > 0
+              ? `<div class="flex flex-wrap gap-1 mt-1.5">${w.setsDetail.map((s, i) => `
+                  <span class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-700">
+                    Set ${i + 1}: <strong>${s.reps}</strong> × <strong>${s.weight} kg</strong>
+                  </span>
+                `).join("")}</div>`
+              : `<div class="text-slate-600 font-semibold mt-0.5">${w.sets} sets × ${w.reps} @ ${w.weight}kg</div>`);
 
         return `
           <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs flex items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="font-extrabold text-slate-900 flex items-center gap-1.5 flex-wrap">
                 <span>${w.exercise}</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600 text-[10px] font-bold">${meta.category}</span>
                 ${w.routineName ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">${w.routineName}</span>` : ""}
                 ${w.isPr ? `<span class="px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[10px] font-black">PR!</span>` : ""}
               </div>
-              ${setsDetailChips}
-              ${w.interval ? `<div class="text-[11px] text-teal-700 font-bold mt-1">⏱️ Interval: ${w.interval.rounds}x (${w.interval.work}s / ${w.interval.rest}s)</div>` : ""}
+              ${detailHtml}
+              ${!isCardio && w.interval ? `<div class="text-[11px] text-teal-700 font-bold mt-1">⏱️ Interval: ${w.interval.rounds}x (${w.interval.work}s / ${w.interval.rest}s)</div>` : ""}
             </div>
             <div class="flex flex-col items-end gap-1.5 shrink-0">
               <span class="text-[11px] font-bold text-slate-400">${w.date}</span>
