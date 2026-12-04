@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EMpulse v5.4 — Dashboard, Meal Prep, Sport & Body Tracker</title>
+  <title>EMpulse v6.0 — Dashboard, Meal Prep, Sport & Body Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,7 +29,7 @@
   <!-- ==================== SPLASH SCREEN ==================== -->
   <div id="splashScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white flex flex-col items-center justify-center p-6">
     <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-3xl font-black shadow-xl mb-4">EM</div>
-    <h1 class="text-2xl font-extrabold tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 align-middle">v5.4</span></h1>
+    <h1 class="text-2xl font-extrabold tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 align-middle">v6.0</span></h1>
     <p id="splashStatus" class="text-sm text-teal-200 mt-2">Google sessie & Cloud database laden...</p>
   </div>
 
@@ -45,7 +45,7 @@
     <div class="max-w-md w-full mx-auto my-auto text-center space-y-6">
       <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 flex items-center justify-center text-3xl font-black shadow-2xl mx-auto">EM</div>
       <div>
-        <h1 class="text-3xl font-black tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 align-middle">v5.4</span></h1>
+        <h1 class="text-3xl font-black tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 align-middle">v6.0</span></h1>
         <p id="authSubtitle" class="text-teal-100/90 text-sm leading-relaxed mt-2"></p>
       </div>
 
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <p class="text-center text-[11px] text-teal-300/60">EMpulse v5.4 • Firebase Google Auth & Cloud Firestore</p>
+    <p class="text-center text-[11px] text-teal-300/60">EMpulse v6.0 • Firebase Google Auth & Cloud Firestore</p>
   </div>
 
   <!-- ==================== TOAST BANNER ==================== -->
@@ -1297,7 +1297,7 @@
         widgetFridgeTitle: "Voorraad (Frigo, Diepvries & Pantry)",
         widgetSportTitle: "Workouts",
         widgetPrsTitle: "PRs",
-        emptyDashPrs: "Nog geen PRs geregistreerd (Cardio wordt niet bijgehouden bij PRs).",
+        emptyDashPrs: "Selecteer eerst PR-metrieken per oefening of registreer een nieuw persoonlijk record.",
         exerciseGoalBannerTitle: "🎯 Vandaag is de doeldatum voor je Exercise Goal!",
         exerciseGoalBannerSub: "Doel: {0} — {1} reps @ {2} kg",
         exerciseGoalBannerGoSport: "Bekijk Sport",
@@ -1615,7 +1615,7 @@
         widgetFridgeTitle: "Stock (Fridge, Freezer & Pantry)",
         widgetSportTitle: "Workouts",
         widgetPrsTitle: "PRs",
-        emptyDashPrs: "No PRs recorded yet (Cardio exercises are excluded from PRs).",
+        emptyDashPrs: "Select PR metrics for an exercise or log a new personal record.",
         exerciseGoalBannerTitle: "🎯 Today is the target date for your Exercise Goal!",
         exerciseGoalBannerSub: "Target: {0} — {1} reps @ {2} kg",
         exerciseGoalBannerGoSport: "Open Sport",
@@ -2407,7 +2407,7 @@
     let tempWidgetOrder = [...DEFAULT_WIDGET_ORDER];
 
     let userData = {
-      schemaVersion: 5,
+      schemaVersion: 6,
       lang: currentLang,
       waterGoal: 2500,
       stepGoal: 10000,
@@ -2712,7 +2712,7 @@
     }
 
     function migrateUserData(raw) {
-      const merged = { ...userData, ...raw, schemaVersion: 5 };
+      const merged = { ...userData, ...raw, schemaVersion: 6 };
       if (!Array.isArray(merged.mealSlots) || merged.mealSlots.length === 0) {
         merged.mealSlots = ["Breakfast 1", "Morning snack", "Lunch", "Afternoon snack", "Dinner", "Evening snack", "Breakfast 2"];
       }
@@ -3606,7 +3606,7 @@
                         <div class="text-[10px] font-semibold text-slate-500">📅 ${pr.date}</div>
                       </div>
                       <span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-black text-amber-900 shrink-0">
-                        ${pr.reps} reps × ${pr.weight} kg
+                        ${sportV6Esc(pr.summary || `${pr.reps} reps × ${pr.weight} kg`)}
                       </span>
                     </div>
                   `).join("")}</div>`
@@ -6486,6 +6486,777 @@ Return ONLY valid JSON with these exact keys:
         img.src = url;
       });
     }
+
+
+    // ==================== EMpulse v6.0 SPORT ENGINE ====================
+    // Exercise templates and PR suggestions are generated from the supplied master requirements workbook.
+    const SPORT_V6_TEMPLATES = [{"name": "Deadlift", "category": "Legs & Glutes", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, total barbell load)"], "optional": ["RPE", "Rest time", "Tempo", "Notes"], "logic": "Weight includes barbell; each set has its own reps and load.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Leg Press", "category": "Legs & Glutes", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine load)"], "optional": ["RPE", "Rest time", "Foot position", "Notes"], "logic": "Machine load is recorded as displayed by the machine.", "kcalPerHour70": 280.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Hip Thrust", "category": "Legs & Glutes", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, total load)"], "optional": ["RPE", "Rest time", "Pause at top", "Notes"], "logic": "Record total external load; clarify whether machine or barbell if relevant.", "kcalPerHour70": 280.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Zercher Bench Squat", "category": "Legs & Glutes", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, total barbell load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Weight includes barbell.", "kcalPerHour70": 320.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Leg Extension", "category": "Legs & Glutes", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Machine load.", "kcalPerHour70": 240.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Seated Leg Curl", "category": "Legs & Glutes", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Machine load.", "kcalPerHour70": 240.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Hip Adduction", "category": "Legs & Glutes", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Machine load.", "kcalPerHour70": 220.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Hip Abduction", "category": "Legs & Glutes", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Machine load.", "kcalPerHour70": 220.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Calf Raises", "category": "Legs & Glutes", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg)"], "optional": ["RPE", "Rest time", "Equipment", "Notes"], "logic": "If using dumbbells, barbell or machine, record load mode/equipment.", "kcalPerHour70": 250.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Band-Assisted Pull-Ups", "category": "Back", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Assistance (kg or band level)"], "optional": ["RPE", "Rest time", "Band description", "Notes"], "logic": "Assistance is not the same as added weight; allow kg or named band.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Chin-Ups", "category": "Back", "type": "Compound", "method": "Strength – sets", "standard": ["Reps"], "optional": ["Added weight (kg)", "Assistance (kg)", "RPE", "Rest time", "Notes"], "logic": "Bodyweight is implicit; show added/assistance load only when applicable.", "kcalPerHour70": 320.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Close-Grip Lat Pulldown", "category": "Back", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Machine load.", "kcalPerHour70": 260.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Seated Cable Row", "category": "Back", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine/cable load)"], "optional": ["RPE", "Rest time", "Grip/attachment", "Notes"], "logic": "Machine/cable load.", "kcalPerHour70": 260.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Lat Pullover", "category": "Back", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg)"], "optional": ["RPE", "Rest time", "Equipment", "Notes"], "logic": "Allow cable or dumbbell; store equipment/load mode.", "kcalPerHour70": 250.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Gorilla Rows", "category": "Back", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg per dumbbell)"], "optional": ["RPE", "Rest time", "Left/right reps (if uneven)", "Notes"], "logic": "Default reps can mean per side; label clearly. Weight is per dumbbell.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Face Pulls", "category": "Shoulders & Rear Delts", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, cable/machine load)"], "optional": ["RPE", "Rest time", "Attachment", "Notes"], "logic": "Cable/machine load.", "kcalPerHour70": 230.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Rear Delt Fly", "category": "Shoulders & Rear Delts", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg)"], "optional": ["RPE", "Rest time", "Equipment", "Side (if unilateral)", "Notes"], "logic": "Allow dumbbell or machine; store load mode.", "kcalPerHour70": 230.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Lateral Raises", "category": "Shoulders", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg per dumbbell or machine load)"], "optional": ["RPE", "Rest time", "Left/right load (if different)", "Notes"], "logic": "Choose load mode based on equipment.", "kcalPerHour70": 240.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Dumbbell Shoulder Press", "category": "Shoulders", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg per dumbbell)"], "optional": ["RPE", "Rest time", "Left/right load (if different)", "Notes"], "logic": "Weight is per dumbbell, not combined.", "kcalPerHour70": 280.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Machine Shoulder Press", "category": "Shoulders", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Machine load.", "kcalPerHour70": 260.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "EZ-Bar Upright Row", "category": "Shoulders", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, total bar load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Record total load including EZ bar.", "kcalPerHour70": 270.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Supine Bench Press", "category": "Chest", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, total barbell load)"], "optional": ["RPE", "Rest time", "Tempo", "Notes"], "logic": "Weight includes barbell.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Barbell Bench Press", "category": "Chest", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, total barbell load)"], "optional": ["RPE", "Rest time", "Tempo", "Notes"], "logic": "Weight includes barbell.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Dumbbell Bench Press", "category": "Chest", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg per dumbbell)"], "optional": ["RPE", "Rest time", "Left/right load (if different)", "Notes"], "logic": "Weight is per dumbbell, not combined.", "kcalPerHour70": 290.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Incline Dumbbell Bench Press", "category": "Chest", "type": "Compound", "method": "Strength – sets", "standard": ["Reps", "Weight (kg per dumbbell)"], "optional": ["Bench angle", "RPE", "Rest time", "Left/right load (if different)", "Notes"], "logic": "Weight is per dumbbell; bench angle is optional because it may vary.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Chest Fly", "category": "Chest", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg per dumbbell or machine load)"], "optional": ["RPE", "Rest time", "Equipment", "Notes"], "logic": "Choose load mode based on equipment.", "kcalPerHour70": 240.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Dumbbell Bicep Curls", "category": "Biceps", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg per dumbbell)"], "optional": ["Side (if alternating/single-arm)", "Left/right reps (if uneven)", "RPE", "Rest time", "Notes"], "logic": "Weight is per dumbbell; reps should be labelled total or per arm depending on execution.", "kcalPerHour70": 240.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Bicep Curl Machine", "category": "Biceps", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, machine load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Machine load.", "kcalPerHour70": 230.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Barbell Bicep Curls", "category": "Biceps", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, total bar load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Record total load including bar.", "kcalPerHour70": 250.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Tricep Dips", "category": "Triceps", "type": "Compound", "method": "Strength – sets", "standard": ["Reps"], "optional": ["Assistance (kg)", "Added weight (kg)", "RPE", "Rest time", "Notes"], "logic": "Bodyweight is implicit; support assisted and weighted versions.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Tricep Rope Pushdown", "category": "Triceps", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, cable load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Cable load.", "kcalPerHour70": 230.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Triceps Bar Pushdown", "category": "Triceps", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps", "Weight (kg, cable load)"], "optional": ["RPE", "Rest time", "Notes"], "logic": "Cable load.", "kcalPerHour70": 230.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Single-Arm Cable Pushdown", "category": "Triceps", "type": "Isolation", "method": "Strength – sets", "standard": ["Reps per side", "Weight (kg, cable load)"], "optional": ["Side", "Left/right reps (if uneven)", "RPE", "Rest time", "Notes"], "logic": "Allow left/right recorded separately; do not silently double reps.", "kcalPerHour70": 220.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Plank", "category": "Core", "type": "Bodyweight", "method": "Timed bodyweight – sets", "standard": ["Duration (seconds)"], "optional": ["Added weight (kg)", "Variation", "Rest time", "Notes"], "logic": "Each set records hold duration; no reps field.", "kcalPerHour70": 190.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, duration and rest."}, {"name": "Sit-Ups", "category": "Core", "type": "Bodyweight", "method": "Bodyweight – sets", "standard": ["Reps"], "optional": ["Duration (optional)", "Added weight (kg)", "Rest time", "Notes"], "logic": "Reps per set; duration only if user wants timed challenges.", "kcalPerHour70": 260.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, duration and rest."}, {"name": "Russian Twists", "category": "Core", "type": "Bodyweight", "method": "Bodyweight / weighted – sets", "standard": ["Reps", "Weight (kg, optional)"], "optional": ["Duration", "Rest time", "Notes"], "logic": "Label reps as total twists or per side; choose one consistent convention.", "kcalPerHour70": 240.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, duration and rest."}, {"name": "Dead Bugs", "category": "Core", "type": "Bodyweight", "method": "Bodyweight – sets", "standard": ["Reps per side"], "optional": ["Duration", "Variation", "Rest time", "Notes"], "logic": "Per-side count avoids ambiguity; optionally allow left/right counts if uneven.", "kcalPerHour70": 180.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, duration and rest."}, {"name": "Bear Walk (Bear Crawl)", "category": "Core / Functional", "type": "Bodyweight", "method": "Timed / distance – sets or rounds", "standard": ["Duration (seconds) OR Distance (metres)"], "optional": ["Rounds", "Work/rest intervals", "Direction", "Notes"], "logic": "Allow either time or distance as the primary measure; user may record both.", "kcalPerHour70": 330.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, duration and rest."}, {"name": "Farmer's Carry", "category": "Core / Functional", "type": "Functional", "method": "Loaded carry – sets", "standard": ["Weight (kg per hand)", "Distance (metres)"], "optional": ["Duration", "Rest time", "Notes"], "logic": "Weight per hand; do not add left and right weights together.", "kcalPerHour70": 360.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Suitcase Carry", "category": "Core / Functional", "type": "Functional", "method": "Unilateral loaded carry – sets", "standard": ["Weight (kg)", "Distance (metres)", "Side (Left/Right)"], "optional": ["Duration", "Rest time", "Notes"], "logic": "Each side can be logged separately.", "kcalPerHour70": 330.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Single-Arm Cable Plank Row", "category": "Core", "type": "Functional", "method": "Functional strength – sets", "standard": ["Reps per side", "Weight (kg, cable load)"], "optional": ["Side", "Rest time", "Duration", "Notes"], "logic": "Support left/right separately.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Standing Cable Rotation / Rotational Cable Push", "category": "Core", "type": "Functional", "method": "Functional strength – sets", "standard": ["Reps per side", "Weight (kg, cable load)"], "optional": ["Side", "Rest time", "Notes"], "logic": "Support left/right separately; reps convention per side.", "kcalPerHour70": 260.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, load, duration and rest."}, {"name": "Push-Ups", "category": "Bodyweight", "type": "Bodyweight", "method": "Bodyweight – sets", "standard": ["Reps"], "optional": ["Added weight (kg)", "Variation (standard/incline/decline/knee)", "Rest time", "Notes"], "logic": "Bodyweight is implicit; variation is useful to compare like with like.", "kcalPerHour70": 300.0, "kcalLogic": "Indicative activity rate only; actual kcal depends on pace, duration and rest."}, {"name": "Running", "category": "Cardio", "type": "Cardio", "method": "Cardio – continuous or intervals", "standard": ["Duration (minutes)", "Distance (km)"], "optional": ["Incline (%)", "Interval segments", "Notes"], "logic": "Calculate average speed and pace from duration and distance. Speed may be entered per interval segment.", "kcalPerHour70": 590.0, "kcalLogic": "Indicative average for a moderate steady run (~8 km/h). Refine using duration, distance/speed and profile weight."}, {"name": "Walking", "category": "Cardio", "type": "Cardio", "method": "Cardio – continuous", "standard": ["Duration (minutes)", "Distance (km)"], "optional": ["Incline (%)", "Steps", "Walking type", "Notes"], "logic": "Calculate average speed/pace from duration and distance; steps optional.", "kcalPerHour70": 260.0, "kcalLogic": "Indicative average for brisk walking (~5 km/h). Refine using duration, incline and profile weight."}, {"name": "Stairclimber", "category": "Cardio", "type": "Cardio", "method": "Cardio – continuous or intervals", "standard": ["Duration (minutes)", "Steps"], "optional": ["Level", "Floors", "Interval segments", "Notes"], "logic": "Steps/min can be calculated from steps and active duration if available; do not require it.", "kcalPerHour70": 620.0, "kcalLogic": "Indicative average at moderate-to-high effort. Refine using duration, level/steps and profile weight."}, {"name": "Rowing", "category": "Cardio", "type": "Cardio", "method": "Cardio – continuous or intervals", "standard": ["Duration (minutes)", "Distance (metres)"], "optional": ["Resistance level", "Interval segments", "Notes"], "logic": "Calculate average pace per 500m if desired; no need to enter watts or stroke rate.", "kcalPerHour70": 500.0, "kcalLogic": "Indicative average at moderate effort. Refine using duration, distance and profile weight."}, {"name": "Cycling", "category": "Cardio", "type": "Cardio", "method": "Cardio – continuous or intervals", "standard": ["Duration (minutes)", "Distance (km)"], "optional": ["Resistance/gear", "Incline (%)", "Interval segments", "Notes"], "logic": "Calculate average speed from duration and distance.", "kcalPerHour70": 490.0, "kcalLogic": "Indicative average at moderate effort. Refine using duration, speed/resistance and profile weight."}, {"name": "Dancing", "category": "Cardio", "type": "Cardio", "method": "Cardio – continuous", "standard": ["Duration (minutes)", "Intensity (Low / Moderate / High)"], "optional": ["Dance style", "Notes"], "logic": "Intensity is used to refine the automatic calorie estimate.", "kcalPerHour70": 370.0, "kcalLogic": "Indicative average: Low ~250; Moderate ~370; High ~500 kcal/hour at 70 kg. Use selected intensity."}];
+    const SPORT_V6_PR_SUGGESTIONS = {"Deadlift": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Leg Press": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Hip Thrust": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Zercher Bench Squat": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Leg Extension": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Seated Leg Curl": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Hip Adduction": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Hip Abduction": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Calf Raises": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Band-Assisted Pull-Ups": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Chin-Ups": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Close-Grip Lat Pulldown": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Seated Cable Row": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Lat Pullover": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Gorilla Rows": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Face Pulls": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Rear Delt Fly": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Lateral Raises": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Dumbbell Shoulder Press": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Machine Shoulder Press": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "EZ-Bar Upright Row": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Supine Bench Press": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Barbell Bench Press": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Dumbbell Bench Press": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Incline Dumbbell Bench Press": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Chest Fly": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Dumbbell Bicep Curls": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Bicep Curl Machine": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Barbell Bicep Curls": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Tricep Dips": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Tricep Rope Pushdown": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Triceps Bar Pushdown": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Single-Arm Cable Pushdown": ["Max weight", "Max reps", "Estimated 1RM", "Total volume"], "Plank": ["Longest hold", "Total hold time"], "Sit-Ups": ["Max reps in one set", "Total reps"], "Russian Twists": ["Max reps in one set", "Total reps"], "Dead Bugs": ["Max reps in one set", "Total reps"], "Bear Walk (Bear Crawl)": ["Heaviest load", "Longest distance", "Fastest time over set distance"], "Farmer's Carry": ["Heaviest load", "Longest distance", "Fastest time over set distance"], "Suitcase Carry": ["Heaviest load", "Longest distance", "Fastest time over set distance"], "Single-Arm Cable Plank Row": ["Best duration", "Best distance"], "Standing Cable Rotation / Rotational Cable Push": ["Best duration", "Best distance"], "Push-Ups": ["Max reps in one set", "Total reps"], "Running": ["Fastest time over selected distance (e.g. 1 km / 5 km)", "Longest distance", "Longest duration"], "Walking": ["Longest distance", "Longest duration", "Most steps"], "Stairclimber": ["Most steps", "Longest duration", "Highest level"], "Rowing": ["Fastest time over selected distance", "Longest distance", "Longest duration"], "Cycling": ["Longest distance", "Longest duration", "Fastest time over selected distance"], "Dancing": ["Longest duration", "Highest intensity session duration"]};
+    const SPORT_V6_I18N = {
+      nl: {
+        standard:"Standaardregistratie", extra:"Extra details", addSet:"+ Reeks", setLabel:"Reeks", remove:"Verwijderen",
+        reps:"Herhalingen", load:"Gewicht / belasting", duration:"Duur", distance:"Afstand",
+        distanceKm:"Afstand (km)", distanceM:"Afstand (m)", incline:"Helling (%)", steps:"Stappen",
+        intensity:"Intensiteit", low:"Laag", moderate:"Gemiddeld", high:"Hoog", level:"Niveau",
+        floors:"Verdiepingen", resistance:"Weerstand / versnelling", walkingType:"Type wandeling",
+        notes:"Notities", rpe:"RPE (1–10)", rest:"Rust (sec)", tempo:"Tempo", side:"Zijde",
+        left:"Links", right:"Rechts", both:"Beide", addedWeight:"Extra gewicht (kg)",
+        assistance:"Assistentie (kg)", band:"Band / omschrijving", loadMode:"Type belasting",
+        barbell:"Totaalgewicht halter", dumbbell:"Per dumbbell", machine:"Machine / kabelstack",
+        perHand:"Per hand", added:"Extra gewicht", assisted:"Assistentie",
+        extraLoad:"Extra belasting", sessionDuration:"Totale trainingstijd (min)",
+        intervalMode:"Intervalmodus", addSegment:"+ Interval toevoegen", work:"Werk", recovery:"Herstel",
+        segmentType:"Segment", active:"Actief", restSegment:"Herstel", segmentDuration:"Duur (sec)",
+        segmentDistance:"Afstand (optioneel)", segmentLevel:"Tempo / niveau", save:"Opslaan",
+        estimated:"Geschatte calorieën", kcalHour:"Indicatie kcal/uur (referentie 70 kg)",
+        caloriesNote:"Schatting, geen exacte meting. Bij krachttraining is dit een brede sessieschatting.",
+        prHeading:"Persoonlijke records (PR's)", prHint:"Kies zelf welke metrieken voor deze oefening als PR tellen.",
+        prMaxWeight:"Maximaal gewicht", prMaxReps:"Maximaal aantal herhalingen", pr1rm:"Geschatte 1RM",
+        prVolume:"Totaal volume", prHold:"Langste houdtijd", prTotalHold:"Totale houdtijd",
+        prMaxSetReps:"Meeste reps in één set", prTotalReps:"Totaal aantal reps", prHeavy:"Zwaarste belasting",
+        prDistance:"Langste afstand", prFastTime:"Snelste tijd over gekozen afstand", prDuration:"Langste duur",
+        prSteps:"Meeste stappen", prLevel:"Hoogste niveau", prIntensity:"Hoogste intensiteit",
+        calculated:"Automatisch berekend", manual:"Handmatig ingevoerd", noPr:"Nog geen PR-metrieken geselecteerd.",
+        dashboardTitle:"Sportoverzicht", dashboardSub:"Je geregistreerde trainingen en geschatte activiteit.",
+        today:"Vandaag", thisWeek:"Deze week", sessions:"Trainingen", sets:"Sets", repsTotal:"Herhalingen",
+        distanceTotal:"Afstand", minutesTotal:"Minuten", kcalTotal:"Geschatte kcal",
+        goalMetric:"Doelmetric", goalTarget:"Streefwaarde", goalCurrent:"Huidige waarde",
+        goalNoData:"Nog geen compatibele registratie voor deze doelmetric."
+      },
+      en: {
+        standard:"Standard logging", extra:"Extra details", addSet:"+ Set", setLabel:"Set", remove:"Remove",
+        reps:"Reps", load:"Weight / load", duration:"Duration", distance:"Distance",
+        distanceKm:"Distance (km)", distanceM:"Distance (m)", incline:"Incline (%)", steps:"Steps",
+        intensity:"Intensity", low:"Low", moderate:"Moderate", high:"High", level:"Level",
+        floors:"Floors", resistance:"Resistance / gear", walkingType:"Walking type",
+        notes:"Notes", rpe:"RPE (1–10)", rest:"Rest (sec)", tempo:"Tempo", side:"Side",
+        left:"Left", right:"Right", both:"Both", addedWeight:"Added weight (kg)",
+        assistance:"Assistance (kg)", band:"Band / description", loadMode:"Load mode",
+        barbell:"Total barbell load", dumbbell:"Per dumbbell", machine:"Machine / cable stack",
+        perHand:"Per hand", added:"Added weight", assisted:"Assistance",
+        extraLoad:"Added load", sessionDuration:"Total workout duration (min)",
+        intervalMode:"Interval mode", addSegment:"+ Add interval", work:"Work", recovery:"Recovery",
+        segmentType:"Segment", active:"Work", restSegment:"Recovery", segmentDuration:"Duration (sec)",
+        segmentDistance:"Distance (optional)", segmentLevel:"Speed / level", save:"Save",
+        estimated:"Estimated calories", kcalHour:"Indicative kcal/hour (70 kg reference)",
+        caloriesNote:"Estimate, not an exact measurement. Strength values are broad session-level estimates.",
+        prHeading:"Personal records (PRs)", prHint:"Choose manually which metrics count as a PR for this exercise.",
+        prMaxWeight:"Max weight", prMaxReps:"Max reps", pr1rm:"Estimated 1RM",
+        prVolume:"Total volume", prHold:"Longest hold", prTotalHold:"Total hold time",
+        prMaxSetReps:"Most reps in one set", prTotalReps:"Total reps", prHeavy:"Heaviest load",
+        prDistance:"Longest distance", prFastTime:"Fastest time over selected distance", prDuration:"Longest duration",
+        prSteps:"Most steps", prLevel:"Highest level", prIntensity:"Highest intensity",
+        calculated:"Calculated automatically", manual:"Entered manually", noPr:"No PR metrics selected yet.",
+        dashboardTitle:"Sport overview", dashboardSub:"Your logged workouts and estimated activity.",
+        today:"Today", thisWeek:"This week", sessions:"Sessions", sets:"Sets", repsTotal:"Total reps",
+        distanceTotal:"Distance", minutesTotal:"Minutes", kcalTotal:"Estimated kcal",
+        goalMetric:"Goal metric", goalTarget:"Target", goalCurrent:"Current value",
+        goalNoData:"No compatible workout record for this goal metric yet."
+      }
+    };
+    const sportV6Text = key => (SPORT_V6_I18N[currentLang] || SPORT_V6_I18N.en)[key] || key;
+    const sportV6Esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const sportV6Norm = s => String(s || "").trim().toLowerCase();
+    const sportV6Template = name => SPORT_V6_TEMPLATES.find(x => sportV6Norm(x.name) === sportV6Norm(name)) || null;
+    const sportV6OriginalGetExerciseMeta=getExerciseMeta;
+    getExerciseMeta=function(name){
+      const base=sportV6OriginalGetExerciseMeta(name), template=sportV6Template(name);
+      return template ? {...base,category:template.category,type:template.type,registrationMethod:template.method,
+        standardFields:template.standard,optionalFields:template.optional,kcalPerHour70:template.kcalPerHour70} : base;
+    };
+    const sportV6IsCardio = name => sportV6Template(name)?.type === "Cardio" || getExerciseMeta(name).type === "Cardio";
+    const sportV6PrOptions = name => SPORT_V6_PR_SUGGESTIONS[name] || (sportV6IsCardio(name) ? ["Longest distance","Longest duration"] : ["Max weight","Max reps","Estimated 1RM","Total volume"]);
+    const sportV6PrKey = label => ({
+      "Max weight":"maxWeight","Max reps":"maxReps","Estimated 1RM":"estimated1RM","Total volume":"totalVolume",
+      "Longest hold":"longestHold","Total hold time":"totalHoldTime","Max reps in one set":"maxReps",
+      "Total reps":"totalReps","Heaviest load":"maxWeight","Longest distance":"longestDistance",
+      "Fastest time over selected distance":"fastestTime",
+      "Fastest time over selected distance (e.g. 1 km / 5 km)":"fastestTime",
+      "Fastest time over set distance":"fastestTime","Longest duration":"longestDuration",
+      "Most steps":"maxSteps","Highest level":"maxLevel","Highest intensity session duration":"highestIntensityDuration",
+      "Best duration":"longestDuration","Best distance":"longestDistance"
+    }[label] || label);
+    const sportV6PrLabel = label => ({
+      "Max weight":sportV6Text("prMaxWeight"),"Max reps":sportV6Text("prMaxReps"),
+      "Estimated 1RM":sportV6Text("pr1rm"),"Total volume":sportV6Text("prVolume"),
+      "Longest hold":sportV6Text("prHold"),"Total hold time":sportV6Text("prTotalHold"),
+      "Max reps in one set":sportV6Text("prMaxSetReps"),"Total reps":sportV6Text("prTotalReps"),
+      "Heaviest load":sportV6Text("prHeavy"),"Longest distance":sportV6Text("prDistance"),
+      "Fastest time over selected distance":sportV6Text("prFastTime"),
+      "Fastest time over selected distance (e.g. 1 km / 5 km)":sportV6Text("prFastTime"),
+      "Fastest time over set distance":sportV6Text("prFastTime"),"Longest duration":sportV6Text("prDuration"),
+      "Most steps":sportV6Text("prSteps"),"Highest level":sportV6Text("prLevel"),
+      "Highest intensity session duration":sportV6Text("prIntensity"),"Best duration":sportV6Text("prDuration"),
+      "Best distance":sportV6Text("prDistance")
+    }[label] || label);
+    const sportV6LoadMode = name => {
+      const t = sportV6Template(name);
+      const s = (t?.standard || []).join(" ").toLowerCase();
+      if (s.includes("per dumbbell")) return "per_dumbbell";
+      if (s.includes("per hand") || /farmer.?s carry|suitcase carry/i.test(name)) return "per_hand";
+      if (s.includes("machine") || s.includes("cable")) return "machine";
+      if (s.includes("assistance")) return "assistance";
+      if (s.includes("added weight")) return "added";
+      if (s.includes("barbell") || s.includes("bar load") || s.includes("total load")) return "total_barbell";
+      return "external";
+    };
+    function sportV6ModeOptions(name){
+      const t=sportV6Template(name), standard=(t?.standard||[]).join(" ").toLowerCase(), optional=(t?.optional||[]).join(" ").toLowerCase();
+      if(/hip thrust/i.test(name))return ["total_barbell","machine"];
+      if(/farmer.?s carry|suitcase carry/i.test(name)||standard.includes("per hand"))return ["per_hand"];
+      if(/lateral raises|chest fly/i.test(name))return ["per_dumbbell","machine"];
+      if(standard.includes("per dumbbell"))return ["per_dumbbell"];
+      if(standard.includes("total barbell")||standard.includes("total bar load"))return ["total_barbell"];
+      if(standard.includes("machine")||standard.includes("cable"))return ["machine"];
+      if(optional.includes("assistance")&&optional.includes("added weight"))return ["assistance","added"];
+      if(optional.includes("assistance"))return ["assistance"];
+      if(optional.includes("added weight"))return ["added"];
+      if(/lateral raises/i.test(name))return ["per_dumbbell","machine"];
+      if(/calf raises|lat pullover|rear delt fly|russian twists/i.test(name))return ["per_dumbbell","machine","total_barbell","per_hand","added","external"];
+      if(standard.includes("weight"))return ["total_barbell","per_dumbbell","machine","per_hand","added"];
+      return ["external"];
+    }
+    const sportV6ModeLabel = mode => ({
+      total_barbell:sportV6Text("barbell"),per_dumbbell:sportV6Text("dumbbell"),
+      machine:sportV6Text("machine"),per_hand:sportV6Text("perHand"),
+      added:sportV6Text("added"),assistance:sportV6Text("assisted"),external:sportV6Text("extraLoad")
+    }[mode] || mode);
+    let sportV6Sets = [], sportV6Segments = [], sportV6ExtraOpen = false;
+    let sportV6CurrentName = "";
+
+    function sportV6ProfileWeight() {
+      const latest = [...(userData.bodyMeasurements || [])].filter(x => Number(x.weight) > 0)
+        .sort((a,b) => String(b.date||"").localeCompare(String(a.date||"")))[0];
+      return Number(latest?.weight || userData.profile?.weight || userData.weight || 70);
+    }
+    function sportV6Number(id) {
+      const el = document.getElementById(id);
+      if (!el || el.value === "") return null;
+      const n = Number(el.value);
+      return Number.isFinite(n) ? n : null;
+    }
+    function sportV6Input(id,label,value="",type="number",step="any",placeholder="") {
+      return `<label class="block text-[10px] font-bold text-slate-600">${sportV6Esc(label)}
+        <input id="${id}" type="${type}" ${type==="number" ? `step="${step}"` : ""} value="${sportV6Esc(value ?? "")}" placeholder="${sportV6Esc(placeholder)}"
+          class="mt-1 w-full min-w-0 px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800" /></label>`;
+    }
+    function sportV6Select(id,label,options,value="") {
+      return `<label class="block text-[10px] font-bold text-slate-600">${sportV6Esc(label)}
+        <select id="${id}" class="mt-1 w-full px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+        ${options.map(o=>`<option value="${sportV6Esc(o.value)}" ${String(value)===String(o.value)?"selected":""}>${sportV6Esc(o.label)}</option>`).join("")}</select></label>`;
+    }
+    function sportV6EnsureUi() {
+      const anchor = document.getElementById("strengthSetsBuilder");
+      if (!anchor || document.getElementById("sportV6Fields")) return;
+      const root = document.createElement("section");
+      root.id = "sportV6Fields";
+      root.className = "space-y-3";
+      anchor.parentNode.insertBefore(root, anchor);
+      document.getElementById("strengthSetsBuilder").classList.add("hidden");
+      document.getElementById("cardioDurationBuilder").classList.add("hidden");
+      document.getElementById("intervalBuilderWrap").classList.add("hidden");
+    }
+    function sportV6RenderSets() {
+      const name = sportV6CurrentName, template = sportV6Template(name);
+      const isTimed = sportV6Norm(template?.method).includes("timed bodyweight") || sportV6Norm(template?.method).includes("timed / distance");
+      const hasLoad = (template?.standard || []).some(x => /weight|assistance/i.test(x)) || (template?.optional || []).some(x => /added weight|assistance|weight \(kg/i.test(x));
+      const hasReps = (template?.standard || []).some(x => /reps/i.test(x));
+      const hasSide = (template?.standard || []).some(x => /per side|side/i.test(x)) || (template?.optional || []).some(x => /side \(/i.test(x) || /^side$/i.test(x));
+      const hasDistance = (template?.standard || []).some(x => /distance/i.test(x));
+      const hasSideReps = (template?.optional || []).some(x => /left\/right reps/i.test(x));
+      const hasSideLoad = (template?.optional || []).some(x => /left\/right load/i.test(x));
+      return `<div class="space-y-2">
+        <div class="flex items-center justify-between"><b class="text-xs text-slate-800">${sportV6Text("standard")}</b>
+          <button type="button" onclick="sportV6AddSet()" class="px-3 py-1.5 rounded-lg bg-teal-100 text-teal-800 text-[11px] font-extrabold">${sportV6Text("addSet")}</button></div>
+        <div class="space-y-2">${sportV6Sets.map((s,i)=>`<div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+          <div class="flex items-center justify-between"><span class="text-[11px] font-extrabold text-slate-600">${sportV6Text("setLabel")} ${i+1}</span>
+            ${sportV6Sets.length>1?`<button type="button" onclick="sportV6RemoveSet(${i})" class="text-rose-600 text-[10px] font-bold">${sportV6Text("remove")}</button>`:""}</div>
+          <div class="grid grid-cols-2 gap-2">
+            ${isTimed ? sportV6Input(`v6_set_${i}_duration`,sportV6Text("duration")+" (sec)",s.durationSeconds??s.duration??null) : (hasReps ? sportV6Input(`v6_set_${i}_reps`,hasSide?sportV6Text("reps")+" / side":sportV6Text("reps"),s.reps??null,"number","1") : (hasLoad ? sportV6Input(`v6_set_${i}_load`,sportV6Text("load")+" (kg)",s.load??s.weight??null,"number","0.1") : sportV6Input(`v6_set_${i}_distance`,sportV6Text("distance")+" (m)",s.distanceM??s.distance??null)))}
+            ${hasReps && hasLoad ? sportV6Input(`v6_set_${i}_load`,sportV6Text("load")+" (kg)",s.load??s.weight??null,"number","0.1") : (hasDistance ? sportV6Input(`v6_set_${i}_distance`,sportV6Text("distance")+" (m)",s.distanceM??s.distance??null) : (hasLoad && !isTimed ? sportV6Input(`v6_set_${i}_load`,sportV6Text("load")+" (kg)",s.load??s.weight??null,"number","0.1") : (isTimed && hasLoad ? sportV6Input(`v6_set_${i}_load`,sportV6Text("load")+" (kg)",s.load??s.weight??null,"number","0.1") : `<span></span>`)))}
+          </div>
+          ${hasSide ? sportV6Select(`v6_set_${i}_side`,sportV6Text("side"),[{value:"both",label:sportV6Text("both")},{value:"left",label:sportV6Text("left")},{value:"right",label:sportV6Text("right")}],s.side||"both") : ""}
+          ${hasSideReps ? `<div class="grid grid-cols-2 gap-2">${sportV6Input(`v6_set_${i}_leftReps`,sportV6Text("left")+" "+sportV6Text("reps"),s.leftReps??null,"number","1")}${sportV6Input(`v6_set_${i}_rightReps`,sportV6Text("right")+" "+sportV6Text("reps"),s.rightReps??null,"number","1")}</div>` : ""}
+          ${hasSideLoad ? `<div class="grid grid-cols-2 gap-2">${sportV6Input(`v6_set_${i}_leftLoad`,sportV6Text("left")+" "+sportV6Text("load")+" (kg)",s.leftLoad??null)}${sportV6Input(`v6_set_${i}_rightLoad`,sportV6Text("right")+" "+sportV6Text("load")+" (kg)",s.rightLoad??null)}</div>` : ""}
+          ${sportV6Input(`v6_set_${i}_rpe`,sportV6Text("rpe"),s.rpe??null)}
+        </div>`).join("")}</div></div>`;
+    }
+    function sportV6ExtraFields(template) {
+      const opts = template?.optional || [];
+      const fields = [];
+      const add = (key,label,type="number",step="any") => fields.push(sportV6Input("v6_extra_"+key,label,"",type,step));
+      const joined = opts.join("; ").toLowerCase();
+      if (/rpe/.test(joined)) { /* captured per set */ }
+      if (/rest time/.test(joined)) add("rest",sportV6Text("rest"));
+      if (/tempo/.test(joined)) add("tempo",sportV6Text("tempo"),"text");
+      if (/incline/.test(joined)) add("incline",sportV6Text("incline"));
+      if (/steps/.test(joined)) add("steps",sportV6Text("steps"),"number","1");
+      if (/level/.test(joined)) add("level",sportV6Text("level"),"text");
+      if (/floors/.test(joined)) add("floors",sportV6Text("floors"),"number","1");
+      if (/rounds/.test(joined)) add("rounds",currentLang==="nl"?"Rondes":"Rounds","number","1");
+      if (/resistance|gear/.test(joined)) add("resistance",sportV6Text("resistance"),"text");
+      if (/duration/.test(joined)) add("duration",sportV6Text("duration")+" (min)");
+      if (/added weight/.test(joined) && !/weight|assistance/i.test((template?.standard||[]).join(" "))) { /* captured per set in the load column */ }
+      if (/assistance/.test(joined) && !/weight|assistance/i.test((template?.standard||[]).join(" "))) { /* captured per set in the load column */ }
+      if (/band description/.test(joined)) add("band",sportV6Text("band"),"text");
+      if (/intensity/.test(joined)) fields.push(sportV6Select("v6_extra_intensity",sportV6Text("intensity"),[
+        {value:"",label:"—"},{value:"low",label:sportV6Text("low")},{value:"moderate",label:sportV6Text("moderate")},{value:"high",label:sportV6Text("high")}
+      ]));
+      if (/variation/.test(joined)) add("variation",currentLang==="nl"?"Variatie":"Variation","text");
+      if (/foot position/.test(joined)) add("footPosition",currentLang==="nl"?"Voetpositie":"Foot position","text");
+      if (/pause at top/.test(joined)) add("pauseAtTop",currentLang==="nl"?"Pauze bovenaan":"Pause at top","text");
+      if (/grip|attachment/.test(joined)) add("gripAttachment",currentLang==="nl"?"Grip / handgreep":"Grip / attachment","text");
+      if (/equipment/.test(joined)) add("equipment",currentLang==="nl"?"Materiaal":"Equipment","text");
+      if (/bench angle/.test(joined)) add("benchAngle",currentLang==="nl"?"Bankhoek (°)":"Bench angle (°)");
+      if (/direction/.test(joined)) add("direction",currentLang==="nl"?"Richting":"Direction","text");
+      if (/dance style/.test(joined)) add("danceStyle",currentLang==="nl"?"Dansstijl":"Dance style","text");
+      if (/walking type/.test(joined)) add("walkingType",sportV6Text("walkingType"),"text");
+      if (/notes/.test(joined)) add("notes",sportV6Text("notes"),"text");
+      if (template?.type!=="Cardio") add("sessionDuration",sportV6Text("sessionDuration"));
+      return fields.length ? `<details id="sportV6Extra" class="rounded-2xl border border-slate-200 bg-slate-50 p-3" ${sportV6ExtraOpen?"open":""}>
+        <summary class="cursor-pointer text-xs font-extrabold text-slate-700">${sportV6Text("extra")}</summary>
+        <div class="grid grid-cols-2 gap-2 pt-3">${fields.join("")}</div></details>` : "";
+    }
+    function sportV6RenderSegments() {
+      return `<div class="rounded-2xl border border-sky-200 bg-sky-50 p-3 space-y-2">
+        <div class="flex items-center justify-between"><b class="text-xs text-sky-950">${sportV6Text("intervalMode")}</b>
+          <button type="button" onclick="sportV6AddSegment()" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-[10px] font-extrabold">${sportV6Text("addSegment")}</button></div>
+        ${sportV6Segments.map((s,i)=>`<div class="grid grid-cols-2 gap-2 bg-white p-2 rounded-xl border border-sky-100">
+          ${sportV6Select(`v6_seg_${i}_type`,sportV6Text("segmentType"),[{value:"work",label:sportV6Text("active")},{value:"recovery",label:sportV6Text("recovery")}],s.type||"work")}
+          ${sportV6Input(`v6_seg_${i}_duration`,sportV6Text("segmentDuration"),s.durationSeconds??s.duration??null)}
+          ${sportV6Input(`v6_seg_${i}_distance`,sportV6Text("segmentDistance"),s.distanceM??s.distance??null)}
+          ${sportV6Input(`v6_seg_${i}_level`,sportV6Text("segmentLevel"),s.level??null,"text")}
+          <div class="col-span-2 text-right"><button type="button" onclick="sportV6RemoveSegment(${i})" class="text-rose-600 text-[10px] font-bold">${sportV6Text("remove")}</button></div>
+        </div>`).join("")}
+      </div>`;
+    }
+    function sportV6RenderPrConfig(name) {
+      const suggestions = sportV6PrOptions(name);
+      const chosen = userData.prSettings?.[name] || [];
+      return `<div class="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2">
+        <div class="font-extrabold text-xs text-indigo-950">${sportV6Text("prHeading")}</div>
+        <p class="text-[10px] text-indigo-800">${sportV6Text("prHint")}</p>
+        ${suggestions.some(x=>x.toLowerCase().startsWith("fastest time")) ? sportV6Input("v6_prDistanceTarget",currentLang==="nl"?"Afstand voor snelste tijd (m)":"Distance for fastest time (m)",userData.prDistanceTargets?.[name]??"") : ""}
+        <div class="grid grid-cols-2 gap-1.5">${suggestions.map((label,i)=>{
+          const key=sportV6PrKey(label);
+          return `<label class="flex items-center gap-1.5 text-[10px] font-semibold text-slate-700"><input type="checkbox" class="v6-pr-metric rounded" value="${sportV6Esc(label)}" ${chosen.includes(label)?"checked":""}/> ${sportV6Esc(sportV6PrLabel(label))}</label>`;
+        }).join("")}</div>
+      </div>`;
+    }
+    function sportV6RenderExerciseFields() {
+      const name = document.getElementById("exerciseSelect")?.value || "";
+      sportV6CurrentName = name;
+      const root = document.getElementById("sportV6Fields");
+      if (!root || !name) { if(root) root.innerHTML=""; return; }
+      const cardio = sportV6IsCardio(name);
+      const template = sportV6Template(name) || {
+        name,category:getExerciseMeta(name).category,type:cardio?"Cardio":getExerciseMeta(name).type,
+        method:cardio?"Cardio – continuous":"Strength – sets",
+        standard:cardio?["Duration (minutes)","Distance (km)"]:["Reps","Weight (kg)"],
+        optional:["RPE","Rest time","Notes"]
+      };
+      const mode = sportV6LoadMode(name);
+      const selectedWorkout = userData.workouts?.find(w=>String(w.id)===String(document.getElementById("editWorkoutId")?.value||""));
+      const saved = selectedWorkout?.exercise===name ? (selectedWorkout?.sportV6 || {}) : {};
+      const main = [];
+      if (cardio) {
+        const standard = template?.standard || [];
+        if (standard.some(x=>/duration/i.test(x))) main.push(sportV6Input("v6_duration",sportV6Text("duration")+" (min)",saved.durationMinutes??selectedWorkout?.durationMinutes??30));
+        if (standard.some(x=>/distance.*km/i.test(x))) main.push(sportV6Input("v6_distance",sportV6Text("distanceKm"),saved.distanceKm??""));
+        if (standard.some(x=>/distance.*metres/i.test(x))) main.push(sportV6Input("v6_distanceM",sportV6Text("distanceM"),saved.distanceM??""));
+        if (standard.some(x=>/steps/i.test(x))) main.push(sportV6Input("v6_steps",sportV6Text("steps"),saved.steps??"","number","1"));
+        if (standard.some(x=>/intensity/i.test(x))) main.push(sportV6Select("v6_intensity",sportV6Text("intensity"),[
+          {value:"low",label:sportV6Text("low")},{value:"moderate",label:sportV6Text("moderate")},{value:"high",label:sportV6Text("high")}
+        ],saved.intensity||"moderate"));
+        if (standard.some(x=>/incline/i.test(x))) main.push(sportV6Input("v6_incline",sportV6Text("incline"),saved.incline??""));
+      } else {
+        const hasLoad = (template?.standard || []).some(x => /weight|assistance/i.test(x));
+        if (hasLoad) main.push(sportV6Select("v6_loadMode",sportV6Text("loadMode"),sportV6ModeOptions(name).map(value=>({
+          value,label:sportV6ModeLabel(value)
+        })),saved.loadMode || sportV6LoadMode(name)));
+        main.push(sportV6RenderSets());
+      }
+      const extras = sportV6ExtraFields(template);
+      const intervals = cardio && /interval/i.test(template?.method||"") ? sportV6RenderSegments() : "";
+      const indicative = template?.kcalPerHour70 || 0;
+      root.innerHTML = `${main.length?`<div class="rounded-2xl bg-white border border-slate-200 p-3 space-y-2"><div class="text-xs font-extrabold text-slate-800">${sportV6Text("standard")}</div><div class="grid grid-cols-2 gap-2">${main.join("")}</div></div>`:""}
+        ${extras}${intervals}
+        ${cardio ? `<div id="v6DerivedMetrics" class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-[10px] font-bold text-slate-600"></div>` : ""}
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 space-y-1">
+          <div class="text-[11px] font-extrabold text-amber-900">${sportV6Text("kcalHour")}: ${indicative} kcal/h</div>
+          <div id="v6KcalPreview" class="text-xs font-black text-amber-950">${sportV6Text("estimated")}: —</div>
+          <p class="text-[10px] text-amber-800">${sportV6Text("caloriesNote")}</p>
+        </div>
+        ${sportV6RenderPrConfig(name)}`;
+      const d = root.querySelector("#sportV6Extra");
+      if (d) d.addEventListener("toggle",()=>sportV6ExtraOpen=d.open);
+      root.querySelectorAll("input,select").forEach(el=>el.addEventListener("input",sportV6UpdateKcalPreview));
+      sportV6UpdateKcalPreview();
+    }
+    function sportV6UpdateKcalPreview() {
+      const el=document.getElementById("v6KcalPreview"); if(!el)return;
+      const t=sportV6Template(sportV6CurrentName); if(!t)return;
+      let mins=Number(document.getElementById("v6_duration")?.value || document.getElementById("v6_extra_duration")?.value || document.getElementById("v6_extra_sessionDuration")?.value || 0);
+      const segmentWork=Array.from(document.querySelectorAll("#sportV6Fields [id^='v6_seg_'][id$='_duration']")).reduce((sum,input)=>{
+        const match=input.id.match(/^v6_seg_(\d+)_duration$/);if(!match)return sum;
+        const type=document.getElementById(`v6_seg_${match[1]}_type`)?.value||"work";
+        return sum+(type==="work"?Number(input.value||0):0);
+      },0);
+      if(segmentWork>0)mins=segmentWork/60;
+      const intensity=document.getElementById("v6_intensity")?.value || document.getElementById("v6_extra_intensity")?.value || "moderate";
+      let rate=t.kcalPerHour70||0;
+      if(sportV6CurrentName==="Dancing") rate=({low:250,moderate:370,high:500}[intensity]||370);
+      const kcal=mins>0?Math.round(rate*mins/60*(sportV6ProfileWeight()/70)):null;
+      el.textContent=`${sportV6Text("estimated")}: ${kcal===null?"—":`~${kcal} kcal`}`;
+      const derived=document.getElementById("v6DerivedMetrics");
+      if(derived){
+        let minsTotal=Number(document.getElementById("v6_duration")?.value||0);
+        const km=Number(document.getElementById("v6_distance")?.value||0);
+        let metres=Number(document.getElementById("v6_distanceM")?.value||0);
+        const segDurations=Array.from(document.querySelectorAll("#sportV6Fields [id^='v6_seg_'][id$='_duration']")).map(x=>Number(x.value||0)).filter(x=>x>0);
+        const segDistances=Array.from(document.querySelectorAll("#sportV6Fields [id^='v6_seg_'][id$='_distance']")).map(x=>Number(x.value||0)).filter(x=>x>0);
+        if(segDurations.length)minsTotal=segDurations.reduce((a,b)=>a+b,0)/60;
+        if(!km&&!metres&&segDistances.length)metres=segDistances.reduce((a,b)=>a+b,0);
+        const distKm=km>0?km:metres>0?metres/1000:0;
+        if(minsTotal>0&&metres>0&&km===0){
+          const pace500=minsTotal*60/(metres/500);
+          derived.textContent=`${sportV6Text("calculated")}: ${Math.floor(pace500/60)}:${String(Math.round(pace500%60)).padStart(2,"0")} min/500m`;
+        } else if(minsTotal>0&&distKm>0){
+          const speed=distKm/(minsTotal/60), pace=minsTotal/distKm;
+          derived.textContent=`${sportV6Text("calculated")}: ${speed.toFixed(2)} km/h · ${Math.floor(pace)}:${String(Math.round((pace%1)*60)).padStart(2,"0")} min/km`;
+        } else derived.textContent="";
+        const steps=Number(document.getElementById("v6_steps")?.value||document.getElementById("v6_extra_steps")?.value||0);
+        if(steps>0&&minsTotal>0&&sportV6CurrentName==="Stairclimber"){
+          const rate=Math.round(steps/minsTotal);
+          derived.textContent+=(derived.textContent?" · ":"")+`${rate} steps/min (${sportV6Text("calculated")})`;
+        }
+      }
+    }
+    window.sportV6AddSet=()=>{const last=sportV6Sets[sportV6Sets.length-1]||{reps:10,load:null};sportV6Sets.push({...last});sportV6RenderExerciseFields();};
+    window.sportV6RemoveSet=i=>{if(sportV6Sets.length>1){sportV6Sets.splice(i,1);sportV6RenderExerciseFields();}};
+    window.sportV6AddSegment=()=>{sportV6Segments.push({type:"work",duration:null,distance:null,level:""});sportV6RenderExerciseFields();};
+    window.sportV6RemoveSegment=i=>{sportV6Segments.splice(i,1);sportV6RenderExerciseFields();};
+    function sportV6CollectSets() {
+      return sportV6Sets.map((s,i)=>({
+        reps:sportV6Number(`v6_set_${i}_reps`),
+        durationSeconds:sportV6Number(`v6_set_${i}_duration`),
+        load:sportV6Number(`v6_set_${i}_load`),
+        distanceM:sportV6Number(`v6_set_${i}_distance`),
+        side:document.getElementById(`v6_set_${i}_side`)?.value || null,
+        leftReps:sportV6Number(`v6_set_${i}_leftReps`),rightReps:sportV6Number(`v6_set_${i}_rightReps`),
+        leftLoad:sportV6Number(`v6_set_${i}_leftLoad`),rightLoad:sportV6Number(`v6_set_${i}_rightLoad`),
+        rpe:sportV6Number(`v6_set_${i}_rpe`)
+      }));
+    }
+    function sportV6CollectSegments() {
+      return sportV6Segments.map((s,i)=>({
+        type:document.getElementById(`v6_seg_${i}_type`)?.value||"work",
+        durationSeconds:sportV6Number(`v6_seg_${i}_duration`),
+        distanceM:sportV6Number(`v6_seg_${i}_distance`),
+        level:document.getElementById(`v6_seg_${i}_level`)?.value||null
+      }));
+    }
+    function sportV6CollectExtras() {
+      const out={};
+      document.querySelectorAll("#sportV6Fields [id^='v6_extra_']").forEach(el=>{
+        if(el.value==="") return;
+        const key=el.id.replace("v6_extra_","");
+        out[key]=el.type==="number"?Number(el.value):el.value;
+      });
+      return out;
+    }
+    function sportV6GetMetrics(record) {
+      const sets=record.sportV6?.sets || record.setsDetail || [];
+      const loads=sets.flatMap(s=>[s.load??s.weight,s.leftLoad,s.rightLoad]).map(Number).filter(Number.isFinite);
+      const reps=sets.flatMap(s=>[s.reps,s.leftReps,s.rightReps]).map(Number).filter(Number.isFinite);
+      const holds=sets.map(s=>Number(s.durationSeconds)).filter(Number.isFinite);
+      const distance=Number(record.sportV6?.distanceM || record.sportV6?.distanceKm*1000 || 0);
+      const duration=Number(record.sportV6?.durationSeconds || Number(record.sportV6?.extras?.duration||0)*60 || Number(record.sportV6?.extras?.sessionDuration||0)*60 || record.durationMinutes*60 || 0);
+      const prDistance=Number(userData.prDistanceTargets?.[record.exercise]||0);
+      const comparableDistance=Math.max(distance,...sets.map(s=>Number(s.distanceM||0)));
+      const matchesPrDistance=prDistance>0 && comparableDistance>0 && Math.abs(comparableDistance-prDistance)<=Math.max(10,prDistance*0.02);
+      return {
+        maxWeight:loads.length?Math.max(...loads):Number(record.weight||0),
+        maxReps:reps.length?Math.max(...reps):Number(record.reps||0),
+        estimated1RM:loads.length&&reps.length?Math.max(...sets.map(s=>Number((s.load ?? s.weight ?? 0))*(1+Number(s.reps||0)/30))):0,
+        totalVolume:sets.reduce((a,s)=>a+Number((s.load ?? s.weight ?? 0))*Number(s.reps||0),0),
+        longestHold:holds.length?Math.max(...holds):0,totalHoldTime:holds.reduce((a,b)=>a+b,0),
+        totalReps:reps.reduce((a,b)=>a+b,0),longestDistance:Math.max(distance,...sets.map(s=>Number(s.distanceM||0)),...(record.sportV6?.segments||[]).map(s=>Number(s.distanceM||0))),
+        longestDuration:duration,maxSteps:Number(record.sportV6?.steps||0),
+        maxLevel:Number(record.sportV6?.level||record.sportV6?.extras?.level||0),
+        fastestTime:duration>0&&matchesPrDistance?duration:0,
+        highestIntensityDuration:(record.sportV6?.intensity==="high"||record.sportV6?.extras?.intensity==="high")?duration:0
+      };
+    }
+    function sportV6PrSettings(name) { return userData.prSettings?.[name] || []; }
+    function sportV6IsNewPr(record) {
+      const selected=sportV6PrSettings(record.exercise); if(!selected.length)return false;
+      const now=sportV6GetMetrics(record);
+      return selected.some(label=>{
+        const key=sportV6PrKey(label), value=Number(now[key]||0); if(!(value>0))return false;
+        const prev=(userData.workouts||[]).filter(w=>w.exercise===record.exercise && String(w.id)!==String(record.id))
+          .filter(w=>(w.sportV6?.loadMode||sportV6LoadMode(w.exercise))===(record.sportV6?.loadMode||sportV6LoadMode(record.exercise)))
+          .reduce((best,w)=>{const v=Number(sportV6GetMetrics(w)[key]||0);return key==="fastestTime"?(v>0&&(!best||v<best)?v:best):Math.max(best,v);},0);
+        return key==="fastestTime" ? (value>0&&(!prev||value<prev)) : value>prev;
+      });
+    }
+    function sportV6ReadWeightAndMode(name) {
+      const template=sportV6Template(name);
+      const standard=(template?.standard||[]).join(" ").toLowerCase();
+      return sportV6LoadMode(name);
+    }
+    function sportV6EstimateKcal(record) {
+      const t=sportV6Template(record.exercise); if(!t)return null;
+      let mins=Number(record.sportV6?.activeDurationSeconds||0)/60;
+      if(!(mins>0)) mins=Number(record.sportV6?.durationMinutes||record.sportV6?.extras?.duration||record.sportV6?.extras?.sessionDuration||0);
+      if(!(mins>0)) return null;
+      let rate=t.kcalPerHour70||0;
+      const intensity=record.sportV6?.intensity||record.sportV6?.extras?.intensity||"moderate";
+      if(record.exercise==="Dancing") rate=({low:250,moderate:370,high:500}[intensity]||370);
+      return Math.round(rate*mins/60*(sportV6ProfileWeight()/70));
+    }
+    function sportV6CollectRecord(editId, exercise) {
+      const cardio=sportV6IsCardio(exercise), template=sportV6Template(exercise);
+      const sets=cardio?[]:sportV6CollectSets();
+      const durationMinutes=sportV6Number("v6_duration") ?? sportV6Number("v6_extra_duration") ?? 0;
+      const distanceKm=sportV6Number("v6_distance");
+      const distanceM=sportV6Number("v6_distanceM") ?? (distanceKm!==null?distanceKm*1000:null);
+      const segments=cardio? sportV6CollectSegments():[];
+      const activeSeconds=segments.length?segments.filter(s=>s.type==="work").reduce((a,s)=>a+Number(s.durationSeconds||0),0):durationMinutes*60;
+      const allSeconds=segments.length?segments.reduce((a,s)=>a+Number(s.durationSeconds||0),0):durationMinutes*60;
+      const segmentDistance=segments.reduce((a,s)=>a+Number(s.distanceM||0),0);
+      const effectiveDistanceM=distanceM ?? (segmentDistance>0?segmentDistance:null);
+      const weightVals=sets.map(s=>s.load).filter(v=>v!==null);
+      const repsVals=sets.map(s=>s.reps).filter(v=>v!==null);
+      const extras=sportV6CollectExtras();
+      const rec={
+        id:editId||Date.now().toString(),date:editId?(userData.workouts.find(w=>String(w.id)===String(editId))?.date||selectedDate):selectedDate,
+        exercise,isCardio:cardio,durationMinutes:cardio?allSeconds/60:(extras.sessionDuration||0),
+        sets:sets.length,reps:repsVals.length?Math.round(repsVals.reduce((a,b)=>a+b,0)/repsVals.length):0,
+        weight:weightVals.length?Math.max(...weightVals):0,
+        setsDetail:sets.map(s=>({reps:s.reps??0,weight:s.load??0,...s})),
+        sportV6:{
+          schemaVersion:1,method:template?.method||"Strength – sets",loadMode:document.getElementById("v6_loadMode")?.value||sportV6ReadWeightAndMode(exercise),
+          sets,extras,segments,durationMinutes:cardio?allSeconds/60:null,durationSeconds:cardio?allSeconds:(extras.sessionDuration?extras.sessionDuration*60:null),
+          activeDurationSeconds:activeSeconds,distanceKm:distanceKm ?? (effectiveDistanceM!==null?effectiveDistanceM/1000:null),distanceM:effectiveDistanceM,
+          incline:sportV6Number("v6_incline"),steps:sportV6Number("v6_steps"),
+          averageSpeedKmh:(durationMinutes>0&&effectiveDistanceM>0)?(effectiveDistanceM/1000)/(durationMinutes/60):null,
+          paceSecondsPerKm:(durationMinutes>0&&effectiveDistanceM>0)?durationMinutes*60/(effectiveDistanceM/1000):null,
+          paceSecondsPer500m:(durationMinutes>0&&effectiveDistanceM>0)?durationMinutes*60/(effectiveDistanceM/500):null,
+          intensity:document.getElementById("v6_intensity")?.value||null,
+          estimatedKcal:null,prMetrics:sportV6PrSettings(exercise)
+        }
+      };
+      rec.sportV6.estimatedKcal=sportV6EstimateKcal(rec);
+      rec.interval=segments.length?{segments}:null;
+      rec.isPr=sportV6IsNewPr(rec);
+      return rec;
+    }
+
+    // Replace legacy generic logging with the template-driven v6 flow while retaining legacy fields.
+    const sportV6OriginalExerciseSelected=window.onWorkoutExerciseSelected;
+    window.onWorkoutExerciseSelected=function(){
+      if(typeof sportV6OriginalExerciseSelected==="function") sportV6OriginalExerciseSelected();
+      sportV6EnsureUi();
+      const name=document.getElementById("exerciseSelect")?.value||"";
+      if(name!==sportV6CurrentName){
+        sportV6Sets=[{reps:10,load:null}];sportV6Segments=[];sportV6ExtraOpen=false;
+      }
+      if(name){
+        const w=userData.workouts?.find(x=>String(x.id)===String(document.getElementById("editWorkoutId")?.value||""));
+        const sameExercise=w?.exercise===name;
+        if(sameExercise&&w?.sportV6?.segments) sportV6Segments=w.sportV6.segments.map(x=>({...x}));
+        else sportV6Segments=[];
+        if(sameExercise&&w?.sportV6?.sets) sportV6Sets=w.sportV6.sets.map(x=>({...x,load:x.load??x.weight}));
+        else if(sameExercise&&Array.isArray(w?.setsDetail)) sportV6Sets=w.setsDetail.map(x=>({reps:Number(x.reps||0),load:x.weight!=null?Number(x.weight):null}));
+        sportV6RenderExerciseFields();
+      }
+    };
+    const sportV6OriginalOpenWorkout=window.openWorkoutModal;
+    window.openWorkoutModal=function(id=null){
+      sportV6EnsureUi();
+      sportV6CurrentName="";
+      sportV6Sets=[{reps:10,load:null}];sportV6Segments=[];sportV6ExtraOpen=false;
+      sportV6OriginalOpenWorkout(id);
+      const w=id?userData.workouts.find(x=>String(x.id)===String(id)):null;
+      if(w?.sportV6){
+        sportV6CurrentName="";
+        sportV6Sets=(w.sportV6.sets||[]).map(s=>({...s,load:s.load??s.weight}));
+        sportV6Segments=(w.sportV6.segments||[]).map(s=>({...s}));
+        window.onWorkoutExerciseSelected();
+        const d=document.getElementById("v6_duration");if(d&&w.sportV6.durationMinutes!=null)d.value=w.sportV6.durationMinutes;
+        const km=document.getElementById("v6_distance");if(km&&w.sportV6.distanceKm!=null)km.value=w.sportV6.distanceKm;
+        const m=document.getElementById("v6_distanceM");if(m&&w.sportV6.distanceM!=null)m.value=w.sportV6.distanceM;
+        const intensity=document.getElementById("v6_intensity");if(intensity&&w.sportV6.intensity)intensity.value=w.sportV6.intensity;
+        const loadMode=document.getElementById("v6_loadMode");if(loadMode&&w.sportV6.loadMode)loadMode.value=w.sportV6.loadMode;
+        Object.entries(w.sportV6.extras||{}).forEach(([k,v])=>{const el=document.getElementById("v6_extra_"+k);if(el)el.value=v??"";});
+        sportV6RenderExerciseFields();
+      }
+    };
+    window.saveWorkoutLog=async function(){
+      const exercise=document.getElementById("exerciseSelect")?.value||""; if(!exercise)return;
+      const editId=document.getElementById("editWorkoutId").value;
+      if(!userData.prSettings)userData.prSettings={};
+      userData.prSettings[exercise]=Array.from(document.querySelectorAll("#sportV6Fields .v6-pr-metric:checked")).map(x=>x.value);
+      if(!userData.prDistanceTargets)userData.prDistanceTargets={};
+      const prDistance=sportV6Number("v6_prDistanceTarget");
+      if(prDistance!==null)userData.prDistanceTargets[exercise]=prDistance;
+      const rec=sportV6CollectRecord(editId,exercise);
+      if(editId){const i=userData.workouts.findIndex(w=>String(w.id)===String(editId));if(i>=0)userData.workouts[i]={...userData.workouts[i],...rec};}
+      else userData.workouts.push(rec);
+      if(!userData.prSettings)userData.prSettings={};
+      userData.prSettings[exercise]=Array.from(document.querySelectorAll("#sportV6Fields .v6-pr-metric:checked")).map(x=>x.value);
+      rec.sportV6.prMetrics=userData.prSettings[exercise];
+      await saveUserData(false);
+      closeModal("workoutModal");renderSportTab();renderDashboardTab();
+      if(rec.isPr)showToast(I18N[currentLang].toastNewPr,"bg-amber-500 text-slate-950");
+      else showToast(I18N[currentLang].toastSaved,"bg-emerald-600");
+    };
+    // Persist PR selection even when the exercise is only being configured.
+    document.addEventListener("change",e=>{
+      if(e.target?.classList?.contains("v6-pr-metric")){
+        const name=document.getElementById("exerciseSelect")?.value||"";
+        if(name){if(!userData.prSettings)userData.prSettings={};userData.prSettings[name]=Array.from(document.querySelectorAll("#sportV6Fields .v6-pr-metric:checked")).map(x=>x.value);}
+      }
+    });
+
+    const sportV6OriginalLogRoutine=window.logFullWorkoutRoutine;
+    window.logFullWorkoutRoutine=async function(routineId){
+      const before=new Set((userData.workouts||[]).map(w=>String(w.id)));
+      await sportV6OriginalLogRoutine(routineId);
+      let changed=false;
+      (userData.workouts||[]).forEach(w=>{
+        if(before.has(String(w.id))||w.sportV6)return;
+        const template=sportV6Template(w.exercise), cardio=sportV6IsCardio(w.exercise);
+        const sets=(w.setsDetail||[]).map(x=>({reps:Number(x.reps||0),load:Number(x.weight||0),durationSeconds:null,distanceM:null,side:null,rpe:null}));
+        w.sportV6={
+          schemaVersion:1,method:template?.method||"Strength – sets",loadMode:sportV6LoadMode(w.exercise),
+          sets:cardio?[]:sets,extras:{},segments:[],durationMinutes:cardio?Number(w.durationMinutes||w.reps||0):null,
+          durationSeconds:cardio?Number(w.durationMinutes||w.reps||0)*60:null,
+          activeDurationSeconds:cardio?Number(w.durationMinutes||w.reps||0)*60:null,
+          distanceKm:null,distanceM:null,steps:null,intensity:null,estimatedKcal:null,
+          prMetrics:sportV6PrSettings(w.exercise)
+        };
+        w.sportV6.estimatedKcal=sportV6EstimateKcal(w);
+        w.isPr=sportV6IsNewPr(w);
+        changed=true;
+      });
+      if(changed){await saveUserData(false);renderSportTab();renderDashboardTab();}
+    };
+
+    const sportV6OriginalComputePrList=computeStrengthPRList;
+    computeStrengthPRList=function(){
+      const byExercise=new Map();
+      (userData.workouts||[]).forEach(w=>{
+        if(!w?.exercise)return;
+        const selected=sportV6PrSettings(w.exercise);
+        if(!selected.length)return;
+        if(!byExercise.has(w.exercise))byExercise.set(w.exercise,{exercise:w.exercise,category:getExerciseMeta(w.exercise).category,metrics:[],date:w.date||""});
+      });
+      const result=[];
+      byExercise.forEach(entry=>{
+        const records=(userData.workouts||[]).filter(w=>w.exercise===entry.exercise);
+        const summary=[];
+        selectedLoop: for(const label of sportV6PrSettings(entry.exercise)){
+          const key=sportV6PrKey(label);
+          let best=null, bestDate="";
+          records.forEach(w=>{
+            const value=Number(sportV6GetMetrics(w)[key]||0);
+            if(!(value>0))return;
+            const mode=w.sportV6?.loadMode||sportV6LoadMode(w.exercise);
+            if(best && best.mode!==mode)return;
+            if(!best || (key==="fastestTime"?value<best.value:value>best.value)){
+              best={value,mode};bestDate=w.date||"";
+            }
+          });
+          if(!best)continue selectedLoop;
+          let formatted="";
+          if(key==="maxWeight"||key==="estimated1RM")formatted=`${best.value.toFixed(1)} kg`;
+          else if(key==="totalVolume")formatted=`${Math.round(best.value)} kg volume`;
+          else if(key==="longestDistance")formatted=best.value>=1000?`${(best.value/1000).toFixed(2)} km`:`${Math.round(best.value)} m`;
+          else if(key==="fastestTime")formatted=`${Math.floor(best.value/60)}:${String(Math.round(best.value%60)).padStart(2,"0")} min`;
+          else if(key==="longestDuration"||key==="longestHold"||key==="totalHoldTime"||key==="highestIntensityDuration")formatted=`${(best.value/60).toFixed(1)} min`;
+          else if(key==="maxSteps")formatted=`${Math.round(best.value)} steps`;
+          else if(key==="maxLevel")formatted=`Level ${best.value}`;
+          else formatted=`${Math.round(best.value)} reps`;
+          summary.push(`${sportV6PrLabel(label)}: ${formatted}`);
+          if(bestDate>entry.date)entry.date=bestDate;
+        }
+        if(summary.length)result.push({...entry,summary:summary.join(" · "),weight:0,reps:0});
+      });
+      return result.sort((a,b)=>a.exercise.localeCompare(b.exercise,currentLang==="nl"?"nl":"en",{sensitivity:"base"}));
+    };
+
+    // Sport dashboard metrics: appended after the user's existing configurable widgets.
+    const sportV6OriginalRenderDashboard=renderDashboardTab;
+    renderDashboardTab=function(){
+      sportV6OriginalRenderDashboard();
+      const host=document.getElementById("dashboardWidgetsContainer");if(!host)return;
+      let panel=document.getElementById("sportV6Dashboard");
+      if(!panel){panel=document.createElement("section");panel.id="sportV6Dashboard";host.appendChild(panel);}
+      const day=(userData.workouts||[]).filter(w=>w.date===selectedDate);
+      const weekStart=new Date(selectedDate+"T12:00:00");weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+      const weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+7);
+      const week=(userData.workouts||[]).filter(w=>{const d=new Date((w.date||"")+"T12:00:00");return d>=weekStart&&d<weekEnd;});
+      const sum=(arr,key)=>arr.reduce((a,w)=>a+Number(w.sportV6?.[key]||0),0);
+      const kcal=day.reduce((a,w)=>a+Number(w.sportV6?.estimatedKcal||0),0);
+      const totalDistance=day.reduce((a,w)=>a+Number(w.sportV6?.distanceM||w.sportV6?.distanceKm*1000||0),0);
+      const totalSets=day.reduce((a,w)=>a+Number(w.sportV6?.sets?.length||w.sets||0),0);
+      const totalReps=day.reduce((a,w)=>a+(w.sportV6?.sets||w.setsDetail||[]).reduce((s,x)=>s+Number(x.reps||0),0),0);
+      const fmtDistance=totalDistance>=1000?(totalDistance/1000).toFixed(2)+" km":Math.round(totalDistance)+" m";
+      panel.innerHTML=`<div class="rounded-3xl bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white p-4 space-y-3 shadow-lg">
+        <div><div class="font-extrabold text-sm">${sportV6Text("dashboardTitle")}</div><div class="text-[10px] text-teal-100/80">${sportV6Text("dashboardSub")}</div></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          ${[[sportV6Text("sessions"),day.length],[sportV6Text("sets"),totalSets],[sportV6Text("repsTotal"),totalReps],[sportV6Text("kcalTotal"),kcal?`~${kcal}`:"—"]].map(([l,v])=>`<div class="rounded-xl bg-white/10 p-2"><div class="text-[9px] text-teal-100">${l}</div><div class="text-lg font-black">${v}</div></div>`).join("")}
+        </div>
+        <div class="flex flex-wrap gap-2 text-[10px] font-bold text-teal-100">
+          <span>${sportV6Text("today")}: ${day.length} ${sportV6Text("sessions")}</span>
+          <span>•</span><span>${sportV6Text("thisWeek")}: ${week.length}</span>
+          ${totalDistance?`<span>•</span><span>${sportV6Text("distanceTotal")}: ${fmtDistance}</span>`:""}
+        </div></div>`;
+    };
+
+    // Exercise goals now support the exercise's selected PR metric instead of assuming reps + kg.
+    function sportV6GoalMetricOptions(exercise){
+      const labels=sportV6PrOptions(exercise);
+      return labels.map(x=>({value:sportV6PrKey(x),label:sportV6PrLabel(x)}));
+    }
+    function sportV6EnsureGoalMetricField(){
+      const box=document.getElementById("goalExerciseFields");
+      if(!box||document.getElementById("goalExerciseMetricSelect"))return;
+      const row=document.createElement("div");row.className="space-y-1";
+      row.innerHTML=`<label class="block text-[11px] font-bold text-indigo-900">${sportV6Text("goalMetric")}</label><select id="goalExerciseMetricSelect" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold"></select><label class="block text-[11px] font-bold text-indigo-900 mt-2">${sportV6Text("goalTarget")}<input id="goalExerciseMetricTarget" type="number" step="any" min="0" class="mt-1 w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-sm font-bold"/></label>`;
+      box.insertBefore(row,box.firstChild);
+      const weightWrap=document.getElementById("goalExerciseWeightInput")?.parentElement;
+      const repsWrap=document.getElementById("goalExerciseRepsInput")?.parentElement;
+      if(weightWrap)weightWrap.classList.add("hidden");
+      if(repsWrap)repsWrap.classList.add("hidden");
+    }
+    function sportV6PopulateGoalMetrics(selected){
+      sportV6EnsureGoalMetricField();
+      const exercise=document.getElementById("goalExerciseSelect")?.value||"";
+      const select=document.getElementById("goalExerciseMetricSelect");if(!select)return;
+      const options=sportV6GoalMetricOptions(exercise);
+      select.innerHTML=options.map(o=>`<option value="${o.value}">${sportV6Esc(o.label)}</option>`).join("");
+      if(selected&&options.some(o=>o.value===selected))select.value=selected;
+      const g=userData.goals?.find(x=>String(x.id)===String(document.getElementById("editGoalId")?.value||""));
+      const target=document.getElementById("goalExerciseMetricTarget");
+      if(target && !target.value) target.value=g?.targetMetricValue ?? g?.targetWeight ?? g?.targetReps ?? 10;
+    }
+    const sportV6OriginalOpenGoal=window.openGoalModal;
+    window.openGoalModal=function(id=null){
+      sportV6OriginalOpenGoal(id);
+      sportV6EnsureGoalMetricField();
+      const g=id?userData.goals.find(x=>String(x.id)===String(id)):null;
+      sportV6PopulateGoalMetrics(g?.targetMetric||"");
+      const sel=document.getElementById("goalExerciseSelect");
+      if(sel&&!sel.dataset.v6Bound){sel.addEventListener("change",()=>sportV6PopulateGoalMetrics());sel.dataset.v6Bound="1";}
+    };
+    const sportV6OriginalSaveGoal=window.saveGoal;
+    window.saveGoal=async function(){
+      const beforeId=document.getElementById("editGoalId").value;
+      const beforeCount=userData.goals.length;
+      await sportV6OriginalSaveGoal();
+      if(!beforeId && userData.goals.length===beforeCount)return;
+      const id=beforeId||userData.goals[userData.goals.length-1]?.id;
+      const goal=userData.goals.find(x=>String(x.id)===String(id));
+      const metric=document.getElementById("goalExerciseMetricSelect")?.value;
+      if(goal&&goal.goalType==="exercise"&&metric){
+        goal.targetMetric=metric;
+        goal.targetMetricValue=Number(document.getElementById("goalExerciseMetricTarget")?.value||goal.targetWeight||goal.targetReps||1);
+        await saveUserData(false);renderProgressTab();renderDashboardTab();
+      }
+    };
+    const sportV6OriginalGoalCard=renderSingleGoalCardHtml;
+    renderSingleGoalCardHtml=function(g,compact=false){
+      if(g.goalType!=="exercise")return sportV6OriginalGoalCard(g,compact);
+      const records=(userData.workouts||[]).filter(w=>w.exercise===g.exercise);
+      if(!g.targetMetric){
+        let currentWeight=0,currentReps=0;
+        records.forEach(w=>{
+          const sets=w.sportV6?.sets||w.setsDetail||[];
+          sets.forEach(set=>{
+            const load=Number(set.load??set.weight??0), reps=Number(set.reps||0);
+            if(load>currentWeight||(load===currentWeight&&reps>currentReps)){currentWeight=load;currentReps=reps;}
+          });
+          currentWeight=Math.max(currentWeight,Number(w.weight||0));
+        });
+        const targetWeight=Number(g.targetWeight||0),targetReps=Number(g.targetReps||1);
+        const pct=targetWeight>0?Math.max(0,Math.min(100,Math.round(currentWeight/targetWeight*100))):(currentReps>=targetReps?100:0);
+        const t=I18N[currentLang],btns=!compact?`<div class="flex gap-1"><button onclick="openGoalModal('${g.id}')" class="text-slate-500">✏️</button><button onclick="deleteGoalById('${g.id}')" class="text-rose-500">✕</button></div>`:"";
+        return `<div class="p-3 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2"><b>🏋️ ${sportV6Esc(g.title)}</b><span class="flex gap-2"><strong class="text-indigo-700">${pct}%</strong>${btns}</span></div>
+          <div class="w-full h-2 bg-indigo-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-600" style="width:${pct}%"></div></div>
+          <div class="flex flex-wrap justify-between gap-1 text-[10px] text-slate-600"><span>${sportV6Esc(g.exercise)}</span><span>${t.goalExerciseRepsLabel}: ${targetReps} · ${targetWeight} kg</span><span>${g.targetDate||""}</span></div>
+        </div>`;
+      }
+      const metric=g.targetMetric;
+      const current=records.reduce((best,w)=>{
+        const value=Number(sportV6GetMetrics(w)[metric]||0);
+        if(metric==="fastestTime")return (!best||value>0&&value<best)?value:best;
+        return Math.max(best,value);
+      },0);
+      const target=Number(g.targetMetricValue||g.targetWeight||g.targetReps||1);
+      const pct=metric==="fastestTime"?(current>0?Math.min(100,Math.round(target/current*100)):0):Math.max(0,Math.min(100,Math.round(current/Math.max(1,target)*100)));
+      const label=(sportV6GoalMetricOptions(g.exercise).find(x=>x.value===metric)?.label)||metric;
+      const btns=`<div class="flex gap-1"><button onclick="openGoalModal('${g.id}')" class="text-slate-500">✏️</button><button onclick="deleteGoal('${g.id}')" class="text-rose-500">✕</button></div>`;
+      return `<div class="p-3 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-2 text-xs">
+        <div class="flex justify-between gap-2"><b>🏋️ ${sportV6Esc(g.title)}</b><span class="flex gap-2"><strong class="text-indigo-700">${pct}%</strong>${btns}</span></div>
+        <div class="h-2 bg-indigo-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-600" style="width:${pct}%"></div></div>
+        <div class="flex justify-between text-[10px] text-slate-600"><span>${sportV6Esc(g.exercise)}</span><span>${sportV6Esc(label)}: ${current||"—"} / ${target}</span></div>
+      </div>`;
+    };
+    const sportV6OriginalRenderProgress=renderProgressTab;
+    renderProgressTab=function(){sportV6OriginalRenderProgress();};
+    const sportV6OriginalWorkoutSummary=formatWorkoutSetsSummary;
+    formatWorkoutSetsSummary=function(w){
+      if(!w?.sportV6)return sportV6OriginalWorkoutSummary(w);
+      const v=w.sportV6, parts=[];
+      if(v.sets?.length) parts.push(v.sets.map((set,i)=>`S${i+1}: ${set.reps??set.durationSeconds??"—"}${set.load!=null?` × ${set.load} kg (${sportV6ModeLabel(v.loadMode)})`:""}${set.distanceM!=null?` · ${set.distanceM} m`:""}`).join(" · "));
+      if(v.durationMinutes)parts.push(`${Number(v.durationMinutes).toFixed(1)} min`);
+      if(v.distanceKm||v.distanceM)parts.push(`${v.distanceKm?Number(v.distanceKm).toFixed(2)+" km":Math.round(v.distanceM)+" m"}`);
+      if(v.averageSpeedKmh)parts.push(`${v.averageSpeedKmh.toFixed(2)} km/h`);
+      if(v.estimatedKcal)parts.push(`~${v.estimatedKcal} kcal`);
+      return parts.join(" · ")||sportV6OriginalWorkoutSummary(w);
+    };
+    // Add template-specific calorie references to the exercise database after each render.
+    const sportV6OriginalRenderSport=renderSportTab;
+    renderSportTab=function(){
+      sportV6OriginalRenderSport();
+      const prStrip=document.getElementById("prSummaryBadges");
+      if(prStrip){
+        const selectedPrs=computeStrengthPRList();
+        prStrip.innerHTML=selectedPrs.map(pr=>`<div class="shrink-0 max-w-[85%] px-3 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-[10px] font-extrabold text-amber-900"><div>${sportV6Esc(pr.exercise)}</div><div class="font-semibold mt-0.5">${sportV6Esc(pr.summary)}</div></div>`).join("");
+      }
+      const history=document.getElementById("workoutsList");
+      if(history){
+        const records=[...(userData.workouts||[])].filter(w=>w.date===selectedDate).reverse();
+        Array.from(history.children).forEach((card,index)=>{
+          const w=records[index];if(!w?.sportV6)return;
+          const content=card.querySelector(".min-w-0.flex-1");if(!content)return;
+          const detail=document.createElement("div");detail.className="mt-1.5 text-[10px] font-semibold text-slate-600";
+          detail.textContent=formatWorkoutSetsSummary(w);content.appendChild(detail);
+        });
+      }
+      const box=document.getElementById("exerciseDatabaseList");if(!box)return;
+      box.querySelectorAll(":scope > div").forEach(card=>{
+        const title=card.querySelector(".font-extrabold.text-slate-900")?.textContent?.trim();
+        const t=sportV6Template(title);if(!t||card.querySelector(".v6-kcal-tag"))return;
+        const meta=card.querySelector(".flex.items-center.gap-1\\.5");
+        if(meta){const tag=document.createElement("span");tag.className="v6-kcal-tag px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold";tag.textContent=`${t.kcalPerHour70} kcal/h · 70 kg`;meta.appendChild(tag);}
+      });
+    };
+    // Upgrade data schema without changing the existing user/shared Firestore split.
+    const sportV6OriginalMigrate=migrateUserData;
+    migrateUserData=function(raw){
+      const migrated=sportV6OriginalMigrate(raw);
+      migrated.schemaVersion=6;
+      if(!migrated.prSettings)migrated.prSettings={};
+      if(!migrated.prDistanceTargets)migrated.prDistanceTargets={};
+      migrated.workouts=(migrated.workouts||[]).map(w=>({...w}));
+      return migrated;
+    };
+
 
     // Start app
     initApp();
