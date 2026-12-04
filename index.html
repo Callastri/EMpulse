@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EMpulse v5.3 — Dashboard, Meal Prep, Sport & Body Tracker</title>
+  <title>EMpulse v5.4 — Dashboard, Meal Prep, Sport & Body Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,7 +29,7 @@
   <!-- ==================== SPLASH SCREEN ==================== -->
   <div id="splashScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white flex flex-col items-center justify-center p-6">
     <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-3xl font-black shadow-xl mb-4">EM</div>
-    <h1 class="text-2xl font-extrabold tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 align-middle">v5.3</span></h1>
+    <h1 class="text-2xl font-extrabold tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 align-middle">v5.4</span></h1>
     <p id="splashStatus" class="text-sm text-teal-200 mt-2">Google sessie & Cloud database laden...</p>
   </div>
 
@@ -45,7 +45,7 @@
     <div class="max-w-md w-full mx-auto my-auto text-center space-y-6">
       <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 flex items-center justify-center text-3xl font-black shadow-2xl mx-auto">EM</div>
       <div>
-        <h1 class="text-3xl font-black tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 align-middle">v5.3</span></h1>
+        <h1 class="text-3xl font-black tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 align-middle">v5.4</span></h1>
         <p id="authSubtitle" class="text-teal-100/90 text-sm leading-relaxed mt-2"></p>
       </div>
 
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <p class="text-center text-[11px] text-teal-300/60">EMpulse v5.3 • Firebase Google Auth & Cloud Firestore</p>
+    <p class="text-center text-[11px] text-teal-300/60">EMpulse v5.4 • Firebase Google Auth & Cloud Firestore</p>
   </div>
 
   <!-- ==================== TOAST BANNER ==================== -->
@@ -1149,10 +1149,31 @@
           <option value="counter" id="optGoalTypeCounter"></option>
           <option value="weight" id="optGoalTypeWeight"></option>
           <option value="waist" id="optGoalTypeWaist"></option>
+          <option value="exercise" id="optGoalTypeExercise"></option>
         </select>
       </div>
 
-      <input type="text" id="goalTitleInput" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-bold" />
+      <div id="goalTitleWrap">
+        <label id="lblGoalTitleInput" class="block text-[11px] font-bold text-slate-600 mb-1"></label>
+        <input type="text" id="goalTitleInput" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 text-sm font-bold" />
+      </div>
+
+      <div id="goalExerciseFields" class="hidden space-y-2.5 rounded-2xl bg-indigo-50/70 p-3 border border-indigo-200/80">
+        <div>
+          <label id="lblGoalExerciseSelect" class="block text-[11px] font-bold text-indigo-900 mb-1"></label>
+          <select id="goalExerciseSelect" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-slate-800"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label id="lblGoalExerciseReps" class="block text-[11px] font-bold text-indigo-900 mb-1"></label>
+            <input type="number" step="1" min="1" id="goalExerciseRepsInput" placeholder="8" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-sm font-bold" />
+          </div>
+          <div>
+            <label id="lblGoalExerciseWeight" class="block text-[11px] font-bold text-indigo-900 mb-1"></label>
+            <input type="number" step="0.5" min="0" id="goalExerciseWeightInput" placeholder="50" class="w-full px-3 py-2 rounded-xl bg-white border border-indigo-200 text-sm font-bold" />
+          </div>
+        </div>
+      </div>
 
       <div id="goalCounterFields" class="hidden grid grid-cols-2 gap-2">
         <div>
@@ -1176,15 +1197,22 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
-        <select id="goalFreqSelect" class="px-3 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">
-          <option value="daily" id="optGoalDaily"></option>
-          <option value="weekly" id="optGoalWeekly"></option>
-          <option value="monthly" id="optGoalMonthly"></option>
-          <option value="deadline" id="optGoalDeadline"></option>
-        </select>
-        <input type="date" id="goalDateInput" class="px-3 py-2.5 rounded-xl bg-slate-100 text-xs font-bold" />
+      <div class="grid grid-cols-2 gap-2 items-end">
+        <div id="goalFreqWrap">
+          <label id="lblGoalFreq" class="block text-[11px] font-bold text-slate-600 mb-1"></label>
+          <select id="goalFreqSelect" onchange="updateGoalDateLabel()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 text-xs font-bold">
+            <option value="daily" id="optGoalDaily"></option>
+            <option value="weekly" id="optGoalWeekly"></option>
+            <option value="monthly" id="optGoalMonthly"></option>
+            <option value="deadline" id="optGoalDeadline"></option>
+          </select>
+        </div>
+        <div id="goalDateWrap">
+          <label id="lblGoalDate" class="block text-[11px] font-bold text-slate-600 mb-1"></label>
+          <input type="date" id="goalDateInput" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 text-xs font-bold" />
+        </div>
       </div>
+      <p id="lblGoalDateHint" class="text-[11px] text-slate-500 leading-snug"></p>
       <button onclick="saveGoal()" class="w-full py-3 rounded-2xl bg-teal-600 text-white font-bold text-sm" id="btnSaveGoal"></button>
     </div>
   </div>
@@ -1267,7 +1295,12 @@
         widgetBodyTitle: "Gewicht & Lichaamsmaten",
         widgetGoalsTitle: "Doelstellingen Voortgang",
         widgetFridgeTitle: "Voorraad (Frigo, Diepvries & Pantry)",
-        widgetSportTitle: "Laatste Trainingen & PR's",
+        widgetSportTitle: "Workouts",
+        widgetPrsTitle: "PRs",
+        emptyDashPrs: "Nog geen PRs geregistreerd (Cardio wordt niet bijgehouden bij PRs).",
+        exerciseGoalBannerTitle: "🎯 Vandaag is de doeldatum voor je Exercise Goal!",
+        exerciseGoalBannerSub: "Doel: {0} — {1} reps @ {2} kg",
+        exerciseGoalBannerGoSport: "Bekijk Sport",
         selectMealSlotLabel: "Eetmoment:",
         stepGoalSetting: "Dagelijks stappendoel",
         stepsUnit: "stappen",
@@ -1470,6 +1503,16 @@
         goalTypeHabit: "Gewoonte / Algemeen doel (afvinken)",
         goalTypeWeight: "⚖️ Streefgewicht (automatisch gekoppeld aan Body)",
         goalTypeWaist: "📏 Streefomtrek Taille in cm (gekoppeld aan Body)",
+        goalTypeExercise: "🏋️ Exercise Goal (Oefening: reps, gewicht & doeldatum)",
+        goalTitleLabel: "Omschrijving van je doel",
+        goalExerciseSelectLabel: "Selecteer oefening",
+        goalExerciseRepsLabel: "Doel aantal reps",
+        goalExerciseWeightLabel: "Doel gewicht (kg)",
+        goalFreqLabel: "Frequentie / Type",
+        goalDateTargetLabel: "Doeldatum (deadline)",
+        goalDateUntilLabel: "Einddatum / Streefdatum",
+        goalDateHintDeadline: "Op deze doeldatum verschijnt je doel als herinnering bovenaan het dashboard.",
+        goalDateHintRecurring: "Optionele einddatum of richtdatum tot wanneer je dit doel volgt.",
         goalStartVal: "Startwaarde (kg / cm)",
         goalTargetVal: "Streefwaarde (kg / cm)",
         goalPlaceholder: "Bijv. Streefgewicht 65 kg, 5x sporten...",
@@ -1570,7 +1613,12 @@
         widgetBodyTitle: "Weight & Body Measurements",
         widgetGoalsTitle: "Goals Progress",
         widgetFridgeTitle: "Stock (Fridge, Freezer & Pantry)",
-        widgetSportTitle: "Recent Workouts & PRs",
+        widgetSportTitle: "Workouts",
+        widgetPrsTitle: "PRs",
+        emptyDashPrs: "No PRs recorded yet (Cardio exercises are excluded from PRs).",
+        exerciseGoalBannerTitle: "🎯 Today is the target date for your Exercise Goal!",
+        exerciseGoalBannerSub: "Target: {0} — {1} reps @ {2} kg",
+        exerciseGoalBannerGoSport: "Open Sport",
         selectMealSlotLabel: "Meal slot:",
         stepGoalSetting: "Daily Step Goal",
         stepsUnit: "steps",
@@ -1773,6 +1821,16 @@
         goalTypeHabit: "Habit / General goal (checkable)",
         goalTypeWeight: "⚖️ Target Weight (auto-tracked from Body logs)",
         goalTypeWaist: "📏 Target Waist cm (auto-tracked from Body logs)",
+        goalTypeExercise: "🏋️ Exercise Goal (Exercise: reps, weight & target date)",
+        goalTitleLabel: "Goal description",
+        goalExerciseSelectLabel: "Select exercise",
+        goalExerciseRepsLabel: "Target reps",
+        goalExerciseWeightLabel: "Target weight (kg)",
+        goalFreqLabel: "Frequency / Type",
+        goalDateTargetLabel: "Target Date (deadline)",
+        goalDateUntilLabel: "End / Target Date",
+        goalDateHintDeadline: "On this target date, a clear reminder banner appears at the top of your dashboard.",
+        goalDateHintRecurring: "Optional end or target date until which you track this recurring goal.",
         goalStartVal: "Start value (kg / cm)",
         goalTargetVal: "Target value (kg / cm)",
         goalPlaceholder: "E.g. Target weight 65 kg, 5x workouts...",
@@ -2326,7 +2384,8 @@
       body: true,
       goals: true,
       fridge: true,
-      sport: false
+      sport: true,
+      prs: true
     };
 
     const DEFAULT_WIDGET_ORDER = [
@@ -2340,7 +2399,8 @@
       "body",
       "goals",
       "fridge",
-      "sport"
+      "sport",
+      "prs"
     ];
 
     let tempWorkoutSets = [{ reps: 10, weight: 20 }];
@@ -2925,6 +2985,12 @@
         optGoalTypeHabit: t.goalTypeHabit,
         optGoalTypeWeight: t.goalTypeWeight,
         optGoalTypeWaist: t.goalTypeWaist,
+        optGoalTypeExercise: t.goalTypeExercise,
+        lblGoalTitleInput: t.goalTitleLabel,
+        lblGoalExerciseSelect: t.goalExerciseSelectLabel,
+        lblGoalExerciseReps: t.goalExerciseRepsLabel,
+        lblGoalExerciseWeight: t.goalExerciseWeightLabel,
+        lblGoalFreq: t.goalFreqLabel,
         lblGoalStartVal: t.goalStartVal,
         lblGoalTargetVal: t.goalTargetVal,
         optGoalDaily: t.goalDaily,
@@ -3002,7 +3068,7 @@
         }
       });
 
-      const showDateBar = (tab === "dashboard" || tab === "diary");
+      const showDateBar = (tab === "dashboard" || tab === "diary" || tab === "sport");
       document.getElementById("dateProfileBar").classList.toggle("hidden", !showDateBar);
       document.getElementById("diaryProfileSubbar").classList.toggle("hidden", tab !== "diary");
       renderAllViews();
@@ -3184,6 +3250,54 @@
       renderProgressTab();
     };
 
+    function computeStrengthPRList() {
+      const prByExercise = new Map();
+      (userData.workouts || []).forEach(w => {
+        if (!w || !w.exercise) return;
+        const meta = getExerciseMeta(w.exercise);
+        if (w.isCardio || meta.type === "Cardio") return;
+
+        let bestWeight = 0;
+        let bestReps = 0;
+        if (Array.isArray(w.setsDetail) && w.setsDetail.length > 0) {
+          w.setsDetail.forEach(s => {
+            const wt = Number(s.weight || 0);
+            const rp = Number(s.reps || 0);
+            if (wt > bestWeight || (wt === bestWeight && wt > 0 && rp > bestReps)) {
+              bestWeight = wt;
+              bestReps = rp;
+            }
+          });
+        } else {
+          bestWeight = Number(w.weight || 0);
+          bestReps = Number(w.reps || 0);
+        }
+
+        if (bestWeight <= 0) return;
+
+        const key = w.exercise.toLowerCase();
+        const existing = prByExercise.get(key);
+        if (
+          !existing ||
+          bestWeight > existing.weight ||
+          (bestWeight === existing.weight && bestReps > existing.reps) ||
+          (bestWeight === existing.weight && bestReps === existing.reps && (w.date || "") > (existing.date || ""))
+        ) {
+          prByExercise.set(key, {
+            exercise: w.exercise,
+            category: meta.category,
+            weight: bestWeight,
+            reps: bestReps,
+            date: w.date || ""
+          });
+        }
+      });
+
+      return Array.from(prByExercise.values()).sort((a, b) =>
+        a.exercise.localeCompare(b.exercise, currentLang === "nl" ? "nl" : "en", { sensitivity: "base" })
+      );
+    }
+
     function renderDashboardTab() {
       const t = I18N[currentLang];
       const w = userData.dashboardWidgets || DEFAULT_DASHBOARD_WIDGETS;
@@ -3206,20 +3320,41 @@
       const container = document.getElementById("dashboardWidgetsContainer");
       const blocks = [];
 
+      // Check for Exercise Goals whose targetDate equals selectedDate (today)
+      const dueExerciseGoals = (userData.goals || []).filter(
+        g => g.goalType === "exercise" && g.targetDate === selectedDate
+      );
+      if (dueExerciseGoals.length > 0) {
+        dueExerciseGoals.forEach(eg => {
+          const exName = eg.exercise || eg.title || "";
+          const repsVal = eg.targetReps || 0;
+          const weightVal = eg.targetWeight || 0;
+          blocks.push(`
+            <div class="rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white p-3.5 shadow-md flex items-center justify-between gap-3">
+              <div class="text-xs space-y-0.5">
+                <div class="font-black">${t.exerciseGoalBannerTitle}</div>
+                <div class="font-bold opacity-95">${t.exerciseGoalBannerSub.replace("{0}", exName).replace("{1}", repsVal).replace("{2}", weightVal)}${eg.title && eg.title !== exName ? ` (${eg.title})` : ""}</div>
+              </div>
+              <button onclick="switchTab('sport')" class="px-3 py-1.5 rounded-xl bg-white text-slate-900 text-xs font-extrabold shrink-0 shadow-xs">${t.exerciseGoalBannerGoSport}</button>
+            </div>
+          `);
+        });
+      }
+
       const renderers = {
         dailyScore: () => {
           const { totalPct, nutritionPts, waterPts, sportPts } = computeDailyHealthScore(selectedDate);
           const badgeColor = totalPct >= 80 ? "text-emerald-600 bg-emerald-50 border-emerald-200" : (totalPct >= 50 ? "text-amber-600 bg-amber-50 border-amber-200" : "text-slate-700 bg-slate-100 border-slate-200");
           return `
-            <section class="bg-white rounded-3xl p-4 card-shadow border border-slate-100 space-y-2.5">
-              <div class="flex items-center justify-between">
+            <section class="bg-white rounded-3xl p-4 card-shadow border border-slate-100 space-y-2.5 flex flex-col justify-between h-full">
+              <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">🌟 ${t.widgetScoreTitle}</span>
-                <span class="px-3 py-1 rounded-full border text-sm font-black ${badgeColor}">${totalPct}%</span>
+                <span class="px-3 py-1 rounded-full border text-sm font-black shrink-0 ${badgeColor}">${totalPct}%</span>
               </div>
               <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                 <div class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 rounded-full transition-all" style="width:${totalPct}%"></div>
               </div>
-              <p class="text-[11px] font-semibold text-slate-500">${t.scoreBreakdownLabel.replace("{0}", nutritionPts).replace("{1}", waterPts).replace("{2}", sportPts)}</p>
+              <p class="text-[11px] font-semibold text-slate-500 leading-snug">${t.scoreBreakdownLabel.replace("{0}", nutritionPts).replace("{1}", waterPts).replace("{2}", sportPts)}</p>
             </section>
           `;
         },
@@ -3227,15 +3362,13 @@
         streak: () => {
           const { streak, todayComplete } = computeSportAndFoodStreak(selectedDate);
           return `
-            <section class="bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 rounded-3xl p-4 card-shadow border border-amber-200/80 flex items-center justify-between gap-3">
-              <div class="space-y-1">
-                <div class="text-xs font-extrabold text-amber-950 uppercase tracking-wide">🔥 ${t.widgetStreakTitle}</div>
-                <p class="text-[11px] text-amber-900/80 leading-snug">${todayComplete ? t.streakHintActive : t.streakHintPartial}</p>
-              </div>
-              <div class="text-right shrink-0 bg-white/90 px-3.5 py-2 rounded-2xl border border-amber-200 shadow-2xs">
-                <div class="text-xl font-black text-orange-600 leading-none">${streak}</div>
+            <section class="bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 rounded-3xl p-3.5 card-shadow border border-amber-200/80 flex flex-col justify-between gap-2 h-full">
+              <div class="text-[11px] font-extrabold text-amber-950 uppercase tracking-wide leading-tight">🔥 ${t.widgetStreakTitle}</div>
+              <div class="bg-white/90 px-3 py-2 rounded-2xl border border-amber-200 shadow-2xs text-center">
+                <div class="text-2xl font-black text-orange-600 leading-none">${streak}</div>
                 <div class="text-[10px] font-extrabold text-slate-600 mt-1">${t.streakDaysLabel.replace("{0}", streak)}</div>
               </div>
+              <p class="text-[10px] text-amber-900/80 leading-tight line-clamp-2">${todayComplete ? t.streakHintActive : t.streakHintPartial}</p>
             </section>
           `;
         },
@@ -3429,7 +3562,7 @@
           return `
             <section onclick="switchTab('sport')" class="bg-white rounded-3xl p-4 card-shadow border border-slate-100 space-y-2.5 cursor-pointer hover:border-teal-200 transition">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">🏋️ ${t.widgetSportTitle} <span class="text-[11px] font-bold text-slate-400">(${selectedDate})</span></span>
+                <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">🏋️ ${t.widgetSportTitle} (${selectedDate})</span>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
@@ -3454,14 +3587,52 @@
               }
             </section>
           `;
+        },
+
+        prs: () => {
+          const prList = computeStrengthPRList();
+          return `
+            <section onclick="switchTab('sport')" class="bg-white rounded-3xl p-4 card-shadow border border-amber-200/80 space-y-2.5 cursor-pointer hover:border-amber-300 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-amber-950 uppercase tracking-wide">🏆 ${t.widgetPrsTitle}</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">${prList.length}</span>
+              </div>
+              ${prList.length === 0
+                ? `<p class="text-xs text-slate-400 italic">${t.emptyDashPrs}</p>`
+                : `<div class="max-h-44 overflow-y-auto custom-scroll pr-1 space-y-1.5">${prList.map(pr => `
+                    <div class="flex items-center justify-between gap-2 bg-amber-50/70 border border-amber-200/70 px-3 py-2 rounded-xl text-xs">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-extrabold text-slate-900 truncate">${pr.exercise}</div>
+                        <div class="text-[10px] font-semibold text-slate-500">📅 ${pr.date}</div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 font-black text-amber-900 shrink-0">
+                        ${pr.reps} reps × ${pr.weight} kg
+                      </span>
+                    </div>
+                  `).join("")}</div>`
+              }
+            </section>
+          `;
         }
       };
 
+      let pairedScoreAndStreak = false;
       order.forEach(key => {
-        if (w[key] && renderers[key]) {
-          const html = renderers[key]();
-          if (html) blocks.push(html);
+        if (!w[key] || !renderers[key]) return;
+        if ((key === "dailyScore" || key === "streak") && w.dailyScore && w.streak) {
+          if (!pairedScoreAndStreak) {
+            pairedScoreAndStreak = true;
+            blocks.push(`
+              <div class="grid grid-cols-3 gap-2.5 sm:gap-3 items-stretch">
+                <div class="col-span-1">${renderers.streak()}</div>
+                <div class="col-span-2">${renderers.dailyScore()}</div>
+              </div>
+            `);
+          }
+          return;
         }
+        const blockHtml = renderers[key]();
+        if (blockHtml) blocks.push(blockHtml);
       });
 
       container.innerHTML = blocks.join("");
@@ -4486,7 +4657,8 @@
         body: `📏 ${t.widgetBodyTitle}`,
         goals: `🏆 ${t.widgetGoalsTitle}`,
         fridge: `🍱 ${t.widgetFridgeTitle}`,
-        sport: `🏋️ ${t.widgetSportTitle}`
+        sport: `🏋️ ${t.widgetSportTitle}`,
+        prs: `🏆 ${t.widgetPrsTitle}`
       };
 
       const savedOrder = Array.isArray(userData.dashboardWidgetOrder) ? userData.dashboardWidgetOrder : [...DEFAULT_WIDGET_ORDER];
@@ -4547,7 +4719,8 @@
         body: `📏 ${t.widgetBodyTitle}`,
         goals: `🏆 ${t.widgetGoalsTitle}`,
         fridge: `🍱 ${t.widgetFridgeTitle}`,
-        sport: `🏋️ ${t.widgetSportTitle}`
+        sport: `🏋️ ${t.widgetSportTitle}`,
+        prs: `🏆 ${t.widgetPrsTitle}`
       };
       const currentChecks = {};
       tempWidgetOrder.forEach(k => {
@@ -5622,6 +5795,8 @@ Return ONLY valid JSON with these exact keys:
 
     function renderSportTab() {
       const t = I18N[currentLang];
+      const sportTitleEl = document.getElementById("lblSportTitle");
+      if (sportTitleEl) sportTitleEl.textContent = `${t.sportTitle} (${selectedDate})`;
       populateExerciseFilterDropdowns();
       renderExerciseDatabaseList();
 
@@ -5666,9 +5841,14 @@ Return ONLY valid JSON with these exact keys:
         </div>
       `).join("");
 
-      // 3. Render Logged Exercises with Full Per-Set Details or Cardio Minutes + Edit & Delete buttons
+      // 3. Render Logged Exercises for the selectedDate with Full Per-Set Details or Cardio Minutes + Edit & Delete buttons
       const listEl = document.getElementById("workoutsList");
-      listEl.innerHTML = [...userData.workouts].reverse().map(w => {
+      const dayWorkouts = [...userData.workouts].filter(w => w.date === selectedDate).reverse();
+      if (dayWorkouts.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-3 text-center">${t.emptyDashWorkoutsToday}</p>`;
+        return;
+      }
+      listEl.innerHTML = dayWorkouts.map(w => {
         const meta = getExerciseMeta(w.exercise);
         const isCardio = w.isCardio || meta.type === "Cardio";
         const detailHtml = isCardio
@@ -5960,9 +6140,19 @@ Return ONLY valid JSON with these exact keys:
       renderBodyTab();
     };
 
-    // ==================== 19. GOALS TAB (Req 5: Create, Edit & Delete Goals) ====================
+    // ==================== 19. GOALS TAB (Req 5: Create, Edit & Delete Goals + Exercise Goals) ====================
+    window.updateGoalDateLabel = function () {
+      const t = I18N[currentLang];
+      const type = document.getElementById("goalTypeSelect").value;
+      const freq = document.getElementById("goalFreqSelect").value;
+      const isDeadlineMode = (type === "exercise" || type === "weight" || type === "waist" || freq === "deadline");
+      document.getElementById("lblGoalDate").textContent = isDeadlineMode ? t.goalDateTargetLabel : t.goalDateUntilLabel;
+      document.getElementById("lblGoalDateHint").textContent = isDeadlineMode ? t.goalDateHintDeadline : t.goalDateHintRecurring;
+    };
+
     window.openGoalModal = function (goalId = null) {
       const t = I18N[currentLang];
+      populateExerciseSelect("goalExerciseSelect", "", "");
       if (goalId) {
         const g = userData.goals.find(item => String(item.id) === String(goalId));
         if (!g) return;
@@ -5976,6 +6166,9 @@ Return ONLY valid JSON with these exact keys:
         document.getElementById("goalCounterUnitInput").value = g.unit || "";
         document.getElementById("goalStartValInput").value = g.startVal ?? "";
         document.getElementById("goalTargetValInput").value = g.targetVal ?? "";
+        if (g.exercise) document.getElementById("goalExerciseSelect").value = g.exercise;
+        document.getElementById("goalExerciseRepsInput").value = g.targetReps ?? 8;
+        document.getElementById("goalExerciseWeightInput").value = g.targetWeight ?? 40;
       } else {
         document.getElementById("goalModalTitle").textContent = t.goalModalTitle;
         document.getElementById("editGoalId").value = "";
@@ -5987,6 +6180,8 @@ Return ONLY valid JSON with these exact keys:
         document.getElementById("goalCounterUnitInput").value = "";
         document.getElementById("goalStartValInput").value = "";
         document.getElementById("goalTargetValInput").value = "";
+        document.getElementById("goalExerciseRepsInput").value = 8;
+        document.getElementById("goalExerciseWeightInput").value = 40;
       }
       toggleGoalTypeFields();
       document.getElementById("goalModal").classList.remove("hidden");
@@ -5996,11 +6191,17 @@ Return ONLY valid JSON with these exact keys:
       const type = document.getElementById("goalTypeSelect").value;
       const isNumeric = (type === "weight" || type === "waist");
       const isCounter = (type === "counter");
+      const isExercise = (type === "exercise");
       document.getElementById("goalNumericFields").classList.toggle("hidden", !isNumeric);
       document.getElementById("goalCounterFields").classList.toggle("hidden", !isCounter);
+      document.getElementById("goalExerciseFields").classList.toggle("hidden", !isExercise);
+      document.getElementById("goalFreqWrap").classList.toggle("hidden", isExercise);
+      document.getElementById("goalDateWrap").classList.toggle("col-span-2", isExercise);
 
       if (isCounter) {
         document.getElementById("goalFreqSelect").value = "daily";
+      } else if (isExercise) {
+        document.getElementById("goalFreqSelect").value = "deadline";
       }
 
       if (isNumeric && !document.getElementById("editGoalId").value) {
@@ -6010,26 +6211,39 @@ Return ONLY valid JSON with these exact keys:
           : sortedMeas.find(m => m.waist)?.waist;
         if (latestVal) document.getElementById("goalStartValInput").value = latestVal;
       }
+      updateGoalDateLabel();
     };
 
     window.saveGoal = async function () {
-      const title = (document.getElementById("goalTitleInput").value || "").trim();
-      if (!title) return;
       const editId = document.getElementById("editGoalId").value;
       const goalType = document.getElementById("goalTypeSelect").value;
       const isNumeric = (goalType === "weight" || goalType === "waist");
       const isCounter = (goalType === "counter");
+      const isExercise = (goalType === "exercise");
+
+      const selectedExercise = isExercise ? (document.getElementById("goalExerciseSelect").value || "") : null;
+      const targetReps = isExercise ? Math.max(1, Number(document.getElementById("goalExerciseRepsInput").value || 1)) : null;
+      const targetWeight = isExercise ? Math.max(0, Number(document.getElementById("goalExerciseWeightInput").value || 0)) : null;
+
+      let title = (document.getElementById("goalTitleInput").value || "").trim();
+      if (!title && isExercise && selectedExercise) {
+        title = `${selectedExercise} (${targetReps} × ${targetWeight} kg)`;
+      }
+      if (!title) return;
 
       const goalPayload = {
         id: editId || Date.now().toString(),
         goalType,
         title,
+        exercise: selectedExercise,
+        targetReps,
+        targetWeight,
         startVal: isNumeric ? Number(document.getElementById("goalStartValInput").value || 0) : null,
         targetVal: isNumeric
           ? Number(document.getElementById("goalTargetValInput").value || 0)
           : (isCounter ? Math.max(1, Number(document.getElementById("goalCounterTargetInput").value || 1)) : null),
         unit: isCounter ? (document.getElementById("goalCounterUnitInput").value || "").trim() : null,
-        freq: isCounter ? "daily" : document.getElementById("goalFreqSelect").value,
+        freq: isExercise ? "deadline" : (isCounter ? "daily" : document.getElementById("goalFreqSelect").value),
         targetDate: document.getElementById("goalDateInput").value,
         completed: false
       };
@@ -6061,6 +6275,37 @@ Return ONLY valid JSON with these exact keys:
           <button onclick="deleteGoalById('${g.id}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px]">✕</button>
         </div>
       ` : "";
+
+      if (g.goalType === "exercise") {
+        const prList = computeStrengthPRList();
+        const matchingPr = prList.find(p => p.exercise.toLowerCase() === (g.exercise || "").toLowerCase());
+        const targetWeight = Number(g.targetWeight || 0);
+        const targetReps = Number(g.targetReps || 1);
+        const currentWeight = matchingPr ? matchingPr.weight : 0;
+        const pct = targetWeight > 0
+          ? Math.max(0, Math.min(100, Math.round((currentWeight / targetWeight) * 100)))
+          : (matchingPr && matchingPr.reps >= targetReps ? 100 : 0);
+
+        return `
+          <div class="p-3 rounded-2xl bg-indigo-50/60 border border-indigo-200/80 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-extrabold text-slate-900">🏋️ ${g.title}</div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-indigo-700">${pct}%</span>
+                ${editDeleteBtns}
+              </div>
+            </div>
+            <div class="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-600 rounded-full transition-all" style="width:${pct}%"></div>
+            </div>
+            <div class="flex flex-wrap justify-between gap-1 text-[11px] font-bold text-slate-600">
+              <span>${g.exercise || ""}</span>
+              <span class="text-indigo-800">${t.goalExerciseRepsLabel}: ${targetReps} • ${targetWeight} kg</span>
+              <span>📅 ${g.targetDate || ""}</span>
+            </div>
+          </div>
+        `;
+      }
 
       if (g.goalType === "weight" || g.goalType === "waist") {
         const unit = g.goalType === "weight" ? "kg" : "cm";
