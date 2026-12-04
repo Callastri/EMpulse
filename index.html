@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EMpulse v5.1 — Dashboard, Meal Prep, Sport & Body Tracker</title>
+  <title>EMpulse v5.2 — Dashboard, Meal Prep, Sport & Body Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <p class="text-center text-[11px] text-teal-300/60">EMpulse v5.1 • Firebase Google Auth & Cloud Firestore</p>
+    <p class="text-center text-[11px] text-teal-300/60">EMpulse v5.2 • Firebase Google Auth & Cloud Firestore</p>
   </div>
 
   <!-- ==================== TOAST BANNER ==================== -->
@@ -281,6 +281,10 @@
             <p id="lblMealPrepsSub" class="text-xs text-slate-500"></p>
           </div>
           <button onclick="openMealPrepBuilderModal(null, false)" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow" id="btnNewMealPrep"></button>
+        </div>
+
+        <div class="relative">
+          <input type="text" id="mealPrepSearchInput" oninput="renderFridgeTab()" onkeyup="renderFridgeTab()" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-100 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
         <div id="mealPrepsList" class="space-y-3 max-h-[340px] overflow-y-auto custom-scroll pr-1"></div>
@@ -924,7 +928,7 @@
           <button type="button" onclick="openExerciseEditorModal(null, true)" id="btnToggleNewExercise" class="text-xs font-extrabold text-teal-700 hover:underline"></button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          <input type="text" id="workoutExSearchInput" oninput="filterWorkoutExerciseSelect()" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-teal-500" />
+          <input type="text" id="workoutExSearchInput" oninput="filterWorkoutExerciseSelect()" onkeyup="filterWorkoutExerciseSelect()" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-teal-500" />
           <select id="workoutExCategoryFilter" onchange="filterWorkoutExerciseSelect()" class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"></select>
         </div>
         <select id="exerciseSelect" onchange="onWorkoutExerciseSelected()" class="w-full px-3 py-2.5 rounded-xl bg-slate-100 text-sm font-bold"></select>
@@ -980,7 +984,7 @@
       <div class="rounded-2xl bg-indigo-50/70 p-3 border border-indigo-200/80 space-y-2">
         <label id="lblAddExToRoutine" class="block text-xs font-extrabold text-indigo-900"></label>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          <input type="text" id="routineExSearchInput" oninput="filterRoutineExerciseSelect()" class="px-2.5 py-1.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold" />
+          <input type="text" id="routineExSearchInput" oninput="filterRoutineExerciseSelect()" onkeyup="filterRoutineExerciseSelect()" class="px-2.5 py-1.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold" />
           <select id="routineExCategoryFilter" onchange="filterRoutineExerciseSelect()" class="px-2.5 py-1.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold"></select>
         </div>
         <div class="flex items-center gap-2">
@@ -1506,7 +1510,9 @@
         prepTotalBatchMacroTitle: "Totale bereiding",
         prepStoreFridgePortions: "Porties naar koelkast",
         prepStoreFreezerPortions: "Porties naar diepvries",
-        prepPortionWeightLabel: "Gewicht per portie",
+                prepPortionWeightLabel: "Gewicht per portie",
+        mealPrepSearchPlaceholder: "Zoek meal prep recept op naam of ingrediënt...",
+        emptyMealPrepSearch: "Geen meal prep recepten gevonden voor deze zoekopdracht.",
         exerciseSearchPlaceholder: "Zoek oefening op naam...",
         exerciseCategoryAll: "Alle categorieën",
         exerciseTypeAll: "Alle types",
@@ -1800,7 +1806,35 @@
         toastNewPr: "🏆 New Personal Record!",
         newSlotDefault: "New Meal Slot",
         popupBlockedRedirect: "Popup blocked — redirecting to Google Sign-In...",
-        authErrorDomain: "Check Firebase Console → Authentication → Settings → Authorized domains to ensure 'edithcallens.github.io' is added."
+        authErrorDomain: "Check Firebase Console → Authentication → Settings → Authorized domains to ensure 'edithcallens.github.io' is added.",
+        prepPortionsLabel: "Number of portions",
+        prepPortionSplitTitle: "Portion split & direct stock",
+        prepPerPortionMacroTitle: "Macros per 1 portion",
+        prepTotalBatchMacroTitle: "Total batch",
+        prepStoreFridgePortions: "Portions to fridge",
+        prepStoreFreezerPortions: "Portions to freezer",
+        prepPortionWeightLabel: "Weight per portion",
+        mealPrepSearchPlaceholder: "Search meal prep recipe by name or ingredient...",
+        emptyMealPrepSearch: "No meal prep recipes found matching your search.",
+        exerciseSearchPlaceholder: "Search exercise by name...",
+        exerciseCategoryAll: "All categories",
+        exerciseTypeAll: "All types",
+        exerciseDatabaseTitle: "Exercise Database",
+        exerciseDatabaseSub: "Search, filter, add, or edit exercises including category and type.",
+        editExerciseModalTitle: "Edit / Add Exercise",
+        exerciseNameLabel: "Exercise name",
+        exerciseCategoryLabel: "Category",
+        exerciseTypeLabel: "Type",
+        toastDuplicateExercise: "⚠️ This exercise already exists in the list!",
+        toastExerciseUpdated: "Exercise saved!",
+        cardioDurationLabel: "Duration (minutes)",
+        cardioMinutesUnit: "min",
+        logWorkoutFromDashBtn: "+ Log Workout",
+        logExerciseFromDashBtn: "+ Log Exercise",
+        quickLogRoutineModalTitle: "Log workout for selected day",
+        quickLogRoutineSub: "Choose an existing workout routine to log immediately or create a new workout.",
+        createNewRoutineDashBtn: "+ Create new workout",
+        emptyDashWorkoutsToday: "No workouts or exercises logged on this date yet.",
       }
     };
 
@@ -2159,6 +2193,36 @@
       "Legs & Glutes", "Back", "Chest", "Shoulders", "Shoulders & Rear Delts",
       "Biceps", "Triceps", "Core", "Core / Functional", "Bodyweight", "Cardio"
     ];
+
+    function normalizeExerciseCategory(cat) {
+      if (!cat) return "Core / Functional";
+      const s = String(cat).trim();
+      const lower = s.toLowerCase();
+      if (lower === "legs" || lower === "glutes" || lower === "legs & glutes" || lower === "benen") return "Legs & Glutes";
+      if (lower === "back" || lower === "rug") return "Back";
+      if (lower === "chest" || lower === "borst") return "Chest";
+      if (lower === "shoulders" || lower === "schouders") return "Shoulders";
+      if (lower === "shoulders & rear delts" || lower === "rear delts") return "Shoulders & Rear Delts";
+      if (lower === "biceps") return "Biceps";
+      if (lower === "triceps") return "Triceps";
+      if (lower === "core" || lower === "abs" || lower === "buik") return "Core";
+      if (lower === "core / functional" || lower === "functional") return "Core / Functional";
+      if (lower === "bodyweight") return "Bodyweight";
+      if (lower === "cardio") return "Cardio";
+      return s;
+    }
+
+    function normalizeExerciseType(tp) {
+      if (!tp) return "Compound";
+      const s = String(tp).trim();
+      const lower = s.toLowerCase();
+      if (lower === "compound") return "Compound";
+      if (lower === "isolation" || lower === "isolatie") return "Isolation";
+      if (lower === "bodyweight") return "Bodyweight";
+      if (lower === "functional" || lower === "functioneel") return "Functional";
+      if (lower === "cardio") return "Cardio";
+      return s;
+    }
 
     const EXERCISE_TYPES = ["Compound", "Isolation", "Bodyweight", "Functional", "Cardio"];
 
@@ -2835,6 +2899,8 @@
       if (rExSearch) rExSearch.placeholder = t.exerciseSearchPlaceholder;
       const prepIngSearch = document.getElementById("prepIngSearch");
       if (prepIngSearch) prepIngSearch.placeholder = t.searchPlaceholder;
+      const mealPrepSearch = document.getElementById("mealPrepSearchInput");
+      if (mealPrepSearch) mealPrepSearch.placeholder = t.mealPrepSearchPlaceholder;
       const goalInput = document.getElementById("goalTitleInput");
       if (goalInput) goalInput.placeholder = t.goalPlaceholder;
       const profInput = document.getElementById("newProfName");
@@ -3564,7 +3630,10 @@
           listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-6 text-center">${t.emptyMealPreps}</p>`;
           return;
         }
-        listEl.innerHTML = userData.mealPreps.map(mp => {
+        const sortedDiaryPreps = [...userData.mealPreps].sort((a, b) =>
+          (a.name || "").localeCompare(b.name || "", currentLang === "nl" ? "nl" : "en", { sensitivity: "base" })
+        );
+        listEl.innerHTML = sortedDiaryPreps.map(mp => {
           const fridgeQty = userData.fridge
             .filter(f => f.kind === "mealprep" && f.mealPrepId === mp.id && f.location === "fridge")
             .reduce((s, x) => s + Number(x.portions || 0), 0);
@@ -4066,10 +4135,23 @@
       const t = I18N[currentLang];
 
       const prepsEl = document.getElementById("mealPrepsList");
+      const prepQuery = (document.getElementById("mealPrepSearchInput")?.value || "").toLowerCase().trim();
+      const sortedPreps = [...userData.mealPreps].sort((a, b) =>
+        (a.name || "").localeCompare(b.name || "", currentLang === "nl" ? "nl" : "en", { sensitivity: "base" })
+      );
+      const filteredPreps = sortedPreps.filter(mp => {
+        if (!prepQuery) return true;
+        const nameMatch = (mp.name || "").toLowerCase().includes(prepQuery);
+        const ingMatch = (mp.ingredients || []).some(i => (i.name || "").toLowerCase().includes(prepQuery));
+        return nameMatch || ingMatch;
+      });
+
       if (userData.mealPreps.length === 0) {
         prepsEl.innerHTML = `<p class="text-xs text-slate-400 italic py-3 text-center">${t.emptyMealPreps}</p>`;
+      } else if (filteredPreps.length === 0) {
+        prepsEl.innerHTML = `<p class="text-xs text-slate-400 italic py-3 text-center">${t.emptyMealPrepSearch}</p>`;
       } else {
-        prepsEl.innerHTML = userData.mealPreps.map(mp => {
+        prepsEl.innerHTML = filteredPreps.map(mp => {
           const ingSummary = mp.ingredients.map(i => `${i.name} (${i.grams}g)`).join(", ");
           return `
             <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 space-y-2">
@@ -4806,8 +4888,8 @@ Return ONLY valid JSON with these exact keys:
         if (exObj && exObj.name) {
           map.set(key, {
             name: exObj.name,
-            category: exObj.category || "Core / Functional",
-            type: exObj.type || "Compound",
+            category: normalizeExerciseCategory(exObj.category),
+            type: normalizeExerciseType(exObj.type),
             isDefault: false
           });
         }
@@ -4828,8 +4910,8 @@ Return ONLY valid JSON with these exact keys:
           }
           map.set(def.name.toLowerCase(), {
             name: def.name,
-            category: def.category || "Core / Functional",
-            type: def.type || "Compound",
+            category: normalizeExerciseCategory(def.category),
+            type: normalizeExerciseType(def.type),
             isDefault: false
           });
         });
@@ -4837,6 +4919,14 @@ Return ONLY valid JSON with these exact keys:
       return Array.from(map.values()).sort((a, b) =>
         a.name.localeCompare(b.name, currentLang === "nl" ? "nl" : "en", { sensitivity: "base" })
       );
+    }
+
+    function getAllUniqueExerciseCategories() {
+      const set = new Set(EXERCISE_CATEGORIES);
+      getAllExerciseObjects().forEach(ex => {
+        if (ex.category) set.add(normalizeExerciseCategory(ex.category));
+      });
+      return Array.from(set);
     }
 
     function getAllSortedExercises() {
@@ -4851,8 +4941,9 @@ Return ONLY valid JSON with these exact keys:
 
     function populateExerciseFilterDropdowns() {
       const t = I18N[currentLang];
+      const cats = getAllUniqueExerciseCategories();
       const catOpts = `<option value="">${t.exerciseCategoryAll}</option>` +
-        EXERCISE_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+        cats.map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
       const typeOpts = `<option value="">${t.exerciseTypeAll}</option>` +
         EXERCISE_TYPES.map(tp => `<option value="${tp}">${tp}</option>`).join("");
 
@@ -4861,7 +4952,7 @@ Return ONLY valid JSON with these exact keys:
         if (el) {
           const prev = el.value;
           el.innerHTML = catOpts;
-          if (prev) el.value = prev;
+          if (prev && cats.includes(prev)) el.value = prev;
         }
       });
       const dbTypeEl = document.getElementById("exerciseDbTypeFilter");
@@ -4872,7 +4963,7 @@ Return ONLY valid JSON with these exact keys:
       }
 
       const editCatEl = document.getElementById("editExerciseCategorySelect");
-      if (editCatEl) editCatEl.innerHTML = EXERCISE_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+      if (editCatEl) editCatEl.innerHTML = cats.map(c => `<option value="${c.replace(/"/g, "&quot;")}">${c}</option>`).join("");
       const editTypeEl = document.getElementById("editExerciseTypeSelect");
       if (editTypeEl) editTypeEl.innerHTML = EXERCISE_TYPES.map(tp => `<option value="${tp}">${tp}</option>`).join("");
     }
@@ -4881,9 +4972,10 @@ Return ONLY valid JSON with these exact keys:
       const t = I18N[currentLang];
       const allObjs = getAllExerciseObjects();
       const q = (searchQuery || "").toLowerCase().trim();
+      const normCat = categoryFilter ? normalizeExerciseCategory(categoryFilter).toLowerCase() : "";
       const filtered = allObjs.filter(ex => {
         const matchQ = !q || ex.name.toLowerCase().includes(q) || ex.category.toLowerCase().includes(q);
-        const matchCat = !categoryFilter || ex.category === categoryFilter;
+        const matchCat = !normCat || normalizeExerciseCategory(ex.category).toLowerCase() === normCat;
         return matchQ && matchCat;
       });
 
@@ -4892,9 +4984,15 @@ Return ONLY valid JSON with these exact keys:
       const sel = document.getElementById(selectId);
       if (sel) {
         const currentVal = sel.value;
-        sel.innerHTML = filtered.map(ex => `<option value="${ex.name.replace(/"/g, "&quot;")}">${ex.name} (${ex.category})</option>`).join("");
-        if (currentVal && filtered.some(ex => ex.name === currentVal)) {
-          sel.value = currentVal;
+        if (filtered.length === 0) {
+          sel.innerHTML = `<option value="">—</option>`;
+        } else {
+          sel.innerHTML = filtered.map(ex => `<option value="${ex.name.replace(/"/g, "&quot;")}">${ex.name} (${ex.category})</option>`).join("");
+          if (currentVal && filtered.some(ex => ex.name === currentVal)) {
+            sel.value = currentVal;
+          } else {
+            sel.selectedIndex = 0;
+          }
         }
       }
       if (selectId === "exerciseSelect") onWorkoutExerciseSelected();
@@ -5004,10 +5102,12 @@ Return ONLY valid JSON with these exact keys:
       const catFilter = document.getElementById("exerciseDbCategoryFilter")?.value || "";
       const typeFilter = document.getElementById("exerciseDbTypeFilter")?.value || "";
 
+      const normCatFilter = catFilter ? normalizeExerciseCategory(catFilter).toLowerCase() : "";
+      const normTypeFilter = typeFilter ? normalizeExerciseType(typeFilter).toLowerCase() : "";
       const filtered = getAllExerciseObjects().filter(ex => {
         const matchQ = !q || ex.name.toLowerCase().includes(q) || ex.category.toLowerCase().includes(q) || ex.type.toLowerCase().includes(q);
-        const matchCat = !catFilter || ex.category === catFilter;
-        const matchType = !typeFilter || ex.type === typeFilter;
+        const matchCat = !normCatFilter || normalizeExerciseCategory(ex.category).toLowerCase() === normCatFilter;
+        const matchType = !normTypeFilter || normalizeExerciseType(ex.type).toLowerCase() === normTypeFilter;
         return matchQ && matchCat && matchType;
       });
 
@@ -5129,6 +5229,7 @@ Return ONLY valid JSON with these exact keys:
     window.saveWorkoutLog = async function () {
       const editId = document.getElementById("editWorkoutId").value;
       const exercise = document.getElementById("exerciseSelect").value;
+      if (!exercise) return;
       const meta = getExerciseMeta(exercise);
       const isCardio = meta.type === "Cardio";
 
