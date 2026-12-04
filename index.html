@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>EMpulse v5.0 — Dashboard, Meal Prep, Sport & Body Tracker</title>
+  <title>EMpulse v5.1 — Dashboard, Meal Prep, Sport & Body Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -29,7 +29,7 @@
   <!-- ==================== SPLASH SCREEN ==================== -->
   <div id="splashScreen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-teal-950 to-slate-900 text-white flex flex-col items-center justify-center p-6">
     <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-3xl font-black shadow-xl mb-4">EM</div>
-    <h1 class="text-2xl font-extrabold tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 align-middle">v4.4</span></h1>
+    <h1 class="text-2xl font-extrabold tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-teal-500/30 text-teal-200 align-middle">v5.1</span></h1>
     <p id="splashStatus" class="text-sm text-teal-200 mt-2">Google sessie & Cloud database laden...</p>
   </div>
 
@@ -45,7 +45,7 @@
     <div class="max-w-md w-full mx-auto my-auto text-center space-y-6">
       <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-emerald-500 via-teal-500 to-cyan-400 flex items-center justify-center text-3xl font-black shadow-2xl mx-auto">EM</div>
       <div>
-        <h1 class="text-3xl font-black tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 align-middle">v4.4</span></h1>
+        <h1 class="text-3xl font-black tracking-tight">EMpulse <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 align-middle">v5.1</span></h1>
         <p id="authSubtitle" class="text-teal-100/90 text-sm leading-relaxed mt-2"></p>
       </div>
 
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <p class="text-center text-[11px] text-teal-300/60">EMpulse v4.4 • Firebase Google Auth & Cloud Firestore</p>
+    <p class="text-center text-[11px] text-teal-300/60">EMpulse v5.1 • Firebase Google Auth & Cloud Firestore</p>
   </div>
 
   <!-- ==================== TOAST BANNER ==================== -->
@@ -1807,7 +1807,6 @@
     const CATEGORY_TRANSLATIONS = {
       "Brood": { nl: "Brood", en: "Bread" },
       "Groenten": { nl: "Groenten", en: "Vegetables" },
-      "Groente": { nl: "Groente", en: "Vegetables" },
       "Fruit": { nl: "Fruit", en: "Fruit" },
       "Vlees": { nl: "Vlees", en: "Meat" },
       "Vis": { nl: "Vis", en: "Fish" },
@@ -1831,7 +1830,6 @@
       "Boter": { nl: "Boter", en: "Butter & Margarine" },
       "Koek": { nl: "Koek", en: "Biscuits & Crackers" },
       "Dessert": { nl: "Dessert", en: "Desserts" },
-      "Snack": { nl: "Snack", en: "Snack" },
       "Snacks": { nl: "Snacks", en: "Snacks" },
       "Frieten": { nl: "Frieten", en: "Fries & Potato" },
       "Suiker": { nl: "Suiker", en: "Sugar & Syrups" },
@@ -1844,6 +1842,15 @@
       const found = CATEGORY_TRANSLATIONS[catKey];
       return found ? (found[currentLang] || found.nl) : catKey;
     }
+	
+	function normalizeCategory(cat) {
+  if (!cat) return "Overig";
+  const trimmed = String(cat).trim();
+  const lower = trimmed.toLowerCase();
+  if (lower === "groente" || lower === "groenten") return "Groenten";
+  if (lower === "snack" || lower === "snacks") return "Snacks";
+  return trimmed;
+}
 
     // ==================== 3. ALL 286 EXCEL PRODUCTS (BASE SEED - NEVER OVERWRITES USER EDITS OR CUSTOM PRODUCTS) ====================
     const EXCEL_PRODUCTS_286 = [
@@ -2135,7 +2142,7 @@
     const ALL_DEFAULT_PRODUCTS = EXCEL_PRODUCTS_286.map((item, idx) => ({
       id: `excel_${idx + 1}`,
       name: item[0],
-      category: item[1],
+      category: normalizeCategory(item[1]),
       kcal: item[2],
       protein: item[3],
       carbs: item[4],
@@ -2145,79 +2152,8 @@
       isCustom: false
     }));
 
-    const EXERCISES_71_CATALOG = [
-      ["Ab Wheel Rollout", "Core", "Bodyweight"],
-      ["Band-Assisted Pull-Ups", "Back", "Compound"],
-      ["Barbell Bench Press", "Chest", "Compound"],
-      ["Barbell Bicep Curls", "Biceps", "Isolation"],
-      ["Barbell Row", "Back", "Compound"],
-      ["Battle Ropes", "Cardio", "Cardio"],
-      ["Bear Walk (Bear Crawl)", "Core / Functional", "Bodyweight"],
-      ["Bicep Curl Machine", "Biceps", "Isolation"],
-      ["Bulgarian Split Squat", "Legs & Glutes", "Compound"],
-      ["Burpees", "Bodyweight", "Bodyweight"],
-      ["Cable Crunch", "Core", "Isolation"],
-      ["Calf Raises", "Legs & Glutes", "Isolation"],
-      ["Chest Fly", "Chest", "Isolation"],
-      ["Chin-Ups", "Back", "Compound"],
-      ["Close-Grip Lat Pulldown", "Back", "Compound"],
-      ["Cycling", "Cardio", "Cardio"],
-      ["Dancing", "Cardio", "Cardio"],
-      ["Dead Bugs", "Core", "Bodyweight"],
-      ["Deadlift", "Legs & Glutes", "Compound"],
-      ["Dumbbell Bench Press", "Chest", "Compound"],
-      ["Dumbbell Bicep Curls", "Biceps", "Isolation"],
-      ["Dumbbell Shoulder Press", "Shoulders", "Compound"],
-      ["Elliptical Cross-Trainer", "Cardio", "Cardio"],
-      ["EZ-Bar Upright Row", "Shoulders", "Compound"],
-      ["Face Pulls", "Shoulders & Rear Delts", "Isolation"],
-      ["Farmer's Carry", "Core / Functional", "Functional"],
-      ["Gorilla Rows", "Back", "Compound"],
-      ["Hammer Curl", "Biceps", "Isolation"],
-      ["Hanging Leg Raises", "Core", "Bodyweight"],
-      ["HIIT Sprints", "Cardio", "Cardio"],
-      ["Hip Abduction", "Legs & Glutes", "Isolation"],
-      ["Hip Adduction", "Legs & Glutes", "Isolation"],
-      ["Hip Thrust", "Legs & Glutes", "Compound"],
-      ["Incline Dumbbell Bench Press", "Chest", "Compound"],
-      ["Incline Treadmill Walk (12-3-30)", "Cardio", "Cardio"],
-      ["Jump Rope", "Cardio", "Cardio"],
-      ["Kettlebell Swings", "Core / Functional", "Functional"],
-      ["Lat Pulldown", "Back", "Compound"],
-      ["Lat Pullover", "Back", "Isolation"],
-      ["Lateral Raises", "Shoulders", "Isolation"],
-      ["Leg Extension", "Legs & Glutes", "Isolation"],
-      ["Leg Press", "Legs & Glutes", "Compound"],
-      ["Lying Leg Curl", "Legs & Glutes", "Isolation"],
-      ["Machine Shoulder Press", "Shoulders", "Compound"],
-      ["Overhead Press (Barbell)", "Shoulders", "Compound"],
-      ["Overhead Tricep Extension", "Triceps", "Isolation"],
-      ["Plank", "Core", "Bodyweight"],
-      ["Pull-ups", "Back", "Compound"],
-      ["Push-Ups", "Bodyweight", "Bodyweight"],
-      ["Rear Delt Fly", "Shoulders & Rear Delts", "Isolation"],
-      ["Romanian Deadlift (RDL)", "Legs & Glutes", "Compound"],
-      ["Rowing", "Cardio", "Cardio"],
-      ["Running", "Cardio", "Cardio"],
-      ["Russian Twists", "Core", "Bodyweight"],
-      ["Seated Cable Row", "Back", "Compound"],
-      ["Seated Leg Curl", "Legs & Glutes", "Isolation"],
-      ["Single-Arm Cable Plank Row", "Core", "Functional"],
-      ["Single-Arm Cable Pushdown", "Triceps", "Isolation"],
-      ["Single-Arm Dumbbell Row", "Back", "Compound"],
-      ["Sit-Ups", "Core", "Bodyweight"],
-      ["Skullcrushers", "Triceps", "Isolation"],
-      ["Squat (Barbell)", "Legs & Glutes", "Compound"],
-      ["Stairclimber", "Cardio", "Cardio"],
-      ["Standing Cable Rotation / Rotational Cable Push", "Core", "Functional"],
-      ["Suitcase Carry", "Core / Functional", "Functional"],
-      ["Supine Bench Press", "Chest", "Compound"],
-      ["Tricep Dips", "Triceps", "Compound"],
-      ["Tricep Rope Pushdown", "Triceps", "Isolation"],
-      ["Triceps Bar Pushdown", "Triceps", "Isolation"],
-      ["Walking", "Cardio", "Cardio"],
-      ["Zercher Bench Squat", "Legs & Glutes", "Compound"]
-    ];
+    // Exercises are loaded dynamically from Cloud Firestore (shared_exercises & userData.exerciseCatalogOverrides)
+    let exercisesMap = new Map();
 
     const EXERCISE_CATEGORIES = [
       "Legs & Glutes", "Back", "Chest", "Shoulders", "Shoulders & Rear Delts",
@@ -2343,6 +2279,7 @@
           currentUser = user;
           await loadCloudUserData(user);
           await loadSharedProductsFromCloud();
+          await loadSharedExercisesFromCloud();
           enterMainApp();
         } else {
           currentUser = null;
@@ -2481,7 +2418,7 @@
       // Always re-apply user's personal custom/edited products on top of the base catalog
       if (userData.customProducts && typeof userData.customProducts === "object") {
         Object.values(userData.customProducts).forEach(p => {
-          if (p && p.id) productsMap.set(p.id, p);
+          if (p && p.id) productsMap.set(p.id, { ...p, category: normalizeCategory(p.category) });
         });
       }
     }
@@ -2491,7 +2428,7 @@
         const snap = await getDocs(collection(db, "shared_products"));
         snap.forEach((docSnap) => {
           const p = docSnap.data();
-          if (p && p.id) productsMap.set(p.id, p);
+          if (p && p.id) productsMap.set(p.id, { ...p, category: normalizeCategory(p.category) });
         });
       } catch (e) {
         console.warn("Shared products fetch warning:", e);
@@ -2499,8 +2436,80 @@
       // Ensure user's own customProducts always stay preserved even if shared_products fails
       if (userData.customProducts && typeof userData.customProducts === "object") {
         Object.values(userData.customProducts).forEach(p => {
-          if (p && p.id) productsMap.set(p.id, p);
+          if (p && p.id) productsMap.set(p.id, { ...p, category: normalizeCategory(p.category) });
         });
+      }
+    }
+
+    async function loadSharedExercisesFromCloud() {
+      exercisesMap.clear();
+      try {
+        const snap = await getDocs(collection(db, "shared_exercises"));
+        snap.forEach((docSnap) => {
+          const data = docSnap.data();
+          const name = String(data?.name || docSnap.id || "").trim();
+          if (name) {
+            exercisesMap.set(name.toLowerCase(), {
+              id: docSnap.id,
+              name,
+              category: data.category || "Core / Functional",
+              type: data.type || "Compound",
+              isDefault: false
+            });
+          }
+        });
+      } catch (e) {
+        console.warn("Shared exercises fetch warning:", e);
+      }
+
+      // Also check alternative 'exercises' collection if shared_exercises returned empty
+      if (exercisesMap.size === 0) {
+        try {
+          const altSnap = await getDocs(collection(db, "exercises"));
+          altSnap.forEach((docSnap) => {
+            const data = docSnap.data();
+            const name = String(data?.name || docSnap.id || "").trim();
+            if (name) {
+              exercisesMap.set(name.toLowerCase(), {
+                id: docSnap.id,
+                name,
+                category: data.category || "Core / Functional",
+                type: data.type || "Compound",
+                isDefault: false
+              });
+            }
+          });
+        } catch (e) {
+          console.warn("Alternative exercises collection fetch warning:", e);
+        }
+      }
+    }
+
+    async function saveExerciseToSharedCloud(exObj, origName = "") {
+      if (!exObj || !exObj.name) return;
+      if (origName && origName.toLowerCase() !== exObj.name.toLowerCase()) {
+        exercisesMap.delete(origName.toLowerCase());
+      }
+      exercisesMap.set(exObj.name.toLowerCase(), {
+        name: exObj.name,
+        category: exObj.category || "Core / Functional",
+        type: exObj.type || "Compound",
+        isDefault: false
+      });
+
+      if (currentUser) {
+        try {
+          const docId = exObj.name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || `ex_${Date.now()}`;
+          await setDoc(doc(db, "shared_exercises", docId), {
+            id: docId,
+            name: exObj.name,
+            category: exObj.category || "Core / Functional",
+            type: exObj.type || "Compound",
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+        } catch (e) {
+          console.warn("Shared exercises collection write warning (saved safely in user profile):", e);
+        }
       }
     }
 
@@ -4192,7 +4201,7 @@
       }
     }
 
-    function renderProductsTab() {
+  window.renderProductsTab = function () {
       const t = I18N[currentLang];
       const q = (document.getElementById("productDbSearch").value || "").toLowerCase().trim();
       const cat = document.getElementById("productDbCategoryFilter").value;
@@ -4269,14 +4278,15 @@
     };
 
     window.saveProductFromEditor = async function () {
-      const name = (document.getElementById("editProdName").value || "").trim();
-      if (!name) return;
+  const name = (document.getElementById("editProdName").value || "").trim();
+  if (!name) return;
 
-      let category = document.getElementById("editProdCategorySelect").value;
-      if (category === "__NEW__") {
-        const customCat = (document.getElementById("editProdNewCategory").value || "").trim();
-        category = customCat || "Overig";
-      }
+  let category = document.getElementById("editProdCategorySelect").value;
+  if (category === "__NEW__") {
+    const customCat = (document.getElementById("editProdNewCategory").value || "").trim();
+    category = customCat || "Overig";
+  }
+  category = normalizeCategory(category);
 
       const existingId = document.getElementById("editProdId").value;
       const id = existingId || `custom_${Date.now()}`;
@@ -4664,8 +4674,8 @@ Return ONLY valid JSON with these exact keys:
       const productObj = {
         id: `scan_${Date.now()}`,
         name,
-        category: document.getElementById("scanProdCat").value || "Overig",
-        kcal: Number(document.getElementById("scanKcal").value || 0),
+		category: normalizeCategory(document.getElementById("scanProdCat").value || "Overig"),        
+		kcal: Number(document.getElementById("scanKcal").value || 0),
         protein: Number(document.getElementById("scanProt").value || 0),
         carbs: Number(document.getElementById("scanCarbs").value || 0),
         fat: Number(document.getElementById("scanFat").value || 0),
@@ -4792,8 +4802,15 @@ Return ONLY valid JSON with these exact keys:
     // ==================== 17. SPORT, 71-EXERCISE DATABASE, ROUTINES & CARDIO TRACKER ====================
     function getAllExerciseObjects() {
       const map = new Map();
-      EXERCISES_71_CATALOG.forEach(([name, category, type]) => {
-        map.set(name.toLowerCase(), { name, category, type, isDefault: true });
+      exercisesMap.forEach((exObj, key) => {
+        if (exObj && exObj.name) {
+          map.set(key, {
+            name: exObj.name,
+            category: exObj.category || "Core / Functional",
+            type: exObj.type || "Compound",
+            isDefault: false
+          });
+        }
       });
       if (Array.isArray(userData.customExercises)) {
         userData.customExercises.forEach(rawName => {
@@ -4959,6 +4976,7 @@ Return ONLY valid JSON with these exact keys:
       }
 
       userData.exerciseCatalogOverrides[newName.toLowerCase()] = { name: newName, category, type };
+      await saveExerciseToSharedCloud({ name: newName, category, type }, origName);
       await saveUserData(false);
       closeModal("exerciseEditorModal");
 
@@ -5993,6 +6011,7 @@ Return ONLY valid JSON with these exact keys:
       if (Array.isArray(parsed.customProducts)) {
         for (const p of parsed.customProducts) {
           await saveProductToSharedCloud(p);
+		  category: normalizeCategory(p.category)
         }
       }
       renderAllViews();
