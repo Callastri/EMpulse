@@ -33,6 +33,9 @@ let tempRoutineExercises = [];
 let productsMap = new Map();
 ALL_DEFAULT_PRODUCTS.forEach(p => productsMap.set(p.id, { ...p }));
 
+let exercisesMap = new Map();
+DEFAULT_EXERCISES_CATALOG.forEach(ex => exercisesMap.set(ex.id, { ...ex }));
+
 const DEFAULT_DASHBOARD_WIDGETS = {
   dailyScore: true,
   streak: true,
