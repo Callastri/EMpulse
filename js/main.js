@@ -1579,7 +1579,7 @@ let userData = {
         <button onclick="selectProductForMeal('${p.id}')" class="w-full text-left p-3 rounded-2xl border border-slate-100 hover:border-teal-300 bg-slate-50/70 hover:bg-teal-50/50 transition flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="font-bold text-xs text-slate-900 truncate">${p.name}</div>
-            <div class="text-[11px] text-slate-500">${getCategoryLabel(p.category)} • ${p.kcal} kcal / 100g • P ${p.protein}g</div>
+            <div class="text-[11px] text-slate-500">${getCategoryLabel(p.category, currentLang)} • ${p.kcal} kcal / 100g • P ${p.protein}g</div>
           </div>
           <span class="text-xs font-extrabold text-teal-600">+</span>
         </button>
@@ -2163,17 +2163,20 @@ let userData = {
     };
 
     // ==================== 13. PRODUCTS DATABASE & EDITOR ====================
-    function getAllUniqueCategories() {
-      const set = new Set(Object.keys(CATEGORY_TRANSLATIONS));
-      productsMap.forEach(p => { if (p.category) set.add(p.category); });
-      return Array.from(set).sort((a, b) => getCategoryLabel(a).localeCompare(getCategoryLabel(b)));
-    }
+function getAllUniqueCategories() {
+  const set = new Set(Object.keys(CATEGORY_TRANSLATIONS));
+  productsMap.forEach(p => { if (p.category) set.add(p.category); });
+  const locale = currentLang === "en" ? "en" : "nl";
+  return Array.from(set).sort((a, b) =>
+    getCategoryLabel(a, currentLang).localeCompare(getCategoryLabel(b, currentLang), locale)
+  );
+}
 
     function populateCategoryDropdowns() {
       const t = I18N[currentLang];
       const cats = getAllUniqueCategories();
       const optionsHtml = `<option value="">${t.allCategories}</option>` +
-        cats.map(c => `<option value="${c}">${getCategoryLabel(c)}</option>`).join("");
+        cats.map(c => `<option value="${c}">${getCategoryLabel(c, currentLang)}</option>`).join("");
 
       ["productDbCategoryFilter", "mealFoodCatFilter"].forEach(id => {
         const el = document.getElementById(id);
@@ -2186,7 +2189,7 @@ let userData = {
 
       const scanSel = document.getElementById("scanProdCat");
       if (scanSel) {
-        scanSel.innerHTML = cats.map(c => `<option value="${c}">${getCategoryLabel(c)}</option>`).join("");
+        scanSel.innerHTML = cats.map(c => `<option value="${c}">${getCategoryLabel(c, currentLang)}</option>`).join("");
       }
     }
 
@@ -2210,7 +2213,7 @@ let userData = {
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="font-bold text-xs sm:text-sm text-slate-900 truncate">${p.name}</span>
-              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">${getCategoryLabel(p.category)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold shrink-0">${getCategoryLabel(p.category, currentLang)}</span>
             </div>
             <div class="text-[11px] text-slate-500 mt-1">
               <strong class="text-teal-700">${p.kcal} kcal</strong> • P: ${p.protein}g • C: ${p.carbs}g • F: ${p.fat}g • Fib: ${p.fiber || 0}g
@@ -2227,7 +2230,7 @@ let userData = {
       const t = I18N[currentLang];
       const cats = getAllUniqueCategories();
       const catSel = document.getElementById("editProdCategorySelect");
-      catSel.innerHTML = cats.map(c => `<option value="${c}">${getCategoryLabel(c)}</option>`).join("") +
+      catSel.innerHTML = cats.map(c => `<option value="${c}">${getCategoryLabel(c, currentLang)}</option>`).join("") +
         `<option value="__NEW__">${t.newCatOption}</option>`;
 
       document.getElementById("newCategoryInputWrap").classList.add("hidden");
