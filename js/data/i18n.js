@@ -844,11 +844,11 @@ export const I18N = {
       "Overig": { nl: "Overig", en: "Other" }
     };
 
-    export function getCategoryLabel(catKey) {
-      if (!catKey) return currentLang === "en" ? "Other" : "Overig";
-      const found = CATEGORY_TRANSLATIONS[catKey];
-      return found ? (found[currentLang] || found.nl) : catKey;
-    }
+  export function getCategoryLabel(catKey, lang = "nl") {
+  if (!catKey) return lang === "en" ? "Other" : "Overig";
+  const found = CATEGORY_TRANSLATIONS[catKey];
+  return found ? (found[lang] || found.nl) : catKey;
+}
 
     export function normalizeCategory(cat) {
       if (!cat) return "Overig";
