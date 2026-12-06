@@ -423,6 +423,14 @@ export const I18N = {
     diaryCycleHintMenstrual: "🌸 Menstruatiefase: luister naar je energieniveau; lichte schommelingen op de weegschaal zijn normaal.",
     diaryCycleHintFollicular: "🌱 Folliculaire fase: vaak stabieler vocht en meer energie/kracht.",
     diaryCycleHintOvulation: "✨ Rond ovulatie: vaak piekenergie, al kan lichte vochtretentie rond de eisprong voorkomen.",
+    sourceFavoritesTab: "⭐ Favorieten",
+    saveAsFavoriteBtn: "⭐ Favoriet",
+    favoriteSavedToast: "Opgeslagen als favoriete maaltijd!",
+    favoriteAddedToast: "Favoriete maaltijd toegevoegd!",
+    favoritePromptName: "Naam voor deze favoriete maaltijd:",
+    emptyFavorites: "Nog geen favoriete maaltijden opgeslagen. Klik op '⭐ Favoriet' bij een gevuld eetmoment in je dagboek.",
+    addFavoriteNowBtn: "+ Toevoegen",
+    favoriteItemsSummary: "{0} items • {1} kcal • P: {2}g",
   },
   en: {
     authSubtitle: "Sign in with your personal Google Account to sync your dashboard, meals, meal preps, cycle, body measurements, and fitness goals securely in the cloud.",
@@ -847,7 +855,15 @@ export const I18N = {
     diaryCycleHintLuteal: "🌙 Luteal phase: higher progesterone can increase appetite and fluid retention — prioritize protein, fiber, and steady habits without guilt.",
     diaryCycleHintMenstrual: "🌸 Menstrual phase: listen to your energy levels; temporary scale shifts are normal.",
     diaryCycleHintFollicular: "🌱 Follicular phase: often steadier fluid balance and higher energy/strength.",
-    diaryCycleHintOvulation: "✨ Around ovulation: often peak energy, though mild fluid shifts can still occur."
+    diaryCycleHintOvulation: "✨ Around ovulation: often peak energy, though mild fluid shifts can still occur.",
+    sourceFavoritesTab: "⭐ Favorites",
+    saveAsFavoriteBtn: "⭐ Favorite",
+    favoriteSavedToast: "Saved as favorite meal!",
+    favoriteAddedToast: "Favorite meal added!",
+    favoritePromptName: "Name for this favorite meal:",
+    emptyFavorites: "No favorite meals saved yet. Click '⭐ Favorite' on a filled meal slot in your diary.",
+    addFavoriteNowBtn: "+ Add",
+    favoriteItemsSummary: "{0} items • {1} kcal • P: {2}g",
   }
 };
 
