@@ -4099,6 +4099,9 @@ function renderBodyTab() {
         `;
       }).join("");
     }
+    if (typeof renderProgressCharts === "function") {
+    renderProgressCharts();
+  }
   }
 
   const grid = document.getElementById("photosGrid");
@@ -4705,7 +4708,309 @@ function renderFavoritesPickerList() {
     `;
   }).join("");
 }
+let activeChartTab = "weight";
+const chartInstances = {
+  weight: null,
+  cm: null,
+  pr: null
+};
 
+const cyclePhaseColors = {
+  menstrual: "rgba(244, 63, 94, 0.14)",
+  follicular: "rgba(14, 165, 233, 0.14)",
+  ovulation: "rgba(245, 158, 11, 0.16)",
+  luteal: "rgba(99, 102, 241, 0.15)"
+};
+
+const cyclePhaseBackgroundPlugin = {
+  id: "cyclePhaseBackground",
+  beforeDatasetsDraw(chart, args, pluginOptions) {
+    const phases = pluginOptions?.phases || [];
+    if (!phases.length) return;
+    const { ctx, chartArea, scales } = chart;
+    if (!chartArea || !scales?.x) return;
+
+    ctx.save();
+    const xScale = scales.x;
+    const count = phases.length;
+
+    for (let i = 0; i < count; i++) {
+      const phase = phases[i];
+      if (!phase || !cyclePhaseColors[phase]) continue;
+
+      const centerX = xScale.getPixelForValue(i);
+      const prevCenter = i > 0 ? xScale.getPixelForValue(i - 1) : null;
+      const nextCenter = i < count - 1 ? xScale.getPixelForValue(i + 1) : null;
+
+      const left = prevCenter !== null ? (prevCenter + centerX) / 2 : chartArea.left;
+      const right = nextCenter !== null ? (centerX + nextCenter) / 2 : chartArea.right;
+
+      ctx.fillStyle = cyclePhaseColors[phase];
+      ctx.fillRect(left, chartArea.top, Math.max(1, right - left), chartArea.bottom - chartArea.top);
+    }
+    ctx.restore();
+  }
+};
+
+function destroyChartInstance(key) {
+  if (chartInstances[key]) {
+    chartInstances[key].destroy();
+    chartInstances[key] = null;
+  }
+}
+
+window.setActiveChartTab = function (tabKey) {
+  activeChartTab = tabKey;
+
+  const activeCls = "px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-white text-teal-700 shadow-2xs";
+  const inactiveCls = "px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600";
+
+  const bW = document.getElementById("btnChartTabWeight");
+  const bC = document.getElementById("btnChartTabCm");
+  const bP = document.getElementById("btnChartTabPr");
+  if (bW) bW.className = tabKey === "weight" ? activeCls : inactiveCls;
+  if (bC) bC.className = tabKey === "cm" ? activeCls : inactiveCls;
+  if (bP) bP.className = tabKey === "pr" ? activeCls : inactiveCls;
+
+  document.getElementById("chartPanelWeight")?.classList.toggle("hidden", tabKey !== "weight");
+  document.getElementById("chartPanelCm")?.classList.toggle("hidden", tabKey !== "cm");
+  document.getElementById("chartPanelPr")?.classList.toggle("hidden", tabKey !== "pr");
+
+  renderProgressCharts();
+};
+
+function collectPrSeriesByExercise() {
+  const byExercise = new Map();
+
+  const addPoint = (exerciseName, dateStr, val) => {
+    const cleanName = String(exerciseName || "").trim();
+    const num = Number(val);
+    if (!cleanName || !Number.isFinite(num) || num <= 0) return;
+    if (!byExercise.has(cleanName)) byExercise.set(cleanName, []);
+    byExercise.get(cleanName).push({
+      date: dateStr || "",
+      value: num
+    });
+  };
+
+  if (Array.isArray(userData?.prs)) {
+    userData.prs.forEach(pr => {
+      addPoint(pr.exercise || pr.name, pr.date, pr.weight ?? pr.value ?? pr.kg);
+    });
+  }
+
+  if (Array.isArray(userData?.workouts)) {
+    userData.workouts.forEach(w => {
+      const wDate = w.date || "";
+      if (Array.isArray(w.exercises)) {
+        w.exercises.forEach(ex => {
+          const maxKg = Array.isArray(ex.sets)
+            ? Math.max(0, ...ex.sets.map(s => Number(s.weight ?? s.kg ?? 0)))
+            : Number(ex.weight ?? ex.kg ?? ex.pr ?? 0);
+          addPoint(ex.name || ex.exercise, wDate, maxKg);
+        });
+      }
+    });
+  }
+
+  if (userData?.days && typeof userData.days === "object") {
+    Object.entries(userData.days).forEach(([dateKey, dayObj]) => {
+      if (Array.isArray(dayObj?.workouts)) {
+        dayObj.workouts.forEach(w => {
+          if (Array.isArray(w.exercises)) {
+            w.exercises.forEach(ex => {
+              const maxKg = Array.isArray(ex.sets)
+                ? Math.max(0, ...ex.sets.map(s => Number(s.weight ?? s.kg ?? 0)))
+                : Number(ex.weight ?? ex.kg ?? 0);
+              addPoint(ex.name || ex.exercise, w.date || dateKey, maxKg);
+            });
+          }
+        });
+      }
+    });
+  }
+
+  for (const [name, pts] of byExercise.entries()) {
+    pts.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+  }
+
+  return byExercise;
+}
+
+function renderProgressCharts() {
+  if (typeof Chart === "undefined") return;
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : I18N.nl;
+
+  // Labels & legend
+  const secTitle = document.getElementById("lblChartsSectionTitle");
+  if (secTitle) secTitle.textContent = t.chartsSectionTitle;
+  const bW = document.getElementById("btnChartTabWeight");
+  const bC = document.getElementById("btnChartTabCm");
+  const bP = document.getElementById("btnChartTabPr");
+  if (bW) bW.textContent = t.chartTabWeight;
+  if (bC) bC.textContent = t.chartTabCm;
+  if (bP) bP.textContent = t.chartTabPr;
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt("lblLegendMenstrual", t.cycleLegendMenstrual);
+  setTxt("lblLegendFollicular", t.cycleLegendFollicular);
+  setTxt("lblLegendOvulation", t.cycleLegendOvulation);
+  setTxt("lblLegendLuteal", t.cycleLegendLuteal);
+  setTxt("lblSelectCmMetric", t.selectCmMetric);
+  setTxt("lblSelectPrExercise", t.selectPrExercise);
+
+  const sortedMeas = [...(userData?.bodyMeasurements || [])].sort((a, b) => a.date.localeCompare(b.date));
+
+  // 1. Gewicht + cyclusfase achtergrond
+  const wCanvas = document.getElementById("weightCycleChartCanvas");
+  const wEmpty = document.getElementById("weightChartEmptyMsg");
+  const weightEntries = sortedMeas.filter(m => m.weight != null && m.weight !== "" && Number(m.weight) > 0);
+  if (wCanvas && wEmpty) {
+    if (weightEntries.length < 2) {
+      destroyChartInstance("weight");
+      wCanvas.classList.add("hidden");
+      wEmpty.textContent = t.noChartData;
+      wEmpty.classList.remove("hidden");
+    } else {
+      wEmpty.classList.add("hidden");
+      wCanvas.classList.remove("hidden");
+      const labels = weightEntries.map(m => m.date);
+      const values = weightEntries.map(m => Number(m.weight));
+      const phases = typeof getCyclePhaseKeyForDate === "function"
+        ? weightEntries.map(m => getCyclePhaseKeyForDate(m.date))
+        : [];
+
+      destroyChartInstance("weight");
+      chartInstances.weight = new Chart(wCanvas, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "kg",
+            data: values,
+            borderColor: "#0d9488",
+            backgroundColor: "#0d9488",
+            borderWidth: 2.5,
+            pointRadius: 3.5,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            cyclePhaseBackground: { phases }
+          },
+          scales: {
+            y: { ticks: { callback: v => `${v} kg` } }
+          }
+        },
+        plugins: [cyclePhaseBackgroundPlugin]
+      });
+    }
+  }
+
+  // 2. Omtrekmaten (cm)
+  const cmCanvas = document.getElementById("cmProgressChartCanvas");
+  const cmEmpty = document.getElementById("cmChartEmptyMsg");
+  const metricKey = document.getElementById("cmMetricSelect")?.value || "waist";
+  const cmEntries = sortedMeas.filter(m => m[metricKey] != null && m[metricKey] !== "" && Number(m[metricKey]) > 0);
+  if (cmCanvas && cmEmpty) {
+    if (cmEntries.length < 2) {
+      destroyChartInstance("cm");
+      cmCanvas.classList.add("hidden");
+      cmEmpty.textContent = t.noChartData;
+      cmEmpty.classList.remove("hidden");
+    } else {
+      cmEmpty.classList.add("hidden");
+      cmCanvas.classList.remove("hidden");
+      destroyChartInstance("cm");
+      chartInstances.cm = new Chart(cmCanvas, {
+        type: "line",
+        data: {
+          labels: cmEntries.map(m => m.date),
+          datasets: [{
+            label: "cm",
+            data: cmEntries.map(m => Number(m[metricKey])),
+            borderColor: "#0284c7",
+            backgroundColor: "#0284c7",
+            borderWidth: 2.5,
+            pointRadius: 3.5,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { ticks: { callback: v => `${v} cm` } }
+          }
+        }
+      });
+    }
+  }
+
+  // 3. PR Progressie
+  const prCanvas = document.getElementById("prProgressChartCanvas");
+  const prEmpty = document.getElementById("prChartEmptyMsg");
+  const prSelect = document.getElementById("prExerciseSelect");
+  const prMap = collectPrSeriesByExercise();
+  const exerciseNames = Array.from(prMap.keys());
+
+  if (prSelect) {
+    const prevVal = prSelect.value;
+    prSelect.innerHTML = exerciseNames.length
+      ? exerciseNames.map(name => `<option value="${name}">${name}</option>`).join("")
+      : `<option value="">-</option>`;
+    if (prevVal && exerciseNames.includes(prevVal)) {
+      prSelect.value = prevVal;
+    }
+  }
+
+  const chosenEx = prSelect?.value || exerciseNames[0] || "";
+  const prPts = chosenEx ? (prMap.get(chosenEx) || []) : [];
+
+  if (prCanvas && prEmpty) {
+    if (prPts.length < 2) {
+      destroyChartInstance("pr");
+      prCanvas.classList.add("hidden");
+      prEmpty.textContent = t.noChartData;
+      prEmpty.classList.remove("hidden");
+    } else {
+      prEmpty.classList.add("hidden");
+      prCanvas.classList.remove("hidden");
+      destroyChartInstance("pr");
+      chartInstances.pr = new Chart(prCanvas, {
+        type: "line",
+        data: {
+          labels: prPts.map(p => p.date || "#"),
+          datasets: [{
+            label: chosenEx,
+            data: prPts.map(p => p.value),
+            borderColor: "#d97706",
+            backgroundColor: "#d97706",
+            borderWidth: 2.5,
+            pointRadius: 4,
+            tension: 0.2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { ticks: { callback: v => `${v} kg` } }
+          }
+        }
+      });
+    }
+  }
+}
 
 // Start app
 initApp();
