@@ -4914,11 +4914,32 @@ function renderProgressCharts() {
     }
   }
 
-  // 2. Omtrekmaten (cm)
+ // 2. Omtrekmaten (cm)
   const cmCanvas = document.getElementById("cmProgressChartCanvas");
   const cmEmpty = document.getElementById("cmChartEmptyMsg");
   const metricKey = document.getElementById("cmMetricSelect")?.value || "waist";
-  const cmEntries = sortedMeas.filter(m => m[metricKey] != null && m[metricKey] !== "" && Number(m[metricKey]) > 0);
+
+  const metricAliases = {
+    waist: ["waist", "taille"],
+    hips: ["hips", "heupen"],
+    chest: ["chest", "borst"],
+    thigh: ["thigh", "bovenbeen", "leg"],
+    arm: ["arm", "bovenarm"],
+    neck: ["neck", "nek"]
+  };
+
+  const getCmVal = (m, key) => {
+    const keys = metricAliases[key] || [key];
+    for (const k of keys) {
+      const n = Number(m?.[k]);
+      if (m?.[k] != null && m?.[k] !== "" && Number.isFinite(n) && n > 0) {
+        return n;
+      }
+    }
+    return null;
+  };
+
+  const cmEntries = sortedMeas.filter(m => getCmVal(m, metricKey) !== null);
   if (cmCanvas && cmEmpty) {
     if (cmEntries.length < 2) {
       destroyChartInstance("cm");
@@ -4935,7 +4956,7 @@ function renderProgressCharts() {
           labels: cmEntries.map(m => m.date),
           datasets: [{
             label: "cm",
-            data: cmEntries.map(m => Number(m[metricKey])),
+            data: cmEntries.map(m => getCmVal(m, metricKey)),
             borderColor: "#0284c7",
             backgroundColor: "#0284c7",
             borderWidth: 2.5,
