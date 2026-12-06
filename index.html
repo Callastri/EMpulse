@@ -12,6 +12,7 @@
   <link rel="manifest" href="./manifest.json" />
 <meta name="theme-color" content="#0d9488" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body class="min-h-screen pb-24">
 
@@ -368,7 +369,7 @@
       </section>
     </div>
 
-    <!-- TAB 5: BODY -->
+ <!-- TAB 5: BODY -->
     <div id="tabBody" class="hidden space-y-4">
       <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -382,7 +383,7 @@
         <div id="cycleHistoryList" class="space-y-1.5"></div>
       </section>
 
-     <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
+      <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 id="lblBodyMeasureTitle" class="text-base font-extrabold text-slate-900"></h2>
@@ -397,7 +398,63 @@
         <div id="latestBodyMetricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
         <div id="bodyMeasurementsList" class="space-y-2"></div>
       </section>
-      
+
+      <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="lblChartsSectionTitle" class="text-base font-extrabold text-slate-900"></h2>
+          <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl">
+            <button type="button" onclick="setActiveChartTab('weight')" id="btnChartTabWeight" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-white text-teal-700 shadow-2xs"></button>
+            <button type="button" onclick="setActiveChartTab('cm')" id="btnChartTabCm" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600"></button>
+            <button type="button" onclick="setActiveChartTab('pr')" id="btnChartTabPr" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-slate-600"></button>
+          </div>
+        </div>
+
+        <!-- 1. Gewicht + Cyclusachtergrond -->
+        <div id="chartPanelWeight" class="space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-xs bg-rose-500/20 border border-rose-400/50"></span><span id="lblLegendMenstrual"></span></span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-xs bg-sky-500/20 border border-sky-400/50"></span><span id="lblLegendFollicular"></span></span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-xs bg-amber-500/20 border border-amber-400/50"></span><span id="lblLegendOvulation"></span></span>
+            <span class="inline-flex items-center gap-1"><span class="w-3 h-3 rounded-xs bg-indigo-500/20 border border-indigo-400/50"></span><span id="lblLegendLuteal"></span></span>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="weightCycleChartCanvas"></canvas>
+          </div>
+          <p id="weightChartEmptyMsg" class="hidden text-xs text-slate-400 italic text-center py-4"></p>
+        </div>
+
+        <!-- 2. Lichaamsmaten (cm) -->
+        <div id="chartPanelCm" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label id="lblSelectCmMetric" for="cmMetricSelect" class="text-xs font-bold text-slate-700"></label>
+            <select id="cmMetricSelect" onchange="renderProgressCharts()" class="text-xs font-extrabold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-1.5">
+              <option value="waist">Taille (cm)</option>
+              <option value="hips">Heupen (cm)</option>
+              <option value="chest">Borst (cm)</option>
+              <option value="thigh">Bovenbeen (cm)</option>
+              <option value="arm">Bovenarm (cm)</option>
+              <option value="neck">Nek (cm)</option>
+            </select>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="cmProgressChartCanvas"></canvas>
+          </div>
+          <p id="cmChartEmptyMsg" class="hidden text-xs text-slate-400 italic text-center py-4"></p>
+        </div>
+
+        <!-- 3. PR Progressie -->
+        <div id="chartPanelPr" class="hidden space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label id="lblSelectPrExercise" for="prExerciseSelect" class="text-xs font-bold text-slate-700"></label>
+            <select id="prExerciseSelect" onchange="renderProgressCharts()" class="text-xs font-extrabold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl px-3 py-1.5"></select>
+          </div>
+          <div class="relative h-60 w-full">
+            <canvas id="prProgressChartCanvas"></canvas>
+          </div>
+          <p id="prChartEmptyMsg" class="hidden text-xs text-slate-400 italic text-center py-4"></p>
+        </div>
+      </section>
+
       <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
         <div class="flex items-center justify-between">
           <div>
@@ -427,7 +484,6 @@
         <div id="photosGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       </section>
     </div>
-
     <!-- TAB 6: GOALS -->
     <div id="tabProgress" class="hidden space-y-4">
       <section class="bg-white rounded-3xl p-5 card-shadow border border-slate-100 space-y-4">
