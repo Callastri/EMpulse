@@ -457,6 +457,11 @@ export const EXCEL_PRODUCTS_286 = [
   ["Delhaize Griekse yoghurt Vanille (150g)", "Yoghurt", 126.0, 2.5, 13.0, 7.3, 0.0, 0.1],
   ["Delhaize Griekse yoghurt Stracciatella (150g)", "Yoghurt", 148.0, 2.5, 15.0, 8.6, 0.0, 0.08],
   ["Boni Granola met noten (30g)", "Granola", 434.0, 11.0, 63.0, 14.0, 7.4, 0.18]
+  ["Kiwi geel (75g)", "Fruit", 67.0, 1.1, 12.4, 0.3, 1.3, 0.01],
+  ["Bonne Maman Ananas & Passievrucht confituur (335g)", "Suiker", 165.0, 0.4, 40.0, 0.1, 1.3, 0.0],
+  ["Kaashamburger (120g)", "Vlees", 250.0, 16.0, 4.0, 19.0, 0.1, 1.8],
+  ["Delhaize Halfvolle room 20% (250ml)", "Melkproduct", 207.0, 2.6, 4.0, 20.0, 0.0, 0.1],
+  ["Avocado vers (150g)", "Groenten", 160.0, 2.0, 8.5, 14.7, 6.7, 0.02]
 ];
 
 export const ALL_DEFAULT_PRODUCTS = EXCEL_PRODUCTS_286.map((item, idx) => ({
