@@ -1367,6 +1367,10 @@ function renderDiaryTab() {
 
   document.getElementById("waterDisplay").textContent = `💧 ${day.waterMl || 0} / ${userData.waterGoal} ml`;
 
+  if (typeof renderCycleContextHints === "function") {
+    renderCycleContextHints(selectedDate);
+  }
+
   const container = document.getElementById("mealSlotsContainer");
   if (!container) return;
   container.innerHTML = userData.mealSlots.map((slotName, idx) => {
@@ -3896,27 +3900,57 @@ window.deleteCycleLog = async function (id) {
   renderDashboardTab();
 };
 
-window.openBodyMeasurementModal = function () {
+window.openBodyMeasurementModal = function (mode = "both") {
   document.getElementById("measDateInput").value = selectedDate;
   ["measWeightInput", "measWaistInput", "measHipsInput", "measChestInput", "measThighInput", "measArmInput", "measNeckInput"].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "";
   });
+
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : I18N.nl;
+  const bW = document.getElementById("btnModeWeight");
+  const bC = document.getElementById("btnModeCm");
+  const bB = document.getElementById("btnModeBoth");
+  if (bW && t.measModeWeight) bW.textContent = t.measModeWeight;
+  if (bC && t.measModeCm) bC.textContent = t.measModeCm;
+  if (bB && t.measModeBoth) bB.textContent = t.measModeBoth;
+
   document.getElementById("bodyMeasurementModal")?.classList.remove("hidden");
+  if (typeof applyBodyModalMode === "function") {
+    applyBodyModalMode(mode);
+  }
 };
 
 window.saveBodyMeasurement = async function () {
   const date = document.getElementById("measDateInput")?.value || selectedDate;
+  const mode = document.getElementById("measInputMode")?.value || "both";
+  const allowWeight = mode === "weight" || mode === "both";
+  const allowCm = mode === "cm" || mode === "both";
+
   const entry = {
     id: Date.now().toString(),
     date,
-    weight: document.getElementById("measWeightInput")?.value ? Number(document.getElementById("measWeightInput").value) : null,
-    waist: document.getElementById("measWaistInput")?.value ? Number(document.getElementById("measWaistInput").value) : null,
-    hips: document.getElementById("measHipsInput")?.value ? Number(document.getElementById("measHipsInput").value) : null,
-    chest: document.getElementById("measChestInput")?.value ? Number(document.getElementById("measChestInput").value) : null,
-    thigh: document.getElementById("measThighInput")?.value ? Number(document.getElementById("measThighInput").value) : null,
-    arm: document.getElementById("measArmInput")?.value ? Number(document.getElementById("measArmInput").value) : null,
-    neck: document.getElementById("measNeckInput")?.value ? Number(document.getElementById("measNeckInput").value) : null
+    weight: allowWeight && document.getElementById("measWeightInput")?.value
+      ? Number(document.getElementById("measWeightInput").value)
+      : null,
+    waist: allowCm && document.getElementById("measWaistInput")?.value
+      ? Number(document.getElementById("measWaistInput").value)
+      : null,
+    hips: allowCm && document.getElementById("measHipsInput")?.value
+      ? Number(document.getElementById("measHipsInput").value)
+      : null,
+    chest: allowCm && document.getElementById("measChestInput")?.value
+      ? Number(document.getElementById("measChestInput").value)
+      : null,
+    thigh: allowCm && document.getElementById("measThighInput")?.value
+      ? Number(document.getElementById("measThighInput").value)
+      : null,
+    arm: allowCm && document.getElementById("measArmInput")?.value
+      ? Number(document.getElementById("measArmInput").value)
+      : null,
+    neck: allowCm && document.getElementById("measNeckInput")?.value
+      ? Number(document.getElementById("measNeckInput").value)
+      : null
   };
 
   if (!entry.weight && !entry.waist && !entry.hips && !entry.chest && !entry.thigh && !entry.arm && !entry.neck) return;
@@ -3985,16 +4019,24 @@ function renderBodyTab() {
       .replace("{1}", formatScheduleHuman(sched.measureFreq, sched.measureDay));
   }
 
+  if (typeof renderCycleContextHints === "function") {
+    renderCycleContextHints(selectedDate);
+  }
+
   const sortedMeas = [...userData.bodyMeasurements].sort((a, b) => b.date.localeCompare(a.date));
-  const latest = sortedMeas[0] || {};
+  const latestWeightEntry = sortedMeas.find(m => m.weight != null && m.weight !== "") || {};
+  const latestCmEntry = sortedMeas.find(m =>
+    [m.waist, m.hips, m.chest, m.thigh, m.arm, m.neck].some(v => v != null && v !== "")
+  ) || {};
+
   const metricsCards = [
-    { label: t.latestWeight, val: latest.weight ? `${latest.weight} kg` : "-" },
-    { label: t.latestWaist, val: latest.waist ? `${latest.waist} cm` : "-" },
-    { label: t.latestHips, val: latest.hips ? `${latest.hips} cm` : "-" },
-    { label: t.latestChest, val: latest.chest ? `${latest.chest} cm` : "-" },
-    { label: t.latestThigh, val: latest.thigh ? `${latest.thigh} cm` : "-" },
-    { label: t.latestArm, val: latest.arm ? `${latest.arm} cm` : "-" },
-    { label: t.latestNeck, val: latest.neck ? `${latest.neck} cm` : "-" }
+    { label: t.latestWeight, val: latestWeightEntry.weight ? `${latestWeightEntry.weight} kg` : "-" },
+    { label: t.latestWaist, val: latestCmEntry.waist ? `${latestCmEntry.waist} cm` : "-" },
+    { label: t.latestHips, val: latestCmEntry.hips ? `${latestCmEntry.hips} cm` : "-" },
+    { label: t.latestChest, val: latestCmEntry.chest ? `${latestCmEntry.chest} cm` : "-" },
+    { label: t.latestThigh, val: latestCmEntry.thigh ? `${latestCmEntry.thigh} cm` : "-" },
+    { label: t.latestArm, val: latestCmEntry.arm ? `${latestCmEntry.arm} cm` : "-" },
+    { label: t.latestNeck, val: latestCmEntry.neck ? `${latestCmEntry.neck} cm` : "-" }
   ];
   const latestGrid = document.getElementById("latestBodyMetricsGrid");
   if (latestGrid) {
@@ -4441,6 +4483,79 @@ function compressImageToDataUrl(file, maxDim = 720, quality = 0.78) {
     img.src = url;
   });
 }
+
+function getCyclePhaseKeyForDate(dateStr) {
+  if (typeof computeCyclePhaseForDate === "function") {
+    const info = computeCyclePhaseForDate(dateStr);
+    if (!info) return null;
+    const raw = String(info.phaseKey || info.phase || info.name || "").toLowerCase();
+    if (raw.includes("menstru")) return "menstrual";
+    if (raw.includes("follic")) return "follicular";
+    if (raw.includes("ovul")) return "ovulation";
+    if (raw.includes("lute")) return "luteal";
+  }
+  return null;
+}
+
+function setBodyMeasureMode(mode = "both") {
+  const modeInput = document.getElementById("measInputMode");
+  if (modeInput) modeInput.value = mode;
+
+  const weightRow = document.getElementById("measWeightRow");
+  const cmGrid = document.getElementById("measCmGrid");
+  if (weightRow) weightRow.classList.toggle("hidden", mode === "cm");
+  if (cmGrid) cmGrid.classList.toggle("hidden", mode === "weight");
+
+  const activeCls = "py-1.5 rounded-xl text-[11px] font-extrabold bg-white text-teal-700 shadow-2xs";
+  const inactiveCls = "py-1.5 rounded-xl text-[11px] font-bold text-slate-600";
+
+  const bW = document.getElementById("btnModeWeight");
+  const bC = document.getElementById("btnModeCm");
+  const bB = document.getElementById("btnModeBoth");
+  if (bW) bW.className = mode === "weight" ? activeCls : inactiveCls;
+  if (bC) bC.className = mode === "cm" ? activeCls : inactiveCls;
+  if (bB) bB.className = mode === "both" ? activeCls : inactiveCls;
+}
+
+// Roep deze aan bij het openen van bodyMeasurementModal:
+// openBodyMeasurementModal(mode = "both")
+function applyBodyModalMode(mode = "both") {
+  setBodyMeasureMode(mode);
+  if (mode === "weight") {
+    const wEl = document.getElementById("measWeightInput");
+    if (wEl) setTimeout(() => wEl.focus(), 50);
+  } else if (mode === "cm") {
+    const waistEl = document.getElementById("measWaistInput");
+    if (waistEl) setTimeout(() => waistEl.focus(), 50);
+  }
+}
+
+function renderCycleContextHints(refDateStr) {
+  const phase = getCyclePhaseKeyForDate(refDateStr);
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : I18N.nl;
+
+  // 1. Dagboek cyclus-hint
+  const diaryBanner = document.getElementById("diaryCycleContextBanner");
+  if (diaryBanner) {
+    let msg = "";
+    if (phase === "luteal") msg = t.diaryCycleHintLuteal;
+    else if (phase === "menstrual") msg = t.diaryCycleHintMenstrual;
+    else if (phase === "follicular") msg = t.diaryCycleHintFollicular;
+    else if (phase === "ovulation") msg = t.diaryCycleHintOvulation;
+
+    diaryBanner.textContent = msg;
+    diaryBanner.classList.toggle("hidden", !msg);
+  }
+
+  // 2. Body tab gewichts- & vochtcontext bij luteale fase
+  const bodyCtx = document.getElementById("bodyCycleWeightContext");
+  if (bodyCtx) {
+    const showLutealWeightNote = phase === "luteal";
+    bodyCtx.textContent = showLutealWeightNote ? t.lutealWeightContext : "";
+    bodyCtx.classList.toggle("hidden", !showLutealWeightNote);
+  }
+}
+window.setBodyMeasureMode = setBodyMeasureMode;
 
 // Start app
 initApp();
