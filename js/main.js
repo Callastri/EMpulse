@@ -4862,6 +4862,28 @@ function renderProgressCharts() {
   setTxt("lblSelectCmMetric", t.selectCmMetric);
   setTxt("lblSelectPrExercise", t.selectPrExercise);
 
+  // Dropdown-opties voor omtrekmaten vertalen met behoud van huidige selectie
+  const cmSelectEl = document.getElementById("cmMetricSelect");
+  let metricKey = "waist";
+  if (cmSelectEl) {
+    const prevMetric = cmSelectEl.value || "waist";
+    const cmOptions = [
+      { value: "waist", label: t.cmOptWaist || "Taille (cm)" },
+      { value: "hips", label: t.cmOptHips || "Heupen (cm)" },
+      { value: "chest", label: t.cmOptChest || "Borst (cm)" },
+      { value: "thigh", label: t.cmOptThigh || "Bovenbeen (cm)" },
+      { value: "arm", label: t.cmOptArm || "Bovenarm (cm)" },
+      { value: "neck", label: t.cmOptNeck || "Nek (cm)" }
+    ];
+    cmSelectEl.innerHTML = cmOptions
+      .map(opt => `<option value="${opt.value}">${opt.label}</option>`)
+      .join("");
+    const hasPrev = cmOptions.some(opt => opt.value === prevMetric);
+    cmSelectEl.value = hasPrev ? prevMetric : "waist";
+    metricKey = cmSelectEl.value;
+    cmSelectEl.onchange = () => renderProgressCharts();
+  }
+
   const sortedMeas = [...(userData?.bodyMeasurements || [])].sort((a, b) => a.date.localeCompare(b.date));
 
   // 1. Gewicht + cyclusfase achtergrond
@@ -4914,10 +4936,9 @@ function renderProgressCharts() {
     }
   }
 
- // 2. Omtrekmaten (cm)
+  // 2. Omtrekmaten (cm)
   const cmCanvas = document.getElementById("cmProgressChartCanvas");
   const cmEmpty = document.getElementById("cmChartEmptyMsg");
-  const metricKey = document.getElementById("cmMetricSelect")?.value || "waist";
 
   const metricAliases = {
     waist: ["waist", "taille"],
@@ -4991,6 +5012,7 @@ function renderProgressCharts() {
     if (prevVal && exerciseNames.includes(prevVal)) {
       prSelect.value = prevVal;
     }
+    prSelect.onchange = () => renderProgressCharts();
   }
 
   const chosenEx = prSelect?.value || exerciseNames[0] || "";
@@ -5032,6 +5054,8 @@ function renderProgressCharts() {
     }
   }
 }
+
+window.renderProgressCharts = renderProgressCharts;
 
 // Start app
 initApp();
