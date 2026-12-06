@@ -442,6 +442,12 @@ export const I18N = {
     noChartData: "Nog onvoldoende data beschikbaar voor deze grafiek.",
     selectCmMetric: "Kies omtrekmaat:",
     selectPrExercise: "Kies oefening / PR:",
+    cmOptWaist: "Taille (cm)",
+    cmOptHips: "Heupen (cm)",
+    cmOptChest: "Borst (cm)",
+    cmOptThigh: "Bovenbeen (cm)",
+    cmOptArm: "Bovenarm (cm)",
+    cmOptNeck: "Nek (cm)",
   },
   en: {
     authSubtitle: "Sign in with your personal Google Account to sync your dashboard, meals, meal preps, cycle, body measurements, and fitness goals securely in the cloud.",
@@ -886,6 +892,12 @@ export const I18N = {
     noChartData: "Not enough data available for this chart yet.",
     selectCmMetric: "Select measurement:",
     selectPrExercise: "Select exercise / PR:",
+    cmOptWaist: "Waist (cm)",
+    cmOptHips: "Hips (cm)",
+    cmOptChest: "Chest (cm)",
+    cmOptThigh: "Thigh (cm)",
+    cmOptArm: "Arm (cm)",
+    cmOptNeck: "Neck (cm)",
   }
 };
 
