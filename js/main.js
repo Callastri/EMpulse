@@ -1540,6 +1540,10 @@ window.openAddFoodModal = function (slotIdx) {
     ).join("");
   }
 
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : I18N.nl;
+  const btnFav = document.getElementById("btnSourceFavorites");
+  if (btnFav && t.sourceFavoritesTab) btnFav.textContent = t.sourceFavoritesTab;
+
   document.getElementById("selectedFoodBox")?.classList.add("hidden");
   const searchEl = document.getElementById("mealFoodSearch");
   if (searchEl) searchEl.value = "";
