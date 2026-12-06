@@ -4793,48 +4793,37 @@ function collectPrSeriesByExercise() {
     });
   };
 
-  if (Array.isArray(userData?.prs)) {
-    userData.prs.forEach(pr => {
-      addPoint(pr.exercise || pr.name, pr.date, pr.weight ?? pr.value ?? pr.kg);
-    });
-  }
+  (userData?.workouts || []).forEach(w => {
+    if (!w || !w.exercise) return;
+    const meta = typeof getExerciseMeta === "function" ? getExerciseMeta(w.exercise) : null;
+    if (w.isCardio || meta?.type === "Cardio") return;
 
-  if (Array.isArray(userData?.workouts)) {
-    userData.workouts.forEach(w => {
-      const wDate = w.date || "";
-      if (Array.isArray(w.exercises)) {
-        w.exercises.forEach(ex => {
-          const maxKg = Array.isArray(ex.sets)
-            ? Math.max(0, ...ex.sets.map(s => Number(s.weight ?? s.kg ?? 0)))
-            : Number(ex.weight ?? ex.kg ?? ex.pr ?? 0);
-          addPoint(ex.name || ex.exercise, wDate, maxKg);
-        });
-      }
-    });
-  }
+    let sessionMaxWeight = 0;
+    if (Array.isArray(w.setsDetail) && w.setsDetail.length > 0) {
+      sessionMaxWeight = w.setsDetail.reduce(
+        (maxKg, s) => Math.max(maxKg, Number(s?.weight || 0)),
+        0
+      );
+    }
+    if (!sessionMaxWeight) {
+      sessionMaxWeight = Number(w.weight || 0);
+    }
 
-  if (userData?.days && typeof userData.days === "object") {
-    Object.entries(userData.days).forEach(([dateKey, dayObj]) => {
-      if (Array.isArray(dayObj?.workouts)) {
-        dayObj.workouts.forEach(w => {
-          if (Array.isArray(w.exercises)) {
-            w.exercises.forEach(ex => {
-              const maxKg = Array.isArray(ex.sets)
-                ? Math.max(0, ...ex.sets.map(s => Number(s.weight ?? s.kg ?? 0)))
-                : Number(ex.weight ?? ex.kg ?? 0);
-              addPoint(ex.name || ex.exercise, w.date || dateKey, maxKg);
-            });
-          }
-        });
-      }
-    });
-  }
+    addPoint(w.exercise, w.date || "", sessionMaxWeight);
+  });
 
-  for (const [name, pts] of byExercise.entries()) {
+  const sortedMap = new Map();
+  const sortedNames = Array.from(byExercise.keys()).sort((a, b) =>
+    a.localeCompare(b, currentLang === "nl" ? "nl" : "en", { sensitivity: "base" })
+  );
+
+  for (const name of sortedNames) {
+    const pts = byExercise.get(name) || [];
     pts.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    sortedMap.set(name, pts);
   }
 
-  return byExercise;
+  return sortedMap;
 }
 
 function renderProgressCharts() {
