@@ -1559,10 +1559,17 @@ window.setAddFoodSource = function (mode) {
 
   const prodBtn = document.getElementById("btnSourceProducts");
   const prepBtn = document.getElementById("btnSourceMealPreps");
+  const favBtn = document.getElementById("btnSourceFavorites");
+
   if (prodBtn) prodBtn.className = mode === "products"
     ? "py-2 rounded-xl text-xs font-extrabold bg-white text-teal-700 shadow-2xs"
     : "py-2 rounded-xl text-xs font-bold text-slate-600";
+
   if (prepBtn) prepBtn.className = mode === "mealpreps"
+    ? "py-2 rounded-xl text-xs font-extrabold bg-white text-amber-700 shadow-2xs"
+    : "py-2 rounded-xl text-xs font-bold text-slate-600";
+
+  if (favBtn) favBtn.className = mode === "favorites"
     ? "py-2 rounded-xl text-xs font-extrabold bg-white text-amber-700 shadow-2xs"
     : "py-2 rounded-xl text-xs font-bold text-slate-600";
 
@@ -1574,6 +1581,13 @@ window.renderMealFoodPicker = function () {
   const t = I18N[currentLang];
   const listEl = document.getElementById("mealFoodPickerList");
   if (!listEl) return;
+
+  if (addFoodSourceMode === "favorites") {
+    if (typeof renderFavoritesPickerList === "function") {
+      renderFavoritesPickerList();
+    }
+    return;
+  }
 
   if (addFoodSourceMode === "mealpreps") {
     if (userData.mealPreps.length === 0) {
@@ -4568,6 +4582,130 @@ function renderCycleContextHints(refDateStr) {
   }
 }
 window.setBodyMeasureMode = setBodyMeasureMode;
+
+function ensureFavoritesArray() {
+  if (!Array.isArray(userData.favoriteMeals)) {
+    userData.favoriteMeals = [];
+  }
+}
+
+window.saveMealSlotAsFavorite = async function (slotIdx) {
+  ensureFavoritesArray();
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : I18N.nl;
+  const { day } = calculateDayTotals(selectedDate);
+  const items = day?.meals?.[String(slotIdx)] || [];
+  if (!items.length) return;
+
+  const slotName = userData.mealSlots?.[slotIdx] || "Maaltijd";
+  const suggestedName = items.length === 1
+    ? `${slotName}: ${items[0].name}`
+    : `${slotName} (${items.map(i => i.name).slice(0, 2).join(" + ")})`;
+
+  const chosenName = window.prompt(t.favoritePromptName, suggestedName);
+  if (chosenName === null) return;
+  const finalName = chosenName.trim() || suggestedName;
+
+  const favEntry = {
+    id: Date.now().toString(),
+    name: finalName,
+    slotIndex: Number(slotIdx),
+    items: items.map(item => ({
+      productId: item.productId || null,
+      mealPrepId: item.mealPrepId || null,
+      isMealPrep: Boolean(item.isMealPrep),
+      name: item.name,
+      grams: item.grams != null ? Number(item.grams) : null,
+      portions: item.portions != null ? Number(item.portions) : null,
+      kcal: Number(item.kcal || 0),
+      protein: Number(item.protein || 0),
+      carbs: Number(item.carbs || 0),
+      fat: Number(item.fat || 0),
+      fiber: Number(item.fiber || 0),
+      salt: Number(item.salt || 0)
+    }))
+  };
+
+  userData.favoriteMeals.unshift(favEntry);
+  await saveUserData(true);
+  if (typeof showToast === "function") showToast(t.favoriteSavedToast, "success");
+};
+
+window.deleteFavoriteMeal = async function (favId) {
+  ensureFavoritesArray();
+  userData.favoriteMeals = userData.favoriteMeals.filter(f => f.id !== favId);
+  await saveUserData(true);
+  if (typeof renderMealFoodPicker === "function") renderMealFoodPicker();
+};
+
+window.addFavoriteMealToDiary = async function (favId) {
+  ensureFavoritesArray();
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : I18N.nl;
+  const fav = userData.favoriteMeals.find(f => f.id === favId);
+  if (!fav || !Array.isArray(fav.items) || !fav.items.length) return;
+
+  const slotSelect = document.getElementById("addFoodMealSlotSelect");
+  const targetSlotIdx = slotSelect ? Number(slotSelect.value) : Number(activeMealSlotIndex || 0);
+  const statusEl = document.getElementById("mealConsumptionStatus");
+  const statusVal = statusEl ? statusEl.value : "consumed";
+
+  if (typeof ensureDayEntry === "function") ensureDayEntry(selectedDate);
+  const day = userData.days[selectedDate];
+  const slotKey = String(targetSlotIdx);
+  if (!Array.isArray(day.meals[slotKey])) day.meals[slotKey] = [];
+
+  fav.items.forEach(srcItem => {
+    day.meals[slotKey].push({
+      ...srcItem,
+      status: statusVal,
+      deductedFromStock: false,
+      deductedLocation: null
+    });
+  });
+
+  await saveUserData(true);
+  closeModal("addFoodModal");
+  if (typeof renderDiaryTab === "function") renderDiaryTab();
+  if (typeof renderDashboardTab === "function") renderDashboardTab();
+  if (typeof showToast === "function") showToast(t.favoriteAddedToast, "success");
+};
+
+function renderFavoritesPickerList() {
+  ensureFavoritesArray();
+  const listEl = document.getElementById("mealFoodPickerList");
+  if (!listEl) return;
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : I18N.nl;
+
+  if (!userData.favoriteMeals.length) {
+    listEl.innerHTML = `<p class="text-xs text-slate-400 italic text-center py-6">${t.emptyFavorites}</p>`;
+    return;
+  }
+
+  listEl.innerHTML = userData.favoriteMeals.map(fav => {
+    const items = fav.items || [];
+    const totKcal = Math.round(items.reduce((s, x) => s + Number(x.kcal || 0), 0));
+    const totProt = items.reduce((s, x) => s + Number(x.protein || 0), 0).toFixed(1);
+    const detailNames = items.map(i => `${i.name} (${i.isMealPrep ? `${i.portions || 1} ${t.portionsUnit}` : `${i.grams}g`})`).join(" • ");
+
+    return `
+      <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="font-extrabold text-xs text-slate-900 truncate">⭐ ${fav.name}</div>
+          <div class="text-[11px] font-bold text-teal-700 mt-0.5">
+            ${t.favoriteItemsSummary.replace("{0}", items.length).replace("{1}", totKcal).replace("{2}", totProt)}
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1 leading-snug">${detailNames}</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="addFavoriteMealToDiary('${fav.id}')" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow">
+            ${t.addFavoriteNowBtn}
+          </button>
+          <button type="button" onclick="deleteFavoriteMeal('${fav.id}')" class="p-1.5 rounded-xl text-rose-500 hover:bg-rose-50 text-xs font-bold">✕</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
 
 // Start app
 initApp();
