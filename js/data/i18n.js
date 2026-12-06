@@ -270,7 +270,17 @@ export const I18N = {
       longest_duration: "Langste duur (min)",
       most_steps: "Meeste stappen",
       highest_level: "Hoogste niveau",
-      highest_intensity_duration: "Langste duur op hoge intensiteit"
+      highest_intensity_duration: "Langste duur op hoge intensiteit",
+       addWeightBtn: "+ Gewicht",
+    addCmBtn: "+ Centimeters",
+    measModeWeight: "⚖️ Alleen gewicht",
+    measModeCm: "📏 Alleen centimeters (cm)",
+    measModeBoth: "⚖️📏 Gewicht & cm",
+    lutealWeightContext: "💧 Luteale fase: een tijdelijke gewichtsschommeling (vaak +0,5 tot +1,5 kg door vocht) is fysiologisch normaal.",
+    diaryCycleHintLuteal: "🌙 Luteale fase: verhoogd progesteron kan zorgen voor meer trek en extra vocht — focus op eiwitten, vezels en rust zonder te streng te zijn voor jezelf.",
+    diaryCycleHintMenstrual: "🌸 Menstruatiefase: luister naar je energieniveau; lichte schommelingen op de weegschaal zijn normaal.",
+    diaryCycleHintFollicular: "🌱 Folliculaire fase: vaak stabieler vocht en meer energie/kracht.",
+    diaryCycleHintOvulation: "✨ Rond ovulatie: vaak piekenergie, al kan lichte vochtretentie rond de eisprong voorkomen.",
     },
     regMethodLabels: {
       strength_sets: "Kracht — herhaalbare sets (reps & gewicht)",
@@ -827,7 +837,17 @@ export const I18N = {
     stockFridgeFreezerPantryTitle: "Stock Management (Fridge, Freezer & Pantry)",
     stockItemAvailableGrams: "{0} g available",
     stockItemAvailablePortions: "{0} portions available",
-    toastStockUpdated: "Stock updated!"
+    toastStockUpdated: "Stock updated!",
+    addWeightBtn: "+ Weight",
+    addCmBtn: "+ Centimeters",
+    measModeWeight: "⚖️ Weight only",
+    measModeCm: "📏 Centimeters only (cm)",
+    measModeBoth: "⚖️📏 Weight & cm",
+    lutealWeightContext: "💧 Luteal phase: a temporary weight fluctuation (often +0.5 to +1.5 kg from fluid retention) is physiologically normal.",
+    diaryCycleHintLuteal: "🌙 Luteal phase: higher progesterone can increase appetite and fluid retention — prioritize protein, fiber, and steady habits without guilt.",
+    diaryCycleHintMenstrual: "🌸 Menstrual phase: listen to your energy levels; temporary scale shifts are normal.",
+    diaryCycleHintFollicular: "🌱 Follicular phase: often steadier fluid balance and higher energy/strength.",
+    diaryCycleHintOvulation: "✨ Around ovulation: often peak energy, though mild fluid shifts can still occur."
   }
 };
 
