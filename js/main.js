@@ -835,16 +835,16 @@ function hasSportLoggedOnDate(dateStr) {
   return hasWorkout || daySteps >= stepTarget;
 }
 
-function computeSportAndFoodStreak(refDateStr) {
+function computeNutritionStreak(refDateStr) {
   let streak = 0;
   const d = new Date(refDateStr + "T12:00:00");
-  const todayComplete = hasFoodLoggedOnDate(refDateStr) && hasSportLoggedOnDate(refDateStr);
+  const todayComplete = hasFoodLoggedOnDate(refDateStr);
   if (todayComplete) streak = 1;
   let cursor = new Date(d);
   cursor.setDate(cursor.getDate() - 1);
   while (true) {
     const ds = cursor.toISOString().slice(0, 10);
-    if (hasFoodLoggedOnDate(ds) && hasSportLoggedOnDate(ds)) {
+    if (hasFoodLoggedOnDate(ds)) {
       streak++;
       cursor.setDate(cursor.getDate() - 1);
     } else {
@@ -1040,7 +1040,7 @@ function renderDashboardTab() {
     },
 
     streak: () => {
-      const { streak, todayComplete } = computeSportAndFoodStreak(selectedDate);
+      const { streak, todayComplete } = computeNutritionStreak(selectedDate);
       return `
         <section class="bg-gradient-to-br from-amber-50 via-orange-50 to-rose-50 rounded-3xl p-3.5 card-shadow border border-amber-200/80 flex flex-col justify-between gap-2 h-full">
           <div class="text-[11px] font-extrabold text-amber-950 uppercase tracking-wide leading-tight">🔥 ${t.widgetStreakTitle}</div>
