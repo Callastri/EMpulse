@@ -1413,16 +1413,23 @@ function renderDiaryTab() {
           `;
         }).join("");
 
-    return `
+   return `
       <div class="bg-white rounded-3xl p-4 card-shadow border border-slate-100">
         <div class="flex items-center justify-between mb-2">
           <div>
             <h3 class="font-extrabold text-slate-900 text-sm">${slotName}</h3>
             <p class="text-[11px] text-slate-500 font-semibold">${Math.round(slotKcal)} kcal • ${Math.round(slotProt)}g ${t.protein}</p>
           </div>
-          <button onclick="openAddFoodModal(${idx})" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-extrabold transition">
-            ${t.addFoodBtn}
-          </button>
+          <div class="flex items-center gap-1.5">
+            ${items.length > 0 ? `
+              <button onclick="saveMealSlotAsFavorite(${idx})" class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold transition">
+                ${t.saveAsFavoriteBtn}
+              </button>
+            ` : ""}
+            <button onclick="openAddFoodModal(${idx})" class="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-extrabold transition">
+              ${t.addFoodBtn}
+            </button>
+          </div>
         </div>
         <div>${itemsHtml}</div>
       </div>
