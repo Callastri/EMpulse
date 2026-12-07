@@ -107,6 +107,39 @@ let userData = {
   dashboardWidgetOrder: [...DEFAULT_WIDGET_ORDER]
 };
 
+// 1. In je standaard userData-object:
+const DEFAULT_CHALLENGES = [
+  {
+    id: "ch_stairclimber_default",
+    title: "Stairclimber — Trappen-challenge",
+    exerciseName: "Stairclimber", // Exacte naam uit exercises.js
+    metricType: "steps",          // "steps" (trappen/treden) | "distance_km" (km) | "duration_min"
+    targetMinutes: 15,            // Optioneel: vaste tijd (bijv. 15 min)
+    targetIncline: null,          // Optioneel: helling in % of ° (bijv. voor incline walk)
+    status: "active",             // "active" | "archived"
+    createdAt: new Date().toISOString(),
+    archivedAt: null
+  }
+];
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function ensureChallengesInitialized() {
+  if (!Array.isArray(userData.challenges)) {
+    userData.challenges = [];
+  }
+  if (userData.challenges.length === 0 && Array.isArray(DEFAULT_CHALLENGES)) {
+    userData.challenges = JSON.parse(JSON.stringify(DEFAULT_CHALLENGES));
+  }
+}
+
 // ==================== 5. INITIALIZATION & STRICT GOOGLE AUTH ====================
 function detectInAppBrowser() {
   const ua = navigator.userAgent || navigator.vendor || window.opera || "";
@@ -409,6 +442,10 @@ function migrateUserData(raw) {
   if (!Array.isArray(merged.workouts)) merged.workouts = [];
   if (!Array.isArray(merged.workoutRoutines)) merged.workoutRoutines = [];
   if (!Array.isArray(merged.goals)) merged.goals = [];
+  if (!Array.isArray(merged.challenges)) merged.challenges = [];
+  if (merged.challenges.length === 0 && Array.isArray(DEFAULT_CHALLENGES)) {
+    merged.challenges = JSON.parse(JSON.stringify(DEFAULT_CHALLENGES));
+  }
   if (!Array.isArray(merged.photos)) merged.photos = [];
   if (!Array.isArray(merged.bodyMeasurements)) merged.bodyMeasurements = [];
   if (!merged.bodySchedule) merged.bodySchedule = { weighFreq: "weekly", weighDay: 1, measureFreq: "monthly", measureDay: 1 };
@@ -709,7 +746,7 @@ function applyStaticTranslations() {
     if (el && txt !== undefined) el.textContent = txt;
   });
 
-  const placeholders = {
+const placeholders = {
     productDbSearch: t.searchPlaceholder,
     mealFoodSearch: t.searchPlaceholder,
     exerciseDbSearchInput: t.exerciseSearchPlaceholder,
@@ -719,7 +756,7 @@ function applyStaticTranslations() {
     mealPrepSearchInput: t.mealPrepSearchPlaceholder,
     goalTitleInput: t.goalPlaceholder,
     newProfName: t.profileNamePlaceholder,
-    newExerciseNameInput: t.newExercisePlaceholder,
+    editExerciseNameInput: t.newExercisePlaceholder,
     routineNameInput: t.routineNamePlaceholder
   };
   Object.entries(placeholders).forEach(([id, ph]) => {
@@ -3152,6 +3189,10 @@ window.onWorkoutExerciseSelected = function () {
     }
   }
 
+  const currentChSel = document.getElementById("workoutChallengeSelect")?.value || "";
+  const currentChVal = document.getElementById("workoutChallengeValueInput")?.value || "";
+  renderWorkoutChallengeSelector(currentChSel, currentChVal);
+
   updateAutoEstimatedKcal();
 };
 
@@ -3381,7 +3422,186 @@ function formatWorkoutSetsSummary(w) {
   return `${w.sets || 1} × ${w.reps || 0} @ ${w.weight || 0}kg`;
 }
 
-window.openWorkoutModal = function (workoutId = null) {
+function getChallengeTxt() {
+  const lang = typeof currentLang !== "undefined" && currentLang === "en" ? "en" : "nl";
+  return (typeof I18N !== "undefined" && I18N?.[lang]?.challenges) || {};
+}
+
+function getChallengeMetricMeta(metricType) {
+  const tx = getChallengeTxt();
+  switch (metricType) {
+    case "steps":
+      return {
+        label: tx.metricStepsLabel || "Trappen / treden",
+        unit: tx.metricStepsUnit || "trappen",
+        field: "steps"
+      };
+    case "distance_km":
+      return {
+        label: tx.metricDistanceLabel || "Afstand",
+        unit: tx.metricDistanceUnit || "km",
+        field: "distanceKm"
+      };
+    case "duration_min":
+    default:
+      return {
+        label: tx.metricDurationLabel || "Duur",
+        unit: tx.metricDurationUnit || "min",
+        field: "durationMinutes"
+      };
+  }
+}
+
+function getMatchingActiveChallengesForExercise(exerciseName) {
+  ensureChallengesInitialized();
+  const normEx = String(exerciseName || "").trim().toLowerCase();
+  return (userData.challenges || []).filter(c => {
+    if (c.status === "archived" || c.archived) return false;
+    if (!normEx) return true;
+    return !c.exerciseName || String(c.exerciseName).trim().toLowerCase() === normEx;
+  });
+}
+
+function renderWorkoutChallengeSelector(selectedChallengeId = "", initChallengeValue = "") {
+  const container = document.getElementById("workoutChallengeContainer");
+  if (!container) return;
+
+  ensureChallengesInitialized();
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : {};
+  const tx = getChallengeTxt();
+  const selectedEx = document.getElementById("exerciseSelect")?.value || "";
+
+  const activeChallenges = (userData.challenges || []).filter(c => c.status !== "archived" && !c.archived);
+  if (activeChallenges.length === 0) {
+    container.innerHTML = "";
+    container.classList.add("hidden");
+    return;
+  }
+
+  // Filter op oefening, maar behoud een al geselecteerde challenge altijd in de lijst
+  const matching = activeChallenges.filter(c =>
+    String(c.id) === String(selectedChallengeId) ||
+    !c.exerciseName ||
+    String(c.exerciseName).trim().toLowerCase() === selectedEx.trim().toLowerCase()
+  );
+
+  if (matching.length === 0) {
+    container.innerHTML = "";
+    container.classList.add("hidden");
+    return;
+  }
+
+  const labelText = t.optionalChallengeLabel || "Challenge koppelen (optioneel)";
+  const noneText = t.regularSessionOption || "Geen challenge (reguliere sessie)";
+
+  const optionsHtml = matching.map(ch => {
+    const id = String(ch.id);
+    const title = escapeHtml(ch.title || ch.name || "Challenge");
+    const meta = getChallengeMetricMeta(ch.metricType);
+    const rules = [
+      ch.targetMinutes ? `${ch.targetMinutes} ${tx.metricDurationUnit || "min"}` : null,
+      ch.targetIncline !== null && ch.targetIncline !== undefined ? `${tx.inclineLabel || "helling"} ${ch.targetIncline}°` : null
+    ].filter(Boolean).join(" • ");
+    const suffix = rules ? ` (${escapeHtml(rules)} — ${escapeHtml(meta.unit)})` : ` (${escapeHtml(meta.unit)})`;
+    const selectedAttr = id === String(selectedChallengeId) ? "selected" : "";
+    return `<option value="${escapeHtml(id)}" ${selectedAttr}>${title}${suffix}</option>`;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-3 space-y-2.5">
+      <div>
+        <label for="workoutChallengeSelect" class="block text-xs font-extrabold text-amber-950 mb-1">
+          🏅 ${escapeHtml(labelText)}
+        </label>
+        <select id="workoutChallengeSelect" onchange="onWorkoutChallengeChanged()" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+          <option value="">${escapeHtml(noneText)}</option>
+          ${optionsHtml}
+        </select>
+      </div>
+      <div id="workoutChallengeMetricWrap" class="hidden"></div>
+    </div>
+  `;
+  container.classList.remove("hidden");
+  onWorkoutChallengeChanged(initChallengeValue);
+}
+
+window.onWorkoutChallengeChanged = function (presetValue = null) {
+  const wrap = document.getElementById("workoutChallengeMetricWrap");
+  const sel = document.getElementById("workoutChallengeSelect");
+  if (!wrap || !sel) return;
+
+  const chId = sel.value;
+  if (!chId) {
+    wrap.innerHTML = "";
+    wrap.classList.add("hidden");
+    return;
+  }
+
+  const ch = (userData.challenges || []).find(c => String(c.id) === String(chId));
+  if (!ch) {
+    wrap.innerHTML = "";
+    wrap.classList.add("hidden");
+    return;
+  }
+
+  const t = (typeof I18N !== "undefined" && I18N[currentLang]) ? I18N[currentLang] : {};
+  const tx = getChallengeTxt();
+  const meta = getChallengeMetricMeta(ch.metricType);
+
+  // Stel eventuele vaste duur van de challenge alvast in op cardioMinutesInput
+  if (ch.targetMinutes) {
+    const minsInput = document.getElementById("cardioMinutesInput");
+    if (minsInput && (!minsInput.value || Number(minsInput.value) === 30)) {
+      minsInput.value = Number(ch.targetMinutes);
+      if (typeof updateAutoEstimatedKcal === "function") updateAutoEstimatedKcal();
+    }
+  }
+
+  if (ch.metricType === "duration_min") {
+    const infoHint = ch.targetIncline !== null && ch.targetIncline !== undefined
+      ? ` (${escapeHtml(tx.inclineLabel || "helling")} ${ch.targetIncline}°)`
+      : "";
+    wrap.innerHTML = `
+      <p class="text-[11px] font-semibold text-amber-900">
+        ⏱️ ${escapeHtml(meta.label)} wordt automatisch overgenomen uit de ingevulde duur in minuten${infoHint}.
+      </p>
+    `;
+    wrap.classList.remove("hidden");
+    return;
+  }
+
+  const placeholder = ch.metricType === "steps"
+    ? (t.placeholderSteps || "Bijv. 850")
+    : (t.placeholderDistance || "Bijv. 3.2");
+  const stepAttr = ch.metricType === "steps" ? "1" : "0.01";
+  const currentVal = presetValue !== null && presetValue !== ""
+    ? presetValue
+    : (document.getElementById("workoutChallengeValueInput")?.value || "");
+
+  wrap.innerHTML = `
+    <label for="workoutChallengeValueInput" class="block text-[11px] font-extrabold text-amber-950 mb-1">
+      ${escapeHtml(meta.label)} (${escapeHtml(meta.unit)})
+    </label>
+    <input
+      type="number"
+      id="workoutChallengeValueInput"
+      step="${stepAttr}"
+      min="0"
+      value="${escapeHtml(currentVal)}"
+      placeholder="${escapeHtml(placeholder)}"
+      class="w-full px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-extrabold text-slate-900"
+    />
+  `;
+  wrap.classList.remove("hidden");
+};
+
+window.openWorkoutModalForChallenge = function (challengeId) {
+  ensureChallengesInitialized();
+  const ch = (userData.challenges || []).find(c => String(c.id) === String(challengeId));
+  window.openWorkoutModal(null, challengeId, ch ? ch.exerciseName : "");
+};
+
+window.openWorkoutModal = function (workoutId = null, preselectedChallengeId = "", preselectedExercise = "") {
   const t = I18N[currentLang];
   populateExerciseFilterDropdowns();
   document.getElementById("workoutExSearchInput").value = "";
@@ -3390,6 +3610,8 @@ window.openWorkoutModal = function (workoutId = null) {
 
   let initRounds = 0, initWork = 30, initRest = 30;
   let initMins = 30;
+  let initChallengeId = preselectedChallengeId || "";
+  let initChallengeVal = "";
 
   if (workoutId) {
     const w = userData.workouts.find(item => String(item.id) === String(workoutId));
@@ -3403,6 +3625,9 @@ window.openWorkoutModal = function (workoutId = null) {
     }
     document.getElementById("exerciseSelect").value = w.exercise;
     initMins = Number(w.durationMinutes || w.reps || 30);
+    initChallengeId = w.challengeId || "";
+    initChallengeVal = w.challengeValue ?? w.steps ?? w.distanceKm ?? "";
+
     if (Array.isArray(w.setsDetail) && w.setsDetail.length > 0) {
       tempWorkoutSets = w.setsDetail.map(s => ({ reps: Number(s.reps || 0), weight: Number(s.weight || 0) }));
     } else {
@@ -3417,11 +3642,25 @@ window.openWorkoutModal = function (workoutId = null) {
     document.getElementById("editWorkoutId").value = "";
     initMins = 30;
     tempWorkoutSets = [{ reps: 10, weight: 20 }];
+
+    if (preselectedExercise) {
+      if (!getAllSortedExercises().includes(preselectedExercise)) {
+        userData.customExercises.push(preselectedExercise);
+        populateExerciseSelect("exerciseSelect", "", "");
+      }
+      document.getElementById("exerciseSelect").value = preselectedExercise;
+    }
+    if (initChallengeId) {
+      const ch = (userData.challenges || []).find(c => String(c.id) === String(initChallengeId));
+      if (ch?.targetMinutes) initMins = Number(ch.targetMinutes);
+    }
   }
 
   onWorkoutExerciseSelected();
   const minsInput = document.getElementById("cardioMinutesInput");
   if (minsInput) minsInput.value = initMins;
+
+  renderWorkoutChallengeSelector(initChallengeId, initChallengeVal);
 
   const extraBody = document.getElementById("workoutExtraDetailsBody");
   if (extraBody) {
@@ -3459,6 +3698,38 @@ window.saveWorkoutLog = async function () {
     avgReps = setsDetail.length ? Math.round(setsDetail.reduce((sum, s) => sum + s.reps, 0) / setsDetail.length) : 0;
   }
 
+  // Challenge-koppeling uitlezen
+  ensureChallengesInitialized();
+  const selectedChallengeId = document.getElementById("workoutChallengeSelect")?.value || "";
+  const linkedChallenge = selectedChallengeId
+    ? (userData.challenges || []).find(c => String(c.id) === String(selectedChallengeId))
+    : null;
+
+  let challengeValue = null;
+  let stepsVal = null;
+  let distanceKmVal = null;
+  let isChallengePr = false;
+
+  if (linkedChallenge) {
+    const chMeta = getChallengeMetricMeta(linkedChallenge.metricType);
+    if (linkedChallenge.metricType === "duration_min") {
+      challengeValue = durationMinutes || avgReps;
+    } else {
+      const rawVal = Number(document.getElementById("workoutChallengeValueInput")?.value || 0);
+      challengeValue = rawVal > 0 ? rawVal : 0;
+      if (linkedChallenge.metricType === "steps") stepsVal = challengeValue;
+      if (linkedChallenge.metricType === "distance_km") distanceKmVal = challengeValue;
+    }
+
+    const prevBest = (userData.workouts || [])
+      .filter(w => String(w.challengeId) === String(linkedChallenge.id) && String(w.id) !== String(editId))
+      .reduce((maxVal, w) => Math.max(maxVal, Number(w[chMeta.field] ?? w.challengeValue ?? 0)), 0);
+
+    if (challengeValue > 0 && challengeValue > prevBest) {
+      isChallengePr = true;
+    }
+  }
+
   const rounds = Number(document.getElementById("intRounds")?.value || 0);
   const work = Number(document.getElementById("intWorkSec")?.value || 30);
   const rest = Number(document.getElementById("intRestSec")?.value || 30);
@@ -3467,39 +3738,38 @@ window.saveWorkoutLog = async function () {
   const prevMax = isCardio ? 0 : userData.workouts
     .filter(w => w.exercise === exercise && String(w.id) !== String(editId))
     .reduce((m, w) => Math.max(m, Number(w.weight || 0)), 0);
-  const isPr = !isCardio && maxWeight > 0 && maxWeight > prevMax;
+  const isPr = (!isCardio && maxWeight > 0 && maxWeight > prevMax) || isChallengePr;
+
+  const payloadFields = {
+    exercise,
+    isCardio,
+    durationMinutes,
+    sets,
+    reps: avgReps,
+    weight: maxWeight,
+    setsDetail,
+    estimatedKcal,
+    interval: rounds > 0 ? { rounds, work, rest } : null,
+    challengeId: linkedChallenge ? linkedChallenge.id : null,
+    challengeValue,
+    steps: stepsVal,
+    distanceKm: distanceKmVal,
+    isPr
+  };
 
   if (editId) {
     const idx = userData.workouts.findIndex(w => String(w.id) === String(editId));
     if (idx >= 0) {
       userData.workouts[idx] = {
         ...userData.workouts[idx],
-        exercise,
-        isCardio,
-        durationMinutes,
-        sets,
-        reps: avgReps,
-        weight: maxWeight,
-        setsDetail,
-        estimatedKcal,
-        interval: rounds > 0 ? { rounds, work, rest } : null,
-        isPr
+        ...payloadFields
       };
     }
   } else {
     userData.workouts.push({
       id: Date.now().toString(),
       date: selectedDate,
-      exercise,
-      isCardio,
-      durationMinutes,
-      sets,
-      reps: avgReps,
-      weight: maxWeight,
-      setsDetail,
-      estimatedKcal,
-      interval: rounds > 0 ? { rounds, work, rest } : null,
-      isPr
+      ...payloadFields
     });
   }
 
@@ -3756,6 +4026,8 @@ function renderSportTab() {
   if (sportTitleEl) sportTitleEl.textContent = `${t.sportTitle} (${selectedDate})`;
   populateExerciseFilterDropdowns();
   renderExerciseDatabaseList();
+  ensureChallengesInitialized();
+  renderChallengesSection();
 
   const routinesEl = document.getElementById("workoutRoutinesList");
   if (routinesEl) {
@@ -3813,9 +4085,18 @@ function renderSportTab() {
     const isCardio = w.isCardio || meta.type === "Cardio";
     const mins = Number(w.durationMinutes || w.reps || 30);
     const estKcal = Number(w.estimatedKcal || estimateWorkoutKcal(meta, isCardio, mins, w.setsDetail));
+    const linkedCh = w.challengeId
+      ? (userData.challenges || []).find(c => String(c.id) === String(w.challengeId))
+      : null;
+    const chMeta = linkedCh ? getChallengeMetricMeta(linkedCh.metricType) : null;
+    const chVal = linkedCh ? (w[chMeta.field] ?? w.challengeValue ?? null) : null;
+
     const detailHtml = isCardio
       ? `<div class="mt-1.5 flex flex-wrap gap-1.5">
           <span class="px-2.5 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-extrabold text-sky-900">⏱️ ${mins} ${t.cardioMinutesUnit}</span>
+          ${linkedCh && chVal !== null && linkedCh.metricType !== "duration_min"
+            ? `<span class="px-2.5 py-0.5 rounded-lg bg-amber-100 border border-amber-300 text-[11px] font-extrabold text-amber-950">🏅 ${chVal} ${chMeta.unit}</span>`
+            : ""}
           <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] font-extrabold text-amber-900">~${estKcal} kcal</span>
         </div>`
       : (Array.isArray(w.setsDetail) && w.setsDetail.length > 0
@@ -3832,6 +4113,7 @@ function renderSportTab() {
           <div class="font-extrabold text-slate-900 flex items-center gap-1.5 flex-wrap">
             <span>${w.exercise}</span>
             <span class="px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-600 text-[10px] font-bold">${meta.category}</span>
+            ${linkedCh ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">🏅 ${escapeHtml(linkedCh.title)}</span>` : ""}
             ${w.routineName ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">${w.routineName}</span>` : ""}
             ${w.isPr ? `<span class="px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[10px] font-black">PR!</span>` : ""}
           </div>
@@ -3849,6 +4131,233 @@ function renderSportTab() {
     `;
   }).join("");
 }
+
+// ==================== CHALLENGES (NL / EN via I18N) ====================
+function getChallengeStats(challenge) {
+  const logs = (userData.workouts || []).filter((w) => String(w.challengeId) === String(challenge.id));
+  if (!logs.length) {
+    return { bestValue: null, bestLog: null, attemptCount: 0 };
+  }
+
+  const meta = getChallengeMetricMeta(challenge.metricType);
+  let bestLog = null;
+  let bestValue = -Infinity;
+
+  logs.forEach((log) => {
+    const val = Number(log[meta.field] ?? log.challengeValue ?? 0);
+    if (val > bestValue) {
+      bestValue = val;
+      bestLog = log;
+    }
+  });
+
+  return {
+    bestValue: bestValue > -Infinity ? bestValue : null,
+    bestLog,
+    attemptCount: logs.length
+  };
+}
+
+window.toggleNewChallengeForm = function (show = null) {
+  const form = document.getElementById("newChallengeFormBox");
+  if (!form) return;
+  const shouldShow = typeof show === "boolean" ? show : form.classList.contains("hidden");
+  form.classList.toggle("hidden", !shouldShow);
+};
+
+window.createChallengeFromForm = async function () {
+  const tx = getChallengeTxt();
+  const title = (document.getElementById("newChallengeTitleInput")?.value || "").trim();
+  const exerciseName = document.getElementById("newChallengeExerciseSelect")?.value || "";
+  const metricType = document.getElementById("newChallengeMetricSelect")?.value || "steps";
+  const targetMinutesRaw = document.getElementById("newChallengeMinutesInput")?.value || "";
+  const targetInclineRaw = document.getElementById("newChallengeInclineInput")?.value || "";
+
+  if (!title || !exerciseName) return;
+
+  ensureChallengesInitialized();
+  userData.challenges.unshift({
+    id: `ch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    title,
+    exerciseName,
+    metricType,
+    targetMinutes: targetMinutesRaw !== "" ? Number(targetMinutesRaw) : null,
+    targetIncline: targetInclineRaw !== "" ? Number(targetInclineRaw) : null,
+    status: "active",
+    createdAt: new Date().toISOString(),
+    archivedAt: null
+  });
+
+  await saveUserData(false);
+  renderChallengesSection();
+  showToast(tx.toastChallengeSaved || "Saved", "bg-teal-600");
+};
+
+window.archiveChallenge = async function (challengeId) {
+  const tx = getChallengeTxt();
+  const target = (userData.challenges || []).find((c) => String(c.id) === String(challengeId));
+  if (!target || target.status === "archived") return;
+  if (!confirm(tx.archiveConfirm || "Archiveer deze challenge?")) return;
+
+  target.status = "archived";
+  target.archivedAt = new Date().toISOString();
+
+  await saveUserData(false);
+  renderChallengesSection();
+  showToast(tx.toastChallengeArchived || "Archived", "bg-slate-700");
+};
+
+window.renderChallengesSection = function () {
+  const root = document.getElementById("challengesSectionContainer");
+  if (!root) return;
+
+  ensureChallengesInitialized();
+  const tx = getChallengeTxt();
+  const locale = typeof currentLang !== "undefined" && currentLang === "en" ? "en-US" : "nl-BE";
+  const allChallenges = Array.isArray(userData.challenges) ? userData.challenges : [];
+  const active = allChallenges.filter((c) => c.status !== "archived" && !c.archived);
+  const archived = allChallenges.filter((c) => c.status === "archived" || c.archived);
+
+  const exerciseOptions = getAllExerciseObjects()
+    .map((ex) => `<option value="${escapeHtml(ex.name)}">${escapeHtml(ex.name)} (${escapeHtml(ex.category)})</option>`)
+    .join("");
+
+  const metricOptions = ["steps", "distance_km", "duration_min"]
+    .map((mType) => {
+      const m = getChallengeMetricMeta(mType);
+      return `<option value="${escapeHtml(mType)}">${escapeHtml(m.label)} (${escapeHtml(m.unit)})</option>`;
+    })
+    .join("");
+
+  const renderCard = (ch) => {
+    const meta = getChallengeMetricMeta(ch.metricType);
+    const stats = getChallengeStats(ch);
+    const isArchived = ch.status === "archived" || ch.archived;
+
+    const rulesText = [
+      ch.targetMinutes ? `${ch.targetMinutes} ${tx.metricDurationUnit || "min"}` : null,
+      ch.targetIncline !== null && ch.targetIncline !== undefined
+        ? `${tx.inclineLabel || "incline"} ${ch.targetIncline}°`
+        : null
+    ].filter(Boolean).join(" • ");
+
+    const archivedDate = ch.archivedAt ? new Date(ch.archivedAt).toLocaleDateString(locale) : "";
+
+    return `
+      <div class="p-3.5 rounded-2xl border ${isArchived ? "bg-slate-50/80 border-slate-200 opacity-85" : "bg-amber-50/60 border-amber-200"} text-xs space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-extrabold text-slate-900 flex items-center gap-1.5 flex-wrap">
+              <span>🏅 ${escapeHtml(ch.title)}</span>
+            </div>
+            <div class="text-[11px] text-slate-600 font-semibold mt-0.5">
+              ${escapeHtml(tx.exerciseLabel || "Exercise")}: <strong>${escapeHtml(ch.exerciseName)}</strong>${rulesText ? ` (${escapeHtml(rulesText)})` : ""}
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${
+            isArchived ? "bg-slate-200 text-slate-700" : "bg-emerald-100 text-emerald-800"
+          }">
+            ${isArchived ? (tx.statusArchived || "Archived") : (tx.statusActive || "Active")}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+          <div class="font-extrabold text-amber-950">
+            🏆 ${escapeHtml(tx.prLabel || "PR")}: ${stats.bestValue !== null ? `${stats.bestValue} ${escapeHtml(meta.unit)}` : (tx.noAttemptsYet || "-")}
+          </div>
+          <span class="text-[11px] font-bold text-slate-500">${stats.attemptCount} ${escapeHtml(tx.attemptsSuffix || "")}</span>
+        </div>
+
+        ${
+          !isArchived
+            ? `<div class="flex items-center justify-between gap-2 pt-0.5">
+                 <button type="button" onclick="openWorkoutModalForChallenge('${escapeHtml(ch.id)}')" class="px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-[11px]">
+                   + ${escapeHtml(tx.logAttemptBtn || "Log poging")}
+                 </button>
+                 <button type="button" onclick="archiveChallenge('${escapeHtml(ch.id)}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-slate-400 text-slate-700 font-bold text-[11px]">
+                   📦 ${escapeHtml(tx.archiveBtn || "Archive")}
+                 </button>
+               </div>`
+            : `<div class="text-[10px] font-semibold text-slate-500">
+                 ${escapeHtml((tx.archivedInfo || "{date}").replace("{date}", archivedDate))}
+               </div>`
+        }
+      </div>
+    `;
+  };
+
+  root.innerHTML = `
+    <div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm font-extrabold text-slate-900">🏅 ${escapeHtml(tx.heading || "Challenges")}</h3>
+        <button type="button" onclick="toggleNewChallengeForm()" class="px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold">
+          ${escapeHtml(tx.newChallengeBtn || "+")}
+        </button>
+      </div>
+
+      <div id="newChallengeFormBox" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-3 space-y-2.5 text-xs">
+        <div class="font-extrabold text-slate-800">${escapeHtml(tx.createTitle || "")}</div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">${escapeHtml(tx.titleLabel || "")}</label>
+          <input type="text" id="newChallengeTitleInput" placeholder="${escapeHtml(tx.titlePlaceholder || "")}" class="w-full px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">${escapeHtml(tx.exerciseLabel || "")}</label>
+            <select id="newChallengeExerciseSelect" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+              ${exerciseOptions}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">${escapeHtml(tx.metricLabel || "")}</label>
+            <select id="newChallengeMetricSelect" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold">
+              ${metricOptions}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">${escapeHtml(tx.targetMinutesLabel || "")}</label>
+            <input type="number" id="newChallengeMinutesInput" min="1" placeholder="15" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">${escapeHtml(tx.targetInclineLabel || "")}</label>
+            <input type="number" id="newChallengeInclineInput" step="0.5" min="0" placeholder="8" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-1.5 pt-1">
+          <button type="button" onclick="toggleNewChallengeForm(false)" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-xs">
+            ${escapeHtml(tx.cancelBtn || "Cancel")}
+          </button>
+          <button type="button" onclick="createChallengeFromForm()" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold text-xs">
+            ${escapeHtml(tx.saveChallengeBtn || "Save")}
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        ${
+          active.length
+            ? active.map(renderCard).join("")
+            : `<p class="text-xs text-slate-400 italic py-2 text-center">${escapeHtml(tx.noActiveChallenges || "")}</p>`
+        }
+      </div>
+
+      ${
+        archived.length
+          ? `<details class="pt-1">
+               <summary class="cursor-pointer text-xs font-bold text-slate-500 hover:text-slate-700">
+                 📦 ${escapeHtml(tx.archivedHeading || "")} (${archived.length})
+               </summary>
+               <div class="space-y-2 mt-2">
+                 ${archived.map(renderCard).join("")}
+               </div>
+             </details>`
+          : ""
+      }
+    </div>
+  `;
+};
 
 // ==================== 18. BODY TAB ====================
 function computeCyclePhaseForDate(targetDateStr) {
@@ -4630,7 +5139,7 @@ window.saveMealSlotAsFavorite = async function (slotIdx) {
 
   userData.favoriteMeals.unshift(favEntry);
   await saveUserData(true);
-  if (typeof showToast === "function") showToast(t.favoriteSavedToast, "success");
+  if (typeof showToast === "function") showToast(t.favoriteSavedToast, "bg-emerald-600");
 };
 
 window.deleteFavoriteMeal = async function (favId) {
@@ -4651,8 +5160,7 @@ window.addFavoriteMealToDiary = async function (favId) {
   const statusEl = document.getElementById("mealConsumptionStatus");
   const statusVal = statusEl ? statusEl.value : "consumed";
 
-  if (typeof ensureDayEntry === "function") ensureDayEntry(selectedDate);
-  const day = userData.days[selectedDate];
+  const day = getDayRecord(selectedDate);
   const slotKey = String(targetSlotIdx);
   if (!Array.isArray(day.meals[slotKey])) day.meals[slotKey] = [];
 
@@ -4669,7 +5177,7 @@ window.addFavoriteMealToDiary = async function (favId) {
   closeModal("addFoodModal");
   if (typeof renderDiaryTab === "function") renderDiaryTab();
   if (typeof renderDashboardTab === "function") renderDashboardTab();
-  if (typeof showToast === "function") showToast(t.favoriteAddedToast, "success");
+  if (typeof showToast === "function") showToast(t.favoriteAddedToast, "bg-emerald-600");
 };
 
 function renderFavoritesPickerList() {
